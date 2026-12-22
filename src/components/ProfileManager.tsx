@@ -42,7 +42,7 @@ export function ProfileManager() {
       if (!/[?&]secao=perfis/.test(window.location.hash)) return
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
-        document.getElementById('bk-perfis')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        document.getElementById('bk-perfis')?.scrollIntoView({ behavior: 'instant', block: 'start' })
       }, 240)
     }
     apply()

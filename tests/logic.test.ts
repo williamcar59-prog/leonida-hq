@@ -29,6 +29,7 @@ import {
   MAP_SERVICE_ICONS,
 } from '../src/data/mapMeta'
 import { allMissables } from '../src/data/missables'
+import { MISSION_NAMES_PT, missionNamePt, missionPt } from '../src/data/missionNames'
 import { allMissions, missions } from '../src/data/missions'
 import {
   checks100,
@@ -1070,6 +1071,49 @@ describe('busca global', () => {
     expect(searchAll('estatua').some((r) => r.id === 'perdivel:c3-halifax-statue')).toBe(true)
     expect(searchAll('helicoptero').length).toBeGreaterThan(0)
     expect(searchAll('zzzzzz')).toEqual([])
+  })
+
+  it('filtra por tipo e acha missão pelo nome em português entre parênteses', () => {
+    const lugares = searchAll('Y Vice', 24, 'lugar')
+    expect(lugares.length).toBeGreaterThan(0)
+    expect(lugares.every((r) => r.kind === 'lugar')).toBe(true)
+    expect(lugares[0].id).toBe('lugar:L16')
+    expect(searchAll('Arnold', 24, 'escolha').every((r) => r.kind === 'escolha')).toBe(true)
+    expect(searchAll('Thrax', 24, 'randy').every((r) => r.kind === 'randy')).toBe(true)
+    expect(searchAll('Tourist Trap', 24, 'passo').every((r) => r.kind === 'passo')).toBe(true)
+    expect(searchAll('0104', 24, 'cofre').every((r) => r.kind === 'cofre')).toBe(true)
+
+    const pt = searchAll('Fui Pescar')
+    expect(pt[0].id).toBe('missao:c1-gone-fishing')
+    expect(pt[0].title).toBe('Gone Fishing (Fui Pescar)')
+    expect(searchAll('Proveniência Duvidosa').some((r) => r.id === 'missao:c3-dubious-provenance')).toBe(true)
+    expect(searchAll('Queda da VCIA').some((r) => r.id === 'missao:vcia-takedown')).toBe(true)
+    expect(searchAll('Proveniência Duvidosa', 24, 'escolha').some((r) => r.id === 'escolha:dubious-provenance')).toBe(true)
+  })
+})
+
+describe('nomes das missões em PT-BR', () => {
+  it('mostra “Original (Tradução)” e só deixa de fora nomes próprios ou já em português', () => {
+    const ids = new Set(allMissions.map((m) => m.id))
+    for (const k of Object.keys(MISSION_NAMES_PT)) expect(ids.has(k), k).toBe(true)
+    const semTraducao = allMissions.filter((m) => !MISSION_NAMES_PT[m.id]).map((m) => m.id)
+    expect(semTraducao.sort()).toEqual(['billy', 'c1-feng-shui', 'c2-j', 'furia-dragon-gate'])
+    for (const m of allMissions) {
+      const pt = MISSION_NAMES_PT[m.id]
+      expect(missionPt(m.id), m.id).toBe(pt ?? '')
+      const shown = missionNamePt(m)
+      if (pt && pt !== m.name) {
+        const flat = pt.replace(/\s*\(/g, ' — ').replace(/\)/g, '').replace(/\s+/g, ' ').trim()
+        expect(shown, m.id).toBe(`${m.name} (${flat})`)
+        expect(shown.endsWith(')'), m.id).toBe(true)
+      } else expect(shown, m.id).toBe(m.name)
+    }
+    expect(missionNamePt({ id: 'c1-gone-fishing', name: 'Gone Fishing' })).toBe('Gone Fishing (Fui Pescar)')
+    expect(missionNamePt({ id: 'billy', name: 'Junte-se ao Billy em serviço' })).toBe('Junte-se ao Billy em serviço')
+    expect(missionNamePt({ id: 'c5-vc-baby', name: 'VC Baby' })).toBe('VC Baby (Vice City, Bebê)')
+    expect(missionNamePt({ id: 'bad-driver', name: 'Bad Driver! (Find Felipe)' })).toBe(
+      'Bad Driver! (Find Felipe) (Motorista Ruim! — Encontrar Felipe)',
+    )
   })
 })
 

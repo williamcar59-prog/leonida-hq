@@ -3923,3 +3923,110 @@ a.pill--profile:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- Busca global 2.0: filtros por tipo, recentes e “abrir no mapa” ---------- */
+.search-types {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.search-types .chip {
+  font-size: 0.74rem;
+  padding: 5px 9px;
+}
+.search-types__ico {
+  margin-right: 2px;
+}
+.search-recents {
+  margin-top: 10px;
+}
+.search-recents__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.search-recents .chips {
+  margin-top: 6px;
+}
+.search-item__kind--map {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  line-height: 1.25;
+}
+.search-item__kind-hint {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--teal);
+}
+
+/* ---------- Links entre missão ↔ perdível ↔ roteiro ---------- */
+.missable__link,
+.missao__link {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--teal);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.missable__link:hover,
+.missao__link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Atualização visível no topo e dica de instalação ---------- */
+.top__update {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #14081c;
+  background: linear-gradient(135deg, var(--brand), var(--purple));
+  white-space: nowrap;
+  animation: update-pulse 1.8s ease-in-out infinite;
+}
+@keyframes update-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 79, 184, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 79, 184, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top__update {
+    animation: none;
+  }
+}
+@media (max-width: 560px) {
+  .top__update-txt {
+    display: none;
+  }
+  .top__update {
+    padding: 5px 10px;
+  }
+}
+.install-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.install-banner__txt {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

@@ -4,20 +4,23 @@ import { ProfileProvider, useProfile } from './state/ProfileContext'
 import { TABS, tabFromHash } from './tabs'
 import type { TabId } from './tabs'
 import { countRoadmapSteps, roadmapSteps } from './data/roadmap'
-import { SetupWizard } from './components/SetupWizard'
-import { Dashboard } from './pages/Dashboard'
-import { Roadmap } from './pages/Roadmap'
-import { Missions } from './pages/Missions'
-import { Missables } from './pages/Missables'
-import { Progress100 } from './pages/Progress100'
-import { Randy } from './pages/Randy'
-import { Garage } from './pages/Garage'
-import { Loot } from './pages/Loot'
-import { Money } from './pages/Money'
-import { FinalPrep } from './pages/FinalPrep'
-import { Saves } from './pages/Saves'
-import { Extras } from './pages/Extras'
-import { Backup } from './pages/Backup'
+
+// Cada aba carrega sob demanda: o bundle inicial fica só com o shell (cabeçalho, Início,
+// contexto de perfil e assistente) e as páginas/dados entram em chunks próprios.
+const SetupWizard = lazy(() => import('./components/SetupWizard').then((m) => ({ default: m.SetupWizard })))
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })))
+const Roadmap = lazy(() => import('./pages/Roadmap').then((m) => ({ default: m.Roadmap })))
+const Missions = lazy(() => import('./pages/Missions').then((m) => ({ default: m.Missions })))
+const Missables = lazy(() => import('./pages/Missables').then((m) => ({ default: m.Missables })))
+const Progress100 = lazy(() => import('./pages/Progress100').then((m) => ({ default: m.Progress100 })))
+const Randy = lazy(() => import('./pages/Randy').then((m) => ({ default: m.Randy })))
+const Garage = lazy(() => import('./pages/Garage').then((m) => ({ default: m.Garage })))
+const Loot = lazy(() => import('./pages/Loot').then((m) => ({ default: m.Loot })))
+const Money = lazy(() => import('./pages/Money').then((m) => ({ default: m.Money })))
+const FinalPrep = lazy(() => import('./pages/FinalPrep').then((m) => ({ default: m.FinalPrep })))
+const Saves = lazy(() => import('./pages/Saves').then((m) => ({ default: m.Saves })))
+const Extras = lazy(() => import('./pages/Extras').then((m) => ({ default: m.Extras })))
+const Backup = lazy(() => import('./pages/Backup').then((m) => ({ default: m.Backup })))
 
 // O mapa carrega sob demanda: os 981 lugares + lógica de pan/zoom ficam num chunk separado.
 const MapPage = lazy(() => import('./pages/Map').then((m) => ({ default: m.MapPage })))
@@ -101,6 +104,29 @@ function Shell() {
     })
   }, [])
 
+  // Procura atualização do service worker ao voltar para o app e a cada 30 min,
+  // para o aviso de nova versão aparecer logo sem precisar recarregar no escuro.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      if (!('serviceWorker' in navigator)) return
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) => reg?.update())
+        .catch(() => {
+          // offline ou sem registro ainda
+        })
+    }
+    const timer = window.setInterval(check, 30 * 60 * 1000)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+    }
+  }, [])
+
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault()
@@ -148,6 +174,17 @@ function Shell() {
             </span>
           </a>
           <div className="top__right">
+            {needRefresh && (
+              <button
+                type="button"
+                className="top__update"
+                onClick={() => updateSWRef.current?.(true)}
+                aria-label="Nova versão disponível — atualizar agora"
+                title="Nova versão disponível — atualizar agora"
+              >
+                ⟳ <span className="top__update-txt">Atualizar</span>
+              </button>
+            )}
             <button
               type="button"
               className="top__search"
@@ -184,30 +221,45 @@ function Shell() {
       </header>
 
       <main className="shell">
-        {tab === 'inicio' && <Dashboard onOpenSetup={openSetup} onOpenSearch={() => setSearchOpen(true)} />}
-        {tab === 'roteiro' && <Roadmap />}
-        {tab === 'missoes' && <Missions />}
-        {tab === 'perdiveis' && <Missables />}
-        {tab === 'cem' && <Progress100 />}
-        {tab === 'randy' && <Randy />}
-        {tab === 'mapa' && (
-          <Suspense
-            fallback={
-              <section className="card">
-                <p className="muted">Carregando mapa de Leonida…</p>
-              </section>
-            }
-          >
-            <MapPage />
-          </Suspense>
-        )}
-        {tab === 'garagem' && <Garage />}
-        {tab === 'loot' && <Loot />}
-        {tab === 'dinheiro' && <Money />}
-        {tab === 'final' && <FinalPrep />}
-        {tab === 'saves' && <Saves />}
-        {tab === 'extras' && <Extras />}
-        {tab === 'backup' && <Backup onOpenSetup={openSetup} />}
+        <Suspense
+          fallback={
+            <section className="card">
+              <p className="muted">Carregando…</p>
+            </section>
+          }
+        >
+          {tab === 'inicio' && (
+            <Dashboard
+              onOpenSetup={openSetup}
+              onOpenSearch={() => setSearchOpen(true)}
+              canInstall={canInstall}
+              onInstall={install}
+            />
+          )}
+          {tab === 'roteiro' && <Roadmap />}
+          {tab === 'missoes' && <Missions />}
+          {tab === 'perdiveis' && <Missables />}
+          {tab === 'cem' && <Progress100 />}
+          {tab === 'randy' && <Randy />}
+          {tab === 'mapa' && (
+            <Suspense
+              fallback={
+                <section className="card">
+                  <p className="muted">Carregando mapa de Leonida…</p>
+                </section>
+              }
+            >
+              <MapPage />
+            </Suspense>
+          )}
+          {tab === 'garagem' && <Garage />}
+          {tab === 'loot' && <Loot />}
+          {tab === 'dinheiro' && <Money />}
+          {tab === 'final' && <FinalPrep />}
+          {tab === 'saves' && <Saves />}
+          {tab === 'extras' && <Extras />}
+          {tab === 'backup' && <Backup onOpenSetup={openSetup} />}
+        </Suspense>
       </main>
 
       <footer className="footer">
@@ -221,7 +273,9 @@ function Shell() {
       </footer>
 
       {showSetup && (
-        <SetupWizard firstRun={!profile.setupDone} onClose={() => setSetupEditOpen(false)} />
+        <Suspense fallback={null}>
+          <SetupWizard firstRun={!profile.setupDone} onClose={() => setSetupEditOpen(false)} />
+        </Suspense>
       )}
 
       {searchOpen && (

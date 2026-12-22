@@ -8,6 +8,19 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.14.0',
+    date: '22/12/2026',
+    title: 'Missões em PT-BR, busca com filtros e recentes, links cruzados, abas sob demanda e instalação facilitada',
+    items: [
+      'Missões em português: os nomes originais em inglês agora aparecem com uma tradução livre em PT-BR entre parênteses — ex.: “Gone Fishing (Fui Pescar)”, “Bad Driver! (Find Felipe) (Motorista Ruim! — Encontrar Felipe)” — na aba Missões, na busca global, no Início, no Final e nos links. A busca também encontra pela tradução (“Fui Pescar” acha Gone Fishing).',
+      'Busca global 2.0: filtros por tipo (Tudo, Lugares, Randy, Missões, Perdíveis, Roteiro, Cofres e Escolhas), “Buscas recentes” (últimas 6, salvas no navegador, com botão Limpar), indicação “abrir no mapa” nos lugares e escolhas indexadas também pelo nome PT da missão.',
+      'Links mais claros entre missão ↔ perdível ↔ roteiro: missões e perdíveis ligados pelo mesmo id (Bad Driver!, Shayna, Get Shirley’s Rum, etc.) ganharam “Ver perdível”/“Ver missão”; Missões, Perdíveis e Roteiro têm atalhos para o capítulo relacionado (Roteiro, Missões, Perdíveis do Cap. N), e Perdíveis aceita link direto ?cap=N. O cartão do próximo passo no Início também aponta para missões e perdíveis do capítulo.',
+      'Desempenho: todas as abas, o Mapa, a Busca e o assistente carregam sob demanda (chunks por rota) — o JS inicial caiu de ~570 KB (166 KB gzip) para ~395 KB (~118 KB gzip), e abrir uma aba só baixa o chunk dela.',
+      'PWA: quando há nova versão, além do aviso, aparece um botão “⟳ Atualizar” no topo; o app procura atualização ao voltar para a aba e a cada 30 min. O Início ganhou um banner “Instale o Leonida HQ” (com botão nativo no Chrome/Edge e instrução de Compartilhar → Adicionar à Tela de Início no iPhone/iPad), dispensável.',
+      'Testes: unidade para os nomes PT-BR e filtro por tipo na busca (75 testes) e QA novo (qa12) cobrindo missões em PT, links cruzados, busca 2.0, recentes, chunks por rota, instalação e mobile.',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '22/12/2026',
     title: 'Mapa 2.0: filtros combinados, só pendentes, tela cheia, câmera lembrada e busca por carro do Randy',

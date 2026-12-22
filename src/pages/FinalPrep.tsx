@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { choiceSummary, isChoiceId, STORY_CHOICES } from '../data/choices'
+import { missionNamePt } from '../data/missionNames'
 import { APPROVED_PROFILES, PROFILE_KINDS, endingReadiness, fmtUSD, moneyStats } from '../lib/logic'
 import type { ProfileKind } from '../types'
 import { useProfile } from '../state/ProfileContext'
@@ -42,7 +43,7 @@ export function FinalPrep() {
       if (id && isChoiceId(id)) {
         setTarget({ id, tick: Date.now() })
         timer = window.setTimeout(() => {
-          document.getElementById(`escolha-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          document.getElementById(`escolha-${id}`)?.scrollIntoView({ behavior: 'instant', block: 'center' })
         }, 220)
       } else {
         setTarget((cur) => (cur ? null : cur))
@@ -199,7 +200,7 @@ export function FinalPrep() {
                   <div>
                     <div className="choice-item__title">{c.title}</div>
                     <div className="choice-item__meta">
-                      Cap. {c.chapter} · {c.missionName} ·{' '}
+                      Cap. {c.chapter} · {missionNamePt({ id: c.mission, name: c.missionName })} ·{' '}
                       {c.area === 'perfil' ? 'Perfil Criminal' : 'Escolha de história'}
                     </div>
                   </div>

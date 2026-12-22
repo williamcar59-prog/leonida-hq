@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
+import { missionNamePt, missionPt } from '../data/missionNames'
+import { allMissables } from '../data/missables'
 import { missionTips } from '../data/missionTips'
 import { allMissions, missionKindLabels } from '../data/missions'
 import type { MissionKind } from '../data/missions'
@@ -10,6 +12,8 @@ import { useProfile } from '../state/ProfileContext'
 
 const kinds: MissionKind[] = ['main', 'extra', 'optional', 'strand']
 const CHAPTERS = [1, 2, 3, 4, 5]
+/** Perdíveis que têm a mesma missão ligada pelo id (ex.: bad-driver, shayna). */
+const missableIds = new Set(allMissables.map((m) => m.id))
 
 function normalize(s: string): string {
   return s
@@ -65,7 +69,7 @@ export function Missions() {
   useEffect(() => {
     if (!target) return
     const t = window.setTimeout(() => {
-      document.getElementById(`missao-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`missao-${target.id}`)?.scrollIntoView({ behavior: 'instant', block: 'center' })
     }, 160)
     return () => window.clearTimeout(t)
   }, [target, chapter, kind, query])
@@ -98,6 +102,7 @@ export function Missions() {
       const hay = normalize(
         [
           m.name,
+          missionPt(m.id),
           m.who ?? '',
           m.detail ?? '',
           m.note ?? '',
@@ -158,7 +163,8 @@ export function Missions() {
         <p className="small muted">
           Clique no selo de status para alternar: <strong>bloqueada → disponível → feito → bloqueada</strong>{' '}
           (perdido vira disponível ao clicar). Filtre por <strong>capítulo</strong> e por tipo; em cada missão, abra{' '}
-          <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir só se você quiser.
+          <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir só se você quiser. Os
+          nomes originais em inglês aparecem com uma <strong>tradução livre em português entre parênteses</strong>.
         </p>
 
         <div className="chips" style={{ marginTop: 10 }}>
@@ -194,6 +200,17 @@ export function Missions() {
           ))}
         </div>
 
+        {chapter !== 'all' && (
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <a className="btn btn--sm" href={`#/roteiro?cap=${chapter}`}>
+              🧭 Roteiro do Cap. {chapter}
+            </a>
+            <a className="btn btn--sm" href={`#/perdiveis?cap=${chapter}`}>
+              ⚠️ Perdíveis do Cap. {chapter}
+            </a>
+          </div>
+        )}
+
         <div className="row wrap" style={{ marginTop: 12 }}>
           <input
             className="search"
@@ -228,7 +245,7 @@ export function Missions() {
           {nextPending ? (
             <>
               <span className="small muted">
-                Próxima pendente: <strong>Cap. {nextPending.chapter ?? 4} · {nextPending.n ? `${nextPending.n} · ` : ''}{nextPending.name}</strong>
+                Próxima pendente: <strong>Cap. {nextPending.chapter ?? 4} · {nextPending.n ? `${nextPending.n} · ` : ''}{missionNamePt(nextPending)}</strong>
               </span>
               <button
                 type="button"
@@ -273,13 +290,18 @@ export function Missions() {
                   {m.n && <span className="missao__n">{m.n}</span>}
                   <div className="missao__body">
                     <div className="missao__title">
-                      <span>{m.name}</span>
+                      <span>{missionNamePt(m)}</span>
                       <span className={`kind kind--${m.kind}`}>{missionKindLabels[m.kind]}</span>
                       {chapter === 'all' && <span className="kind kind--cap">Cap. {ch}</span>}
                     </div>
                     {m.who && <div className="missao__who">{m.who}</div>}
                     {m.detail && <p className="missao__detail">{m.detail}</p>}
                     {m.note && <p className="missao__note">{m.note}</p>}
+                    {missableIds.has(m.id) && (
+                      <a className="missao__link" href={`#/perdiveis?item=${m.id}`}>
+                        ⚠️ Ver perdível: {m.name} →
+                      </a>
+                    )}
                     {tips && tips.length > 0 && (
                       <details className="mission-guide">
                         <summary>
@@ -299,7 +321,7 @@ export function Missions() {
                     type="button"
                     className={`status status--${st}`}
                     title="Clique para mudar o status"
-                    aria-label={`Status de ${m.name}: ${missionLabel[st]}. Clique para alternar.`}
+                    aria-label={`Status de ${missionNamePt(m)}: ${missionLabel[st]}. Clique para alternar.`}
                     onClick={() => setMission(m.id, cycleMission(st))}
                   >
                     {missionLabel[st]}

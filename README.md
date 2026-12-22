@@ -13,14 +13,14 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
 - Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; **Backup → Recomeçar do zero** apaga o save do perfil ativo e reabre o assistente; e **Backup → Perfis neste navegador** guarda até 8 perfis independentes para trocar entre eles.
 
-## O que tem dentro (v0.13.0)
+## O que tem dentro (v0.14.0)
 
 | Aba | O que faz |
 |---|---|
-| **Início** | Painel do **seu** save: cartão **Novidades desta versão** (com histórico de versões, dispensável), progresso por capítulo, próximo passo do roteiro, aviso do ponto sem volta do capítulo atual, perdíveis pendentes do capítulo atual, bolsas/valor da garagem, corrida dos US$ 2 milhões, checklist do melhor final e botões **⚙ Configurar meu save** e **🔎 Buscar no guia** |
-| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves, filtro “só pendentes”, **Ir para o próximo pendente** (destaca e rola até o passo) e link direto com destaque (`#/roteiro?cap=1&passo=c1-35`) |
-| **Missões** | **162 missões dos Capítulos 1 a 5** (104 principais + extras + opcionais + strands): filtro por **capítulo**, por tipo e busca (inclui dicas), status clicável, **“💡 Como fazer”** (ordem recomendada/dicas nas missões-chave de todos os capítulos; no Cap. 4, todas as 51 entradas), atalho **Ir para a próxima pendente** (na ordem do jogo, pulando feitas/perdidas) e link direto `#/missoes?missao=<id>` |
-| **Perdíveis** | **28 prazos dos Capítulos 1, 3 e 4** (Cap. 2 e 5 explicam que nada é perdível), filtro por capítulo, status clicável (pendente → feito → perdido) e link direto `#/perdiveis?item=<id>` |
+| **Início** | Painel do **seu** save: banner de **instalação do app** (quando disponível), cartão **Novidades desta versão** (com histórico de versões, dispensável), progresso por capítulo, próximo passo do roteiro (com atalhos para missões e perdíveis do capítulo), aviso do ponto sem volta do capítulo atual, perdíveis pendentes do capítulo atual, bolsas/valor da garagem, corrida dos US$ 2 milhões, checklist do melhor final e botões **⚙ Configurar meu save** e **🔎 Buscar no guia** |
+| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves, filtro “só pendentes”, **Ir para o próximo pendente** (destaca e rola até o passo), links para **Missões** e **Perdíveis do Cap. N** e link direto com destaque (`#/roteiro?cap=1&passo=c1-35`) |
+| **Missões** | **162 missões dos Capítulos 1 a 5** (104 principais + extras + opcionais + strands): filtro por **capítulo**, por tipo e busca (inclui dicas), status clicável, **“💡 Como fazer”** (ordem recomendada/dicas nas missões-chave de todos os capítulos; no Cap. 4, todas as 51 entradas), atalho **Ir para a próxima pendente** (na ordem do jogo, pulando feitas/perdidas), **nomes em PT-BR entre parênteses** (ex.: “Gone Fishing (Fui Pescar)”), links para o **Roteiro/Perdíveis do capítulo** e “⚠️ Ver perdível” nas missões ligadas, além do link direto `#/missoes?missao=<id>` |
+| **Perdíveis** | **28 prazos dos Capítulos 1, 3 e 4** (Cap. 2 e 5 explicam que nada é perdível), filtro por capítulo, status clicável (pendente → feito → perdido), link direto `#/perdiveis?item=<id>`, `?cap=N`, atalhos para Roteiro/Missões do capítulo e “🎯 Ver missão” nos itens ligados a uma missão (Bad Driver!, Shayna, Get Shirley’s Rum…) |
 | **100%** | **Checklist de 100% interativo**: 8 contadores (WAiNK 200, 100 espécies, 18 meditações, 30 legíveis, 8 garagens, 15 caçadas do Bret, 8 strands e 8 cofres de banco) + 4 marcos manuais de pós-jogo (zerar o Cap. 5, 61 cheats, *A Long Road*, platina), com percentual proporcional e tudo salvo no perfil; resumo automático dos carros do Randy, missões principais e passos do roteiro |
 | **Randy** | **Carros do Randy**: os **22 veículos** da cadeia (Zorrusso, 18 da Wish List/board e as chamadas especiais Coquette D10, Mamba GT e Thrax), **todos com foto local**, além de **onde encontrar**, **pino no mapa** (22 pinos dourados), **pagamento**, **dicas de roubo** passo a passo e botão “Marcar como entregue” (progresso salvo, filtros Todos/Pendentes/Entregues). Inclui as regras da cadeia (Key Cloner, WAiNK, rastreador avançado, Leonida Auto World, áreas de caça, spawns) e as recompensas (Supply & Demand, Capital Offense, Domestic Timbers, Rastreador Avançado) |
 | **Mapa** | **Mapa interativo de Leonida** sobre o **mapa limpo em alta resolução** (5374×7498, na resolução nativa do master: pôster “The Great State of Leonida” sem moldura, grade, legenda, selo, título e bússola) com os **981 lugares** (dados CC BY 4.0 do gtadb.org via gta6-game.org) e os **22 carros do Randy** como losangos dourados (tracejado = pino aproximado): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias + **8 filtros de serviço** (oficinas/Pay ’n’ Spray, armas, bancos/BuckMe, garagens, roupas/barbearia, polícia, hospitais, receptadores) + chip “Carros do Randy”, atalhos do guia, detalhe do lugar/carro, **Copiar link** e links diretos (`#/mapa?place=L16`, `#/mapa?pin=randy-thrax`, `#/mapa?randy=1`). Quando você aproxima o zoom ou filtra uma categoria/serviço, os pinos mostram o **ícone da categoria** (cama, carrinho, ônibus, estrela…) e o losango do Randy ganha um carro; clicar em um pino abre um **balão ancorado** com nome, categoria, região e ações rápidas. Os **chips de categoria e de serviço** mostram os mesmos ícones (grade em “Todos”, carro em “Carros do Randy”, chave/mira/cartão/escudo/cruz… nos serviços), as sugestões da busca trazem o ícone colorido do lugar e o zoom vai até **250%** da imagem (botões +/− em passos de 1,8×). **Mapa 2.0:** filtros de **categoria + serviço combinados**, filtro **“Só não encontrados”** (esconde lugares encontrados e carros já entregues), memória de filtros/zoom/posição durante a sessão, **tela cheia** (⛶, sai com Esc), ajuda recolhível, atalhos do guia abaixo do mapa e busca por teclado incluindo **carros do Randy** |
@@ -32,9 +32,16 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Extras** | **Cofres, keypads e senhas** com botão copiar (0420, 7700, 6823, 6969, 0300, 1122, 8046, 1965, 9256, **0104 do Donovan Banks & Co.**, 4124, 4444, laptop da Vanessa, 92665, 3718), **perdíveis por capítulo** (1 a 5), **regras de ouro**, **desbloqueios que valem ouro**, fatos de 100% e **pós-jogo** (61 cheats, *A Long Road* e saves) com **Copiar resumo** |
 | **Backup** | Baixar/copiar/importar JSON, **link de transferência** (save compactado em gzip + base64url no hash da URL, com resumo e confirmação antes de importar em outro aparelho), **Compartilhar link** via Web Share API quando o navegador suporta, **perfis neste navegador** (até 8: trocar, criar, renomear, duplicar e excluir), configurar/recarregar o save, instruções de instalação do PWA e fontes |
 
-### Busca global e links diretos
-- Botão **Buscar** no topo (atalhos **`/`** e **Ctrl/Cmd+K**), além do botão no Início. Procura em **lugares do mapa**, **carros do Randy**, **missões**, **perdíveis**, **passos do roteiro**, **cofres/senhas** e nas **escolhas do verificador de finais**, sem acentos e ignorando maiúsculas; navegação por **↑/↓**, **Enter** e **Esc**.
-- Cada resultado abre a aba certa já com o item destacado: `#/mapa?place=L16`, `#/randy?car=randy-thrax`, `#/missoes?missao=vcia-takedown`, `#/perdiveis?item=c3-montys-pistol`, `#/roteiro?cap=1&passo=c1-35`, `#/extras?secao=cofres&q=0104` e `#/final?escolha=hey-arnold`.
+### Busca global 2.0 e links diretos
+- Botão **Buscar** no topo (atalhos **`/`** e **Ctrl/Cmd+K**), além do botão no Início. Procura em **lugares do mapa**, **carros do Randy**, **missões** (pelo nome original e pela tradução em PT), **perdíveis**, **passos do roteiro**, **cofres/senhas** e nas **escolhas do verificador de finais**, sem acentos e ignorando maiúsculas; navegação por **↑/↓**, **Enter** e **Esc**.
+- **Filtros por tipo** no topo do diálogo: Tudo, Lugares, Randy, Missões, Perdíveis, Roteiro, Cofres e Escolhas. As **Buscas recentes** (últimas 6, salvas em `leonida-hq:busca:recentes:v1`) aparecem com a busca vazia e têm botão **Limpar**.
+- Resultados de lugares trazem a indicação **“abrir no mapa”**; cada resultado abre a aba certa já com o item destacado: `#/mapa?place=L16`, `#/randy?car=randy-thrax`, `#/missoes?missao=vcia-takedown`, `#/perdiveis?item=c3-montys-pistol`, `#/roteiro?cap=1&passo=c1-35`, `#/extras?secao=cofres&q=0104` e `#/final?escolha=hey-arnold`.
+
+### Nomes das missões em PT-BR
+- Os **162 nomes de missões** aparecem como **Original (Tradução livre em PT-BR)**: “Gone Fishing (Fui Pescar)”, “VCIA Takedown (Queda da VCIA)”, “The End of the Road (O Fim da Estrada)”. Nomes próprios/marcas e os que já estavam em português ficam sem parênteses (Feng Shui, J, Yasmani, Junte-se ao Billy em serviço, Piccia Dragon Gate Furia).
+- A tradução é uma **adaptação de fã, não oficial** (a Rockstar não divulgou nomes em PT-BR); parênteses internos viram travessão para não aninhar: “Bad Driver! (Find Felipe) (Motorista Ruim! — Encontrar Felipe)”.
+- Onde aparece: lista de **Missões**, **busca global**, **Início** (missões já feitas), **Final** (missão de cada escolha), **Perdíveis** (link da missão ligada) e “Próxima pendente”. A busca de Missões e a global aceitam tanto o inglês quanto o português (“Fui Pescar” acha Gone Fishing).
+- Dados em `src/data/missionNames.ts` (`MISSION_NAMES_PT`, `missionNamePt`, `missionPt`).
 
 ### Link de transferência
 - Em **Backup → Copiar link de transferência**, o save inteiro é compactado (`gzip` + `base64url`) e colocado no trecho depois de `#` (`#/backup?perfil=1.…`). Esse trecho **não é enviado a servidor nenhum**.
@@ -62,6 +69,11 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Busca do mapa:** aceita lugares, áreas, serviços e **carros do Randy**; navegação por **↑/↓**, **Enter** abre a sugestão ativa e **Esc** fecha a lista. Digitar “Thrax”, por exemplo, leva ao carro e abre o balão.
 - **Roteiro e Missões:** **Ir para o próximo pendente** (Roteiro) e **Ir para a próxima pendente** (Missões, ordem capítulo → número, pulando feitas/perdidas) destacam e rolam até o item; no capítulo há ainda **Ir para este passo ↓**.
 
+### Desempenho, PWA e instalação
+- **Chunks por rota:** todas as abas (Início, Roteiro, Missões, Perdíveis, 100%, Randy, Garagem, Loot, Dinheiro, Final, Saves, Extras, Backup), o **Mapa**, a **Busca global** e o **assistente** carregam sob demanda com `React.lazy`/`Suspense`. O JS principal caiu de ~570 KB (166 KB gzip) para **~395 KB (~118 KB gzip)** e abrir uma aba baixa só o chunk dela (ex.: abrir a Garagem não baixa o Mapa). O service worker continua precacheando tudo para funcionar offline (183 entradas, ~5,39 MiB).
+- **Atualização visível:** quando há nova versão do service worker, além do toast aparece um botão **“⟳ Atualizar”** no topo (pulsando; só o ícone em telas estreitas). O app verifica atualização ao voltar para a aba (`visibilitychange`), ao ganhar foco e a cada 30 min.
+- **Instalar o app:** além do botão **Instalar** no topo quando o navegador dispara `beforeinstallprompt`, o Início mostra um banner **“📲 Instale o Leonida HQ”** com botão **Instalar app** (Chrome/Edge) ou a instrução “Compartilhar → Adicionar à Tela de Início” no iPhone/iPad. O banner some ao instalar ou em **Agora não** (lembrado em `leonida-hq:instalar-dica:v1`) e não aparece se o app já está aberto em modo standalone.
+
 ### Verificador de escolhas e finais
 - Na aba **Final**, a seção **“Decisões que pesam no Perfil Criminal”** cataloga **7 escolhas**: 6 de Perfil (`Hey Arnold!`, `Bad Driver!`, `Close Surveillance`, `Delivery Method`, `Power Play` e `VCIA Takedown`) + 1 de história (a estátua do Halifax em `Dubious Provenance`).
 - Cada decisão tem duas opções (**limpa** ou **dura**, com o efeito descrito) e um botão **Limpar**; clicar de novo na opção ativa também limpa. O botão **Ver missão** abre a missão destacada.
@@ -79,7 +91,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 73 testes da lógica (vitest)
+npm.cmd test           # 75 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -115,6 +127,7 @@ LEONIDA_HQ/
 │  │  ├─ steps.ts / roadmap.ts               # Cap. 4 (43 passos) + roteiro 1–5 (147)
 │  │  ├─ missions.ts / missionsChapters.ts   # Cap. 4 (51) + Cap. 1, 2, 3 e 5 → 162 missões
 │  │  ├─ missionTips.ts                      # dicas “Como fazer” de cada missão do Cap. 4
+│  │  ├─ missionNames.ts                     # traduções livres PT-BR dos nomes das missões (exibidas entre parênteses)
 │  │  ├─ missables.ts / missablesChapters.ts # perdíveis do Cap. 4 + Cap. 1 e 3 (28 itens)
 │  │  ├─ progress100.ts                      # contadores, marcos e cálculo do checklist de 100%
 │  │  ├─ choices.ts                          # verificador de escolhas/finais: 7 decisões + resumo/veredito
@@ -132,7 +145,7 @@ LEONIDA_HQ/
 │  ├─ state/ProfileContext.tsx    # estado único dos perfis + perfil ativo + ações
 │  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Progress100.tsx, Map.tsx e Extras.tsx)
 │  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch, ProfileManager
-├─ tests/logic.test.ts            # 73 testes (vitest)
+├─ tests/logic.test.ts            # 75 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 

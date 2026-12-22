@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { ChangelogCard } from '../components/ChangelogCard'
 import { Rich } from '../components/Rich'
 import { resolveMyCars } from '../data/allCars'
 import { allMissables } from '../data/missables'
+import { missionNamePt } from '../data/missionNames'
 import { allMissions } from '../data/missions'
 import {
   countRoadmapSteps,
@@ -44,11 +46,36 @@ const emptyMissablesNote: Record<number, string> = {
 export function Dashboard({
   onOpenSetup,
   onOpenSearch,
+  canInstall = false,
+  onInstall,
 }: {
   onOpenSetup: () => void
   onOpenSearch: () => void
+  canInstall?: boolean
+  onInstall?: () => void
 }) {
   const { profile, activeProfileName } = useProfile()
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem('leonida-hq:instalar-dica:v1') === '1'
+    } catch {
+      return false
+    }
+  })
+  const standalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true)
+  const ios = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)
+  const showInstallBanner = !standalone && !installDismissed && (canInstall || ios)
+  const dismissInstall = () => {
+    setInstallDismissed(true)
+    try {
+      window.localStorage.setItem('leonida-hq:instalar-dica:v1', '1')
+    } catch {
+      // sem localStorage: a dica só volta a aparecer no próximo carregamento
+    }
+  }
   const myCars = resolveMyCars(profile.myCars)
   const overall = countRoadmapSteps(roadmapSteps, profile.steps)
   const garage = garageTotals(myCars, profile.garage)
@@ -73,7 +100,7 @@ export function Dashboard({
 
   const doneHighlights = allMissions
     .filter((m) => (m.chapter ?? 4) === 4 && allStatuses[m.id] === 'done')
-    .map((m) => m.name)
+    .map((m) => missionNamePt(m))
 
   return (
     <div className="stack">
@@ -102,6 +129,29 @@ export function Dashboard({
           </button>
         </div>
       </section>
+
+      {showInstallBanner && (
+        <section className="card install-banner" aria-label="Instalar o aplicativo">
+          <div className="install-banner__txt">
+            <strong>📲 Instale o Leonida HQ</strong>
+            <span className="small muted">
+              {canInstall
+                ? 'Funciona offline e abre direto da tela inicial, como um app.'
+                : 'No iPhone/iPad: toque em Compartilhar e depois em “Adicionar à Tela de Início”.'}
+            </span>
+          </div>
+          <div className="row wrap">
+            {canInstall && onInstall && (
+              <button type="button" className="btn btn--sm btn--brand" onClick={onInstall}>
+                Instalar app
+              </button>
+            )}
+            <button type="button" className="linkbtn" onClick={dismissInstall}>
+              Agora não
+            </button>
+          </div>
+        </section>
+      )}
 
       <ChangelogCard />
 
@@ -186,6 +236,14 @@ export function Dashboard({
           <p className="step-detail">
             <Rich text={nextStep.detail} />
           </p>
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <a className="btn btn--sm" href={`#/missoes?cap=${nextStep.chapter}`}>
+              🎯 Missões do Cap. {nextStep.chapter}
+            </a>
+            <a className="btn btn--sm" href={`#/perdiveis?cap=${nextStep.chapter}`}>
+              ⚠️ Perdíveis do Cap. {nextStep.chapter}
+            </a>
+          </div>
         </section>
       ) : (
         <section className="card card--ok">

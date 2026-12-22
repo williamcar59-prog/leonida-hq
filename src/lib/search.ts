@@ -2,6 +2,7 @@ import { STORY_CHOICES } from '../data/choices'
 import { safeCodes } from '../data/extras'
 import { MAP_CAT_META } from '../data/mapMeta'
 import { allMissables } from '../data/missables'
+import { missionNamePt, missionPt } from '../data/missionNames'
 import { missionTips } from '../data/missionTips'
 import { allMissions, missionKindLabels } from '../data/missions'
 import { PLACES } from '../data/places'
@@ -109,11 +110,12 @@ export function getSearchIndex(): SearchDoc[] {
         kind: 'missao',
         kindLabel: KIND_META.missao.label,
         icon: KIND_META.missao.icon,
-        title: m.name,
+        title: missionNamePt(m),
         subtitle: `Cap. ${ch} · ${missionKindLabels[m.kind]}${m.who ? ` · ${plain(m.who)}` : ''}`,
         href: `#/missoes?missao=${encodeURIComponent(m.id)}`,
       },
       [
+        missionPt(m.id),
         chTitle,
         `capitulo ${ch} cap ${ch}`,
         m.detail ?? '',
@@ -187,7 +189,7 @@ export function getSearchIndex(): SearchDoc[] {
         subtitle: `Final · Cap. ${c.chapter} · ${c.area === 'perfil' ? 'Perfil Criminal' : 'Escolha de história'}`,
         href: `#/final?escolha=${encodeURIComponent(c.id)}`,
       },
-      [c.question, c.clean, c.harsh, c.cleanEffect, c.harshEffect, c.missionName].join(' '),
+      [c.question, c.clean, c.harsh, c.cleanEffect, c.harshEffect, c.missionName, missionPt(c.mission)].join(' '),
     )
   }
 
@@ -196,13 +198,14 @@ export function getSearchIndex(): SearchDoc[] {
 }
 
 /** Busca global (mínimo de 2 caracteres). Ordena por relevância no título e depois no conteúdo. */
-export function searchAll(rawQuery: string, limit = 24): SearchResult[] {
+export function searchAll(rawQuery: string, limit = 24, kind: SearchKind | 'all' = 'all'): SearchResult[] {
   const q = normalizeSearch(rawQuery)
   if (q.length < 2) return []
   const cap = Math.max(1, Math.min(60, Math.floor(limit) || 24))
   const scored: { doc: SearchDoc; score: number }[] = []
 
   for (const doc of getSearchIndex()) {
+    if (kind !== 'all' && doc.kind !== kind) continue
     const t = doc.titleNorm
     let score = 0
     if (t === q) score = 1200

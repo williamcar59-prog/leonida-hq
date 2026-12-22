@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
 import {
   countRoadmapSteps,
@@ -58,7 +58,7 @@ export function Roadmap() {
   useEffect(() => {
     if (!target) return
     const t = window.setTimeout(() => {
-      document.getElementById(`passo-${target.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`passo-${target.key}`)?.scrollIntoView({ behavior: 'instant', block: 'center' })
     }, 160)
     return () => window.clearTimeout(t)
   }, [target, chapter, onlyPending])
@@ -206,6 +206,14 @@ export function Roadmap() {
           ) : (
             <span className="small muted">Capítulo concluído ✓</span>
           )}
+        </div>
+        <div className="row wrap" style={{ marginTop: 10 }}>
+          <a className="btn btn--sm" href={`#/missoes?cap=${activeChapter.n}`}>
+            🎯 Ver missões do Cap. {activeChapter.n}
+          </a>
+          <a className="btn btn--sm" href={`#/perdiveis?cap=${activeChapter.n}`}>
+            ⚠️ Perdíveis do Cap. {activeChapter.n}
+          </a>
         </div>
       </section>
 

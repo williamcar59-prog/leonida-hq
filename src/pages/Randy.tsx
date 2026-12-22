@@ -36,7 +36,7 @@ export function Randy() {
       setHighlight(target)
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
-        document.getElementById(`car-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        document.getElementById(`car-${target}`)?.scrollIntoView({ behavior: 'instant', block: 'start' })
       }, 120)
     }
     apply()

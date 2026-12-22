@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
+import { missionNamePt } from '../data/missionNames'
 import { allMissables } from '../data/missables'
+import { allMissions } from '../data/missions'
 import { firstOpenRoadmapStep, roadmapChapters } from '../data/roadmap'
 import { cycleMissed } from '../lib/logic'
 import { missedLabel, resolveMissed } from '../lib/view'
@@ -22,6 +24,9 @@ const filters: { id: MissedStatus | 'all'; label: string }[] = [
 ]
 
 const CHAPTERS = [1, 2, 3, 4, 5]
+
+/** Missões ligadas ao perdível pelo mesmo id (ex.: bad-driver, shayna, c1-get-shirleys-rum). */
+const missionById = new Map(allMissions.map((m) => [m.id, m]))
 
 const emptyChapterNote: Record<number, string> = {
   2: 'O Capítulo 2 não tem perdíveis de troféu ou 100%: as cartas do Starlet Motel (#1 Vicki e #2 Victor Maravilla) e os cofres Kolt (6823, 6969 e 0300) são oportunidades recomendadas antes de ir para Vice City — veja na aba Extras.',
@@ -61,6 +66,12 @@ export function Missables() {
         return
       }
       setTarget((cur) => (cur ? null : cur))
+      const capM = /[?&]cap=(\d+)/.exec(window.location.hash)
+      const wantedCap = capM ? parseInt(capM[1], 10) : NaN
+      if (wantedCap >= 1 && wantedCap <= 5) {
+        setChapter(wantedCap)
+        setFilter('all')
+      }
     }
     apply()
     window.addEventListener('hashchange', apply)
@@ -70,7 +81,7 @@ export function Missables() {
   useEffect(() => {
     if (!target) return
     const t = window.setTimeout(() => {
-      document.getElementById(`perdivel-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`perdivel-${target.id}`)?.scrollIntoView({ behavior: 'instant', block: 'center' })
     }, 160)
     return () => window.clearTimeout(t)
   }, [target, chapter, filter])
@@ -148,6 +159,17 @@ export function Missables() {
           <span className="chip chip--danger">✕ {counts.lost} perdidos</span>
         </div>
 
+        {chapter !== 'all' && (
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <a className="btn btn--sm" href={`#/roteiro?cap=${chapter}`}>
+              🧭 Roteiro do Cap. {chapter}
+            </a>
+            <a className="btn btn--sm" href={`#/missoes?cap=${chapter}`}>
+              🎯 Missões do Cap. {chapter}
+            </a>
+          </div>
+        )}
+
         {!emptyChapter && (
           <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Filtrar perdíveis por status">
             {filters.map((f) => (
@@ -205,6 +227,11 @@ export function Missables() {
                       <p className="missable__deadline">
                         <strong>Prazo:</strong> {m.deadline}
                       </p>
+                      {missionById.get(m.id) && (
+                        <a className="missable__link" href={`#/missoes?missao=${m.id}`}>
+                          🎯 Ver missão: {missionNamePt(missionById.get(m.id)!)} →
+                        </a>
+                      )}
                     </div>
                     <button
                       type="button"

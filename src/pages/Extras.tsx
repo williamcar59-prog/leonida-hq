@@ -62,7 +62,7 @@ function CodeRow({ code, label }: { code: string; label: string }) {
 }
 
 function scrollToId(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' })
 }
 
 export function Extras() {
@@ -80,8 +80,8 @@ export function Extras() {
       if (!secao && !q) return
       timer = window.setTimeout(() => {
         const row = q ? document.querySelector('.code-row.is-target') : null
-        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        else if (targetId) document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        if (row) row.scrollIntoView({ behavior: 'instant', block: 'center' })
+        else if (targetId) document.getElementById(targetId)?.scrollIntoView({ behavior: 'instant', block: 'start' })
       }, 260)
     }
     apply()
