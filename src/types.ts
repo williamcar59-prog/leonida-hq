@@ -1,0 +1,44 @@
+export type MissionStatus = 'done' | 'open' | 'locked' | 'lost'
+export type ProfileKind = 'Professional' | 'Hardened' | 'Violent' | 'Psycho'
+export type MissedStatus = 'pending' | 'done' | 'lost'
+export type Origin = 'autor' | 'proprio'
+
+export interface BagEntry {
+  q: number
+  v: number
+}
+
+export interface ManualSave {
+  id: string
+  slot: string
+  note: string
+  createdAt: string
+}
+
+export interface MoneyState {
+  cash: number
+  checking: number
+  savings: number
+  fee75Paid: boolean
+  reserve150: boolean
+}
+
+export interface RelationshipState {
+  level: 1 | 2 | 3 | 4
+  itADateDone: boolean
+  datesDone: boolean
+  jasonProfile: ProfileKind
+  luciaProfile: ProfileKind
+}
+
+export interface Profile {
+  version: 1
+  origin: Origin
+  steps: Record<string, boolean>
+  garage: Record<string, BagEntry>
+  missions: Record<string, MissionStatus>
+  missed: Record<string, MissedStatus>
+  money: MoneyState
+  relationship: RelationshipState
+  saves: ManualSave[]
+}
