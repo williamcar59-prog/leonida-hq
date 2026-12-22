@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -914,7 +914,7 @@ export function MapPage() {
                         role="option"
                         aria-selected={i === Math.min(searchActive, suggestions.length - 1)}
                         onMouseDown={(e) => e.preventDefault()}
-                        onMouseEnter={() => setSearchActive(i)}
+                        onMouseMove={() => setSearchActive(i)}
                         onClick={() => chooseSuggestion(s)}
                       >
                         <span className="chip-ico" style={{ background: MAP_CAT_META[s.place.c].color }} aria-hidden="true">
@@ -937,7 +937,7 @@ export function MapPage() {
                         role="option"
                         aria-selected={i === Math.min(searchActive, suggestions.length - 1)}
                         onMouseDown={(e) => e.preventDefault()}
-                        onMouseEnter={() => setSearchActive(i)}
+                        onMouseMove={() => setSearchActive(i)}
                         onClick={() => chooseSuggestion(s)}
                       >
                         <span className="chip-ico chip-ico--randy" aria-hidden="true">

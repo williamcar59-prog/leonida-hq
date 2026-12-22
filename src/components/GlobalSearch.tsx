@@ -122,7 +122,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
                   aria-selected={i === active}
                   tabIndex={-1}
                   className={`search-item search-item--${r.kind} ${i === active ? 'is-active' : ''}`}
-                  onMouseEnter={() => setActive(i)}
+                  onMouseMove={() => setActive(i)}
                   onClick={() => openResult(r)}
                 >
                   <span className={`search-item__icon search-item__icon--${r.kind}`} aria-hidden="true">
