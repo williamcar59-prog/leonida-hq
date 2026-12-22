@@ -442,13 +442,19 @@ export function MapPage() {
   // enquanto o mapa já está aberto.
   useEffect(() => {
     const applyHash = () => {
-      const pinMatch = /[?&]pin=([^&]+)/.exec(window.location.hash)
+      const h = window.location.hash
+      const pinMatch = /[?&]pin=([^&]+)/.exec(h)
       const pin = pinMatch ? decodeURIComponent(pinMatch[1]) : null
       if (pin && randyById[pin]) {
         selectRandy(pin, true)
         return
       }
-      if (/[?&]randy=1/.test(window.location.hash)) setRandyOnly(true)
+      if (/[?&]randy=1/.test(h)) {
+        setRandyOnly(true)
+        return
+      }
+      // Link “Mapa” comum (sem filtro na URL): volta a mostrar todos os lugares.
+      setRandyOnly(false)
     }
     // Na montagem, espera o layout/ResizeObserver para ter o tamanho do viewport.
     const t = window.setTimeout(applyHash, 350)
