@@ -1002,13 +1002,42 @@ export const PLACES: Place[] = [
   {"id":"L4094","n":"Buckskin Swamp","a":"","l":"","x":-3845.4,"y":1432.1,"c":"other"},
 ]
 
-export const MAP_ATLAS = { width: 1100, height: 1430, minX: -9800, maxX: 3200, minY: -8000, maxY: 9000 }
+/**
+ * Imagem de base: pôster “The Great State of Leonida” em alta resolução (2600×3557,
+ * public/mapa/leonida-poster.webp), gerado a partir do arquivo original 5775×7900.
+ *
+ * O mapa de referência (atlas 1100×1430, derivado do gtadb) foi registrado no pôster por
+ * correlação de bordas (Sobel) + ajuste de escala/translação, resultando em:
+ *   px_preview = 0.926 * u_atlas + 60.046875
+ *   py_preview = 0.93075 * v_atlas + 94.65625   (preview 1100×1506)
+ * As coordenadas do preview foram normalizadas para os pixels do pôster.
+ */
+export const MAP_ATLAS = {
+  width: 2600,
+  height: 3557,
+  minX: -9800,
+  maxX: 3200,
+  minY: -8000,
+  maxY: 9000,
+  refWidth: 1100,
+  refHeight: 1430,
+  previewWidth: 1100,
+  previewHeight: 1506,
+  regAX: 0.926,
+  regAY: 0.93075,
+  regBX: 60.046875,
+  regBY: 94.65625,
+}
 
-/** Converte coordenadas do jogo (X leste, Y norte, em metros) para pixels do atlas. */
+/** Converte coordenadas do jogo (X leste, Y norte, em metros) para pixels do pôster. */
 export function placeToAtlas(x: number, y: number): { u: number; v: number } {
   const b = MAP_ATLAS
+  const refU = ((x - b.minX) / (b.maxX - b.minX)) * b.refWidth
+  const refV = ((b.maxY - y) / (b.maxY - b.minY)) * b.refHeight
+  const px = b.regAX * refU + b.regBX
+  const py = b.regAY * refV + b.regBY
   return {
-    u: ((x - b.minX) / (b.maxX - b.minX)) * b.width,
-    v: ((b.maxY - y) / (b.maxY - b.minY)) * b.height,
+    u: (px / b.previewWidth) * b.width,
+    v: (py / b.previewHeight) * b.height,
   }
 }

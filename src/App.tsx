@@ -4,6 +4,7 @@ import { ProfileProvider, useProfile } from './state/ProfileContext'
 import { TABS, tabFromHash } from './tabs'
 import type { TabId } from './tabs'
 import { countRoadmapSteps, roadmapSteps } from './data/roadmap'
+import { SetupWizard } from './components/SetupWizard'
 import { Dashboard } from './pages/Dashboard'
 import { Roadmap } from './pages/Roadmap'
 import { Missions } from './pages/Missions'
@@ -34,6 +35,11 @@ function Shell() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [offlineReady, setOfflineReady] = useState(false)
   const [canInstall, setCanInstall] = useState(false)
+  // Primeira visita (perfil zerado, setupDone=false) abre o assistente sozinho;
+  // o botão “Configurar meu save” abre o mesmo assistente em modo edição.
+  const [setupEditOpen, setSetupEditOpen] = useState(false)
+  const showSetup = !profile.setupDone || setupEditOpen
+  const openSetup = () => setSetupEditOpen(true)
   const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null)
   const installRef = useRef<InstallPromptEvent | null>(null)
 
@@ -131,7 +137,7 @@ function Shell() {
       </header>
 
       <main className="shell">
-        {tab === 'inicio' && <Dashboard />}
+        {tab === 'inicio' && <Dashboard onOpenSetup={openSetup} />}
         {tab === 'roteiro' && <Roadmap />}
         {tab === 'missoes' && <Missions />}
         {tab === 'perdiveis' && <Missables />}
@@ -152,7 +158,7 @@ function Shell() {
         {tab === 'final' && <FinalPrep />}
         {tab === 'saves' && <Saves />}
         {tab === 'extras' && <Extras />}
-        {tab === 'backup' && <Backup />}
+        {tab === 'backup' && <Backup onOpenSetup={openSetup} />}
       </main>
 
       <footer className="footer">
@@ -164,6 +170,10 @@ function Shell() {
           v{__VERSAO__} · build {__BUILD__}
         </p>
       </footer>
+
+      {showSetup && (
+        <SetupWizard firstRun={!profile.setupDone} onClose={() => setSetupEditOpen(false)} />
+      )}
 
       {(needRefresh || offlineReady) && (
         <div className="toast-wrap" role="status" aria-live="polite">

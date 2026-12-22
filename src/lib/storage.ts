@@ -1,17 +1,18 @@
-import { makeAuthorProfile } from '../data/seed'
+import { makeCleanProfile } from '../data/seed'
 import type { Profile } from '../types'
 import { validateProfile } from './logic'
 
 export const PROFILE_KEY = 'leonida-hq:perfil:v1'
 
+/** Primeira visita (ou dado inválido): começa ZERADO, nunca com o save de outra pessoa. */
 export function loadProfile(): Profile {
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY)
-    if (!raw) return makeAuthorProfile()
+    if (!raw) return makeCleanProfile()
     const parsed = validateProfile(JSON.parse(raw))
-    return parsed ?? makeAuthorProfile()
+    return parsed ?? makeCleanProfile()
   } catch {
-    return makeAuthorProfile()
+    return makeCleanProfile()
   }
 }
 

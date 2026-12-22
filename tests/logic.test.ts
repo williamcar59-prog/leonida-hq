@@ -7,6 +7,7 @@ import { catalogCars } from '../src/data/catalog'
 import { cars } from '../src/data/cars'
 import { safeCodes, keyUnlocks, missablesByChapter } from '../src/data/extras'
 import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS } from '../src/data/mapMeta'
+import { missionTips } from '../src/data/missionTips'
 import { missions } from '../src/data/missions'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
@@ -37,6 +38,7 @@ import {
   planTransport,
   validateProfile,
 } from '../src/lib/logic'
+import { buildSetupProfile, initialSetupFromProfile, stepsUpTo } from '../src/lib/setup'
 
 describe('números', () => {
   it('formata dólares em pt-BR', () => {
@@ -328,12 +330,16 @@ describe('catálogo de carros e minha garagem', () => {
     expect(planTransport(my, 15).trips).toBe(2)
   })
 
-  it('perfil do autor tem os 16 carros; perfil limpo começa com a garagem vazia', () => {
+  it('perfil limpo começa zerado; o do autor (legado/testes) tem os 16 carros', () => {
     const author = makeAuthorProfile()
+    expect(author.setupDone).toBe(true)
     expect(author.myCars).toEqual(presetIds)
     expect(garageTotals(resolveMyCars(author.myCars), author.garage).bags).toBe(20)
 
     const clean = makeCleanProfile()
+    expect(clean.setupDone).toBe(false)
+    expect(clean.origin).toBe('proprio')
+    expect(clean.steps).toEqual({})
     expect(clean.myCars).toEqual([])
     expect(clean.garage).toEqual({})
     expect(clean.mapFound).toEqual([])
@@ -343,6 +349,7 @@ describe('catálogo de carros e minha garagem', () => {
     const legacy = validateProfile({ version: 1, origin: 'proprio', garage: {}, missions: {} })
     expect(legacy?.myCars).toEqual(presetIds)
     expect(legacy?.mapFound).toEqual([])
+    expect(legacy?.setupDone).toBe(true) // perfil antigo já estava em uso: não abre o assistente
 
     const custom = validateProfile({
       version: 1,
@@ -376,21 +383,58 @@ describe('mapa interativo', () => {
     expect(PLACES.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.n.length > 0)).toBe(true)
   })
 
-  it('converte coordenadas do jogo para o atlas e tem a imagem do mapa', () => {
-    expect(placeToAtlas(MAP_ATLAS.minX, MAP_ATLAS.maxY)).toEqual({ u: 0, v: 0 })
-    expect(placeToAtlas(MAP_ATLAS.maxX, MAP_ATLAS.minY)).toEqual({ u: MAP_ATLAS.width, v: MAP_ATLAS.height })
-    const y = placeToAtlas(1958.1, 1590.8) // Y Vice City (Ocean Beach)
-    expect(y.u).toBeGreaterThan(940)
-    expect(y.u).toBeLessThan(1050)
-    expect(y.v).toBeGreaterThan(570)
-    expect(y.v).toBeLessThan(670)
-    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-atlas.webp'))).toBe(true)
+  it('converte coordenadas do jogo para o pôster em alta resolução', () => {
+    expect(MAP_ATLAS.width).toBe(2600)
+    expect(MAP_ATLAS.height).toBe(3557)
+    // Y Vice City (Ocean Beach) e Starlet Motel (Kelly County) caem onde aparecem no pôster
+    const y = placeToAtlas(1958.1, 1590.8)
+    expect(y.u).toBeGreaterThan(2250)
+    expect(y.u).toBeLessThan(2390)
+    expect(y.v).toBeGreaterThan(1540)
+    expect(y.v).toBeLessThan(1660)
+    const s = placeToAtlas(-5365.9, 3476.4)
+    expect(s.u).toBeGreaterThan(920)
+    expect(s.u).toBeLessThan(1010)
+    expect(s.v).toBeGreaterThan(1190)
+    expect(s.v).toBeLessThan(1300)
+    // x cresce para a direita; y (norte) cresce para cima
+    const o = placeToAtlas(0, 0)
+    const e = placeToAtlas(1000, 0)
+    const n = placeToAtlas(0, 1000)
+    expect(e.u).toBeGreaterThan(o.u)
+    expect(n.v).toBeLessThan(o.v)
+    // todos os 981 lugares caem dentro da imagem do pôster
+    for (const p of PLACES) {
+      const q = placeToAtlas(p.x, p.y)
+      expect(q.u, p.id).toBeGreaterThan(0)
+      expect(q.u, p.id).toBeLessThan(MAP_ATLAS.width)
+      expect(q.v, p.id).toBeGreaterThan(0)
+      expect(q.v, p.id).toBeLessThan(MAP_ATLAS.height)
+    }
+    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-poster.webp'))).toBe(true)
+    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-atlas.webp'))).toBe(false)
   })
 
   it('atalhos do guia existem no mapa', () => {
     const ids = new Set(PLACES.map((p) => p.id))
     expect(MAP_QUICK_PICKS.length).toBeGreaterThanOrEqual(5)
     for (const q of MAP_QUICK_PICKS) expect(ids.has(q.id), q.label).toBe(true)
+  })
+})
+
+describe('dicas “como fazer” das missões', () => {
+  it('toda missão do Cap. 4 tem dicas e não sobram chaves órfãs', () => {
+    const ids = missions.map((m) => m.id)
+    for (const id of ids) {
+      const tips = missionTips[id]
+      expect(Array.isArray(tips), id).toBe(true)
+      expect(tips.length, id).toBeGreaterThanOrEqual(2)
+      for (const t of tips) expect(t.length, id).toBeGreaterThan(15)
+    }
+    expect(Object.keys(missionTips).filter((k) => !ids.includes(k))).toEqual([])
+    expect(missionTips['vcia-takedown'].join(' ')).toMatch(/LMG-6/)
+    expect(missionTips['shayna'].join(' ')).toMatch(/ampulheta|cronômetro/i)
+    expect(missionTips['headliners'].join(' ')).toMatch(/K17/)
   })
 })
 
@@ -411,6 +455,110 @@ describe('extras (cofres, perdíveis e desbloqueios)', () => {
     for (const k of ['Slim Jim', 'Coffee Break', '8 garagens', 'Cut-Off Tool', 'Snap Gun', 'Car Key Cloner']) {
       expect(unlocks, k).toContain(k)
     }
+  })
+})
+
+describe('configuração do save (primeiro acesso e assistente)', () => {
+  it('stepsUpTo marca capítulos anteriores e o trecho do capítulo atual', () => {
+    expect(stepsUpTo(1, null)).toEqual({})
+    expect(Object.keys(stepsUpTo(1, 'c1-1'))).toEqual(['c1-1'])
+    const ch2 = stepsUpTo(2, null)
+    expect(Object.keys(ch2)).toHaveLength(37)
+    expect(ch2['c1-37']).toBe(true)
+    expect(ch2['c2-1']).toBeUndefined()
+    const ch3 = stepsUpTo(3, 'c3-33')
+    expect(Object.keys(ch3)).toHaveLength(88)
+    expect(ch3['c3-33']).toBe(true)
+    expect(ch3['c4-1']).toBeUndefined()
+    expect(Object.keys(stepsUpTo(5, null))).toHaveLength(131)
+    expect(Object.keys(stepsUpTo(5, 'c5-16'))).toHaveLength(totalRoadmapSteps)
+    // último passo inválido (de outro capítulo) é ignorado
+    expect(Object.keys(stepsUpTo(3, 'c1-1'))).toHaveLength(55)
+  })
+
+  it('monta o perfil a partir das respostas do assistente', () => {
+    const clean = makeCleanProfile()
+    const configured = buildSetupProfile(clean, {
+      chapter: 3,
+      lastStepKey: 'c3-10',
+      myCars: ['speedo', 'cat-hellion', 'speedo', 'nao-existe'],
+      money: { cash: 1000, checking: 2500, savings: 50000, fee75Paid: true, reserve150: false },
+      relationship: {
+        level: 3,
+        itADateDone: true,
+        datesDone: false,
+        jasonProfile: 'Hardened',
+        luciaProfile: 'Professional',
+      },
+    })
+    expect(configured.setupDone).toBe(true)
+    expect(configured.origin).toBe('proprio')
+    expect(Object.keys(configured.steps)).toHaveLength(37 + 18 + 10)
+    expect(configured.steps['c3-10']).toBe(true)
+    expect(configured.steps['c3-11']).toBeUndefined()
+    expect(configured.myCars).toEqual(['speedo', 'cat-hellion'])
+    expect(configured.garage).toEqual({})
+    expect(configured.money).toEqual({
+      cash: 1000,
+      checking: 2500,
+      savings: 50000,
+      fee75Paid: true,
+      reserve150: false,
+    })
+    expect(configured.relationship.level).toBe(3)
+    expect(configured.relationship.jasonProfile).toBe('Hardened')
+    expect(configured.missions['ocean-beach']).toBe('open')
+  })
+
+  it('preserva missões, saves e mapa ao reconfigurar e mantém bolsas dos carros que ficaram', () => {
+    const author = makeAuthorProfile()
+    const cfg = initialSetupFromProfile(author)
+    expect(cfg.chapter).toBe(3)
+    expect(cfg.lastStepKey).toBe('c3-33')
+    const same = buildSetupProfile(author, cfg)
+    expect(same.steps).toEqual(author.steps)
+    expect(same.myCars).toEqual(author.myCars)
+    expect(same.garage).toEqual(author.garage)
+    expect(same.missions).toEqual(author.missions)
+
+    const base = {
+      ...author,
+      mapFound: ['L16'],
+      saves: [{ id: 's1', slot: 'Slot 1', note: '', createdAt: '2026-01-01' }],
+    }
+    const fewer = buildSetupProfile(base, { ...cfg, myCars: ['speedo', 'cat-hellion'] })
+    expect(fewer.myCars).toEqual(['speedo', 'cat-hellion'])
+    expect(fewer.garage).toEqual({ speedo: author.garage.speedo })
+    expect(fewer.mapFound).toEqual(['L16'])
+    expect(fewer.saves).toHaveLength(1)
+    expect(fewer.missions).toEqual(author.missions)
+  })
+
+  it('normaliza valores inválidos e o perfil limpo começa sem carros e no Cap. 1', () => {
+    const clean = makeCleanProfile()
+    const cfg = initialSetupFromProfile(clean)
+    expect(cfg).toMatchObject({ chapter: 1, lastStepKey: null, myCars: [] })
+    const built = buildSetupProfile(clean, {
+      ...cfg,
+      chapter: 0,
+      money: { cash: -5, checking: Number.NaN, savings: 12.9, fee75Paid: false, reserve150: true },
+      relationship: { ...cfg.relationship, level: 9 as never, jasonProfile: 'Invalido' as never },
+    })
+    expect(built.steps).toEqual({})
+    // capítulo acima de 5 é limitado a 5 (capítulos 1–4 concluídos, Cap. 5 por começar)
+    expect(Object.keys(buildSetupProfile(clean, { ...cfg, chapter: 99 }).steps)).toHaveLength(131)
+    expect(built.myCars).toEqual([])
+    expect(built.money).toEqual({ cash: 0, checking: 0, savings: 12, fee75Paid: false, reserve150: true })
+    expect(built.relationship.level).toBe(1)
+    expect(built.relationship.jasonProfile).toBe('Professional')
+    expect(built.setupDone).toBe(true)
+  })
+
+  it('validateProfile respeita setupDone=false (novo perfil) e o padrão true (perfil antigo)', () => {
+    const fresh = validateProfile({ ...makeCleanProfile() })
+    expect(fresh?.setupDone).toBe(false)
+    expect(validateProfile({ version: 1 })?.setupDone).toBe(true)
+    expect(parseProfileJson(JSON.stringify({ ...makeCleanProfile(), setupDone: false }))?.setupDone).toBe(false)
   })
 })
 

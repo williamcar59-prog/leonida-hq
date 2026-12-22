@@ -33,7 +33,10 @@ export interface RelationshipState {
 
 export interface Profile {
   version: 1
+  /** 'autor' só existe em perfis antigos do save do autor; novos perfis são sempre 'proprio'. */
   origin: Origin
+  /** true depois que a pessoa concluiu (ou pulou) o assistente “Configurar meu save”. */
+  setupDone: boolean
   steps: Record<string, boolean>
   garage: Record<string, BagEntry>
   /** Ids dos carros na garagem do jogador (os 16 originais + catálogo extra). */

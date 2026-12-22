@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Rich } from '../components/Rich'
+import { missionTips } from '../data/missionTips'
 import { missionKindLabels, missions } from '../data/missions'
 import type { MissionKind } from '../data/missions'
 import { cycleMission, missionCounts } from '../lib/logic'
@@ -31,7 +33,14 @@ export function Missions() {
       if (kind !== 'all' && m.kind !== kind) return false
       if (!q) return true
       const hay = normalize(
-        [m.name, m.who ?? '', m.detail ?? '', m.note ?? '', missionLabel[statuses[m.id]]].join(' '),
+        [
+          m.name,
+          m.who ?? '',
+          m.detail ?? '',
+          m.note ?? '',
+          (missionTips[m.id] ?? []).join(' '),
+          missionLabel[statuses[m.id]],
+        ].join(' '),
       )
       return hay.includes(q)
     })
@@ -51,6 +60,10 @@ export function Missions() {
           Clique no selo de status para alternar: <strong>bloqueada → disponível → feito → bloqueada</strong>{' '}
           (perdido vira disponível ao clicar). As missões dos Capítulos 1–3 e 5 estão no{' '}
           <a href="#/roteiro">Roteiro completo</a>.
+        </p>
+        <p className="small muted" style={{ marginTop: 6 }}>
+          Em cada missão, abra <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir
+          só se você quiser.
         </p>
         <div className="chips" style={{ marginTop: 10 }}>
           <span className="chip chip--ok">✓ {counts.done} feitas</span>
@@ -98,6 +111,7 @@ export function Missions() {
           <ul className="rows">
             {filtered.map((m) => {
               const st = statuses[m.id]
+              const tips = missionTips[m.id]
               return (
                 <li className="missao" key={m.id}>
                   {m.n && <span className="missao__n">{m.n}</span>}
@@ -109,6 +123,20 @@ export function Missions() {
                     {m.who && <div className="missao__who">{m.who}</div>}
                     {m.detail && <p className="missao__detail">{m.detail}</p>}
                     {m.note && <p className="missao__note">{m.note}</p>}
+                    {tips && tips.length > 0 && (
+                      <details className="mission-guide">
+                        <summary>
+                          💡 Como fazer ({tips.length} {tips.length === 1 ? 'dica' : 'dicas'})
+                        </summary>
+                        <ol className="guide-steps">
+                          {tips.map((t, i) => (
+                            <li key={i}>
+                              <Rich text={t} />
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                   </div>
                   <button
                     type="button"

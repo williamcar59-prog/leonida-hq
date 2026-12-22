@@ -289,7 +289,9 @@ export function validateProfile(raw: unknown): Profile | null {
 
   return {
     version: 1,
+    // Perfis antigos (sem o campo) são considerados já configurados.
     origin: raw.origin === 'autor' ? 'autor' : 'proprio',
+    setupDone: raw.setupDone !== false,
     steps,
     garage,
     myCars,

@@ -33,7 +33,7 @@ const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'backup', icon: '📦', title: 'Backup', desc: 'Exportar, importar, instalar o app e fontes.' },
 ]
 
-export function Dashboard() {
+export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
   const { profile } = useProfile()
   const myCars = resolveMyCars(profile.myCars)
   const overall = countRoadmapSteps(roadmapSteps, profile.steps)
@@ -59,8 +59,6 @@ export function Dashboard() {
     .filter((m) => resolveMission(profile, m) === 'done')
     .map((m) => m.name)
 
-  const isAuthor = profile.origin === 'autor'
-
   return (
     <div className="stack">
       <section className="hero">
@@ -68,14 +66,15 @@ export function Dashboard() {
         <h1 className="hero__title">Seu QG do GTA 6, em um só lugar.</h1>
         <p className="hero__lead">
           Roteiro completo do início ao final, mapa interativo de Leonida, missões e perdíveis, garagem com catálogo de
-          carros e bolsas, dinheiro e preparação para o final — tudo salvo no seu navegador.
+          carros e bolsas, dinheiro e preparação para o final. O app começa zerado — o save é só seu e fica salvo neste
+          navegador.
         </p>
         <div className="row wrap" style={{ marginTop: 12 }}>
-          <span className={`pill ${isAuthor ? 'pill--warn' : 'pill--info'}`}>
-            {isAuthor ? 'Perfil de exemplo (save do autor)' : 'Meu save'}
-          </span>
+          <span className="pill pill--info">Meu save</span>
           <span className="pill pill--muted">Salvo neste navegador</span>
-          {!isAuthor && <span className="pill pill--ok">Perfil próprio</span>}
+          <button type="button" className="btn btn--sm" onClick={onOpenSetup}>
+            ⚙ Configurar meu save
+          </button>
         </div>
       </section>
 

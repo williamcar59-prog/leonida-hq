@@ -11,7 +11,10 @@ import { useProfile } from '../state/ProfileContext'
 
 const W = MAP_ATLAS.width
 const H = MAP_ATLAS.height
-const MAX_ZOOM = 4.5
+// Escala máxima em pixels da imagem por pixel CSS (o pôster tem 2600 px de largura).
+const MAX_SCALE = 1.55
+// Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
+const SELECT_ZOOM = 0.42
 
 interface View {
   scale: number
@@ -37,7 +40,7 @@ function fitView(w: number, h: number): View {
 }
 
 function clampView(v: View, w: number, h: number, minScale: number): View {
-  const scale = Math.max(minScale, Math.min(MAX_ZOOM, v.scale))
+  const scale = Math.max(minScale, Math.min(MAX_SCALE, v.scale))
   const sw = W * scale
   const sh = H * scale
   let tx = v.tx
@@ -50,7 +53,7 @@ function clampView(v: View, w: number, h: number, minScale: number): View {
 }
 
 function zoomAt(v: View, factor: number, cx: number, cy: number, w: number, h: number, minScale: number): View {
-  const target = Math.max(minScale, Math.min(MAX_ZOOM, v.scale * factor))
+  const target = Math.max(minScale, Math.min(MAX_SCALE, v.scale * factor))
   const k = target / v.scale
   return clampView({ scale: target, tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k }, w, h, minScale)
 }
@@ -251,7 +254,7 @@ export function MapPage() {
       const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
       const target = Math.max(
         minScale,
-        Math.min(MAX_ZOOM, gesture.startView.scale * (dist / gesture.startDist)),
+        Math.min(MAX_SCALE, gesture.startView.scale * (dist / gesture.startDist)),
       )
       const wx = (gesture.startCenter.x - gesture.startView.tx) / gesture.startView.scale
       const wy = (gesture.startCenter.y - gesture.startView.ty) / gesture.startView.scale
@@ -306,7 +309,7 @@ export function MapPage() {
       touchedRef.current = true
       setView((prev) => {
         const minScale = fitRef.current
-        const target = Math.max(prev.scale, Math.max(minScale * 2.6, 0.95))
+        const target = Math.min(MAX_SCALE, Math.max(prev.scale, Math.max(minScale * 2.6, SELECT_ZOOM)))
         const nv = { scale: target, tx: w / 2 - pos.u * target, ty: h / 2 - pos.v * target }
         return clampView(nv, w, h, minScale)
       })
@@ -335,10 +338,10 @@ export function MapPage() {
     const step = 70
     if (e.key === '+' || e.key === '=') {
       e.preventDefault()
-      zoomBy(1.35)
+      zoomBy(1.6)
     } else if (e.key === '-' || e.key === '_') {
       e.preventDefault()
-      zoomBy(1 / 1.35)
+      zoomBy(1 / 1.6)
     } else if (e.key === '0') {
       e.preventDefault()
       fitToScreen()
@@ -500,7 +503,7 @@ export function MapPage() {
               if (!rect) return
               const { w, h } = sizeRef.current
               touchedRef.current = true
-              setView((v) => zoomAt(v, 1.7, e.clientX - rect.left, e.clientY - rect.top, w, h, fitRef.current))
+              setView((v) => zoomAt(v, 1.8, e.clientX - rect.left, e.clientY - rect.top, w, h, fitRef.current))
             }}
             onKeyDown={onKeyDown}
           >
@@ -514,8 +517,8 @@ export function MapPage() {
             >
               <img
                 className="map-img"
-                src={`${import.meta.env.BASE_URL}mapa/leonida-atlas.webp`}
-                alt="Mapa de Leonida: Vice City, Vice Beach, Port Gellhorn, Grassrivers, Ambrosia, Mount Kalaga e Leonida Keys"
+                src={`${import.meta.env.BASE_URL}mapa/leonida-poster.webp`}
+                alt="Mapa pôster de Leonida (The Great State of Leonida): Vice City, Vice Beach, Port Gellhorn, Grassrivers, Ambrosia, Mount Kalaga, Lummox County, Leonida Keys e mais"
                 width={W}
                 height={H}
                 draggable={false}
@@ -532,10 +535,10 @@ export function MapPage() {
             </div>
           </div>
           <div className="map-ctrls" role="group" aria-label="Controles do mapa">
-            <button type="button" className="map-ctrl" onClick={() => zoomBy(1.4)} aria-label="Aumentar zoom">
+            <button type="button" className="map-ctrl" onClick={() => zoomBy(1.6)} aria-label="Aumentar zoom">
               +
             </button>
-            <button type="button" className="map-ctrl" onClick={() => zoomBy(1 / 1.4)} aria-label="Diminuir zoom">
+            <button type="button" className="map-ctrl" onClick={() => zoomBy(1 / 1.6)} aria-label="Diminuir zoom">
               −
             </button>
             <button type="button" className="map-ctrl map-ctrl--wide" onClick={fitToScreen} aria-label="Ver o mapa inteiro">
@@ -548,12 +551,13 @@ export function MapPage() {
         </div>
 
         <div className="map-attrib small muted">
-          Mapa e dados de lugares: <strong>GTA VI Landmarks Data (CC BY 4.0)</strong> —{' '}
+          Imagem de base: pôster <strong>“The Great State of Leonida”</strong> em alta resolução (arquivo fornecido pelo
+          autor do projeto, 2600×3557). Pontos e coordenadas: <strong>GTA VI Landmarks Data (CC BY 4.0)</strong> —{' '}
           <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">
             map.gtadb.org
           </a>{' '}
-          e GTA VI Mapping Community, via gta6-game.org; recorte, categorias em português e nomes de exibição
-          modificados pelo Leonida HQ. Imagem estática do atlas de Leonida.
+          e GTA VI Mapping Community, via gta6-game.org; recorte, categorias em português, nomes de exibição e
+          alinhamento ao pôster modificados pelo Leonida HQ.
         </div>
       </section>
 
@@ -586,7 +590,7 @@ export function MapPage() {
             </p>
             <p className="small muted" style={{ marginBottom: 10 }}>
               Coordenadas no mapa: X {Math.round(selected.x)} m (leste) · Y {Math.round(selected.y)} m (norte)
-              {selectedPos ? ` · atlas (${Math.round(selectedPos.u)}, ${Math.round(selectedPos.v)}) px` : ''}
+              {selectedPos ? ` · pôster (${Math.round(selectedPos.u)}, ${Math.round(selectedPos.v)}) px` : ''}
             </p>
             <div className="row wrap">
               <button

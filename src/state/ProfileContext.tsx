@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
-import { makeAuthorProfile, makeCleanProfile } from '../data/seed'
+import { makeCleanProfile } from '../data/seed'
 import type { MissedStatus, MissionStatus, Profile } from '../types'
 import { loadProfile, saveProfile } from '../lib/storage'
 
@@ -24,7 +24,6 @@ interface ProfileContextValue {
   clearMapFound: () => void
   replaceProfile: (p: Profile) => void
   resetClean: () => void
-  resetAuthor: () => void
 }
 
 const Ctx = createContext<ProfileContextValue | null>(null)
@@ -176,10 +175,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(makeCleanProfile())
   }, [])
 
-  const resetAuthor = useCallback(() => {
-    setProfile(makeAuthorProfile())
-  }, [])
-
   const value = useMemo<ProfileContextValue>(
     () => ({
       profile,
@@ -200,7 +195,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       clearMapFound,
       replaceProfile,
       resetClean,
-      resetAuthor,
     }),
     [
       profile,
@@ -221,7 +215,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       clearMapFound,
       replaceProfile,
       resetClean,
-      resetAuthor,
     ],
   )
 

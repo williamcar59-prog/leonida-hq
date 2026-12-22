@@ -8,8 +8,8 @@ function todayStamp(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-export function Backup() {
-  const { profile, replaceProfile, resetClean, resetAuthor } = useProfile()
+export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
+  const { profile, replaceProfile, resetClean } = useProfile()
   const [msg, setMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
@@ -60,7 +60,7 @@ export function Backup() {
           'Substituir o progresso atual pelo backup importado? O que você tem agora neste navegador será trocado.',
         )
       ) {
-        replaceProfile(parsed)
+        replaceProfile({ ...parsed, setupDone: true })
         flash('Backup importado com sucesso!')
       }
     }
@@ -77,9 +77,7 @@ export function Backup() {
             <p className="kicker">Seus dados, no seu controle</p>
             <h1 className="h1">Backup &amp; instalação</h1>
           </div>
-          <span className={`pill ${profile.origin === 'autor' ? 'pill--warn' : 'pill--ok'}`}>
-            {profile.origin === 'autor' ? 'Perfil de exemplo (autor)' : 'Meu save'}
-          </span>
+          <span className="pill pill--ok">Meu save</span>
         </div>
         <p className="small muted">
           O Leonida HQ salva tudo <strong>no seu navegador</strong> (localStorage) — nada vai para servidor nenhum.
@@ -117,41 +115,32 @@ export function Backup() {
       </section>
 
       <section className="card">
-        <h2 className="h2">Começar do zero (para outra pessoa)</h2>
+        <h2 className="h2">Configurar, recomeçar ou trocar de save</h2>
         <p className="small muted">
-          Este app é compartilhável: quem abrir o link começa com o <strong>perfil de exemplo do autor</strong>{' '}
-          (Cap. 4 em andamento, 16 carros na garagem, 20 bolsas). Para jogar do zero, use o botão abaixo: o roteiro
-          começa no <strong>Capítulo 1</strong>, a garagem fica vazia (você adiciona seus carros) e o mapa sem marcações.
-          Se já usava este navegador, continue de onde parou.
+          Cada pessoa tem o <strong>próprio save</strong> neste navegador — nenhuma informação de outra pessoa aparece
+          aqui. O botão <strong>Configurar meu save</strong> refaz as opções do assistente (capítulo/passo, carros,
+          dinheiro, relação e perfis) sem mexer nas missões e perdíveis do Cap. 4, no diário de saves nem no mapa. Já{' '}
+          <strong>Recomeçar do zero</strong> apaga tudo deste navegador e abre a configuração de um save novo.
         </p>
         <div className="row wrap" style={{ marginTop: 10 }}>
+          <button type="button" className="btn btn--brand" onClick={onOpenSetup}>
+            ⚙ Configurar meu save
+          </button>
           <button
             type="button"
             className="btn btn--danger"
             onClick={() => {
               if (
                 window.confirm(
-                  'Recomeçar do zero? Isso apaga TODO o progresso deste navegador (roteiro, garagem, mapa, missões, dinheiro e saves). Baixe um backup antes se quiser guardar.',
+                  'Recomeçar do zero? Isso apaga TODO o progresso deste navegador (roteiro, garagem, mapa, missões, dinheiro e saves) e abre a configuração de um save novo. Baixe um backup antes se quiser guardar.',
                 )
               ) {
                 resetClean()
-                flash('Perfil limpo criado: roteiro começa no Capítulo 1 e a garagem está vazia. Bom jogo!')
+                flash('Tudo zerado! Configure seu novo save na janela que abriu.')
               }
             }}
           >
-            Recomeçar do zero (novo jogador)
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              if (window.confirm('Restaurar o perfil de exemplo do autor? O progresso atual deste navegador será trocado.')) {
-                resetAuthor()
-                flash('Perfil de exemplo restaurado.')
-              }
-            }}
-          >
-            Restaurar exemplo do autor
+            Recomeçar do zero (apagar este save)
           </button>
         </div>
       </section>
@@ -187,9 +176,10 @@ export function Backup() {
           Interactive. Capítulos 1 a 5 baseados em guias de comunidade — PowerPyx, GTABase, gta6-game.org, IGN,
           ScreenRant, GameRant, The Tab, gta6.house, GamePowerUps, ShowGamer, RareThief, GTABoom, games.gg, Eurogamer,
           VULKK — e nos capítulos do vídeo do canal ClickBait GamePlay. Catálogo de veículos: GTABase (fotos e campo
-          Storage). Mapa: GTA VI Landmarks Data (CC BY 4.0) — map.gtadb.org e GTA VI Mapping Community, via
-          gta6-game.org; atlas estático do mesmo mapa. Fotos de veículos © Rockstar Games, usadas para referência
-          pessoal.
+          Storage). Mapa: imagem de base é o pôster “The Great State of Leonida” em alta resolução (arquivo fornecido
+          pelo autor do projeto); os 981 lugares vêm do GTA VI Landmarks Data (CC BY 4.0) — map.gtadb.org e GTA VI
+          Mapping Community, via gta6-game.org, com coordenadas alinhadas ao pôster e categorias em português. Fotos de
+          veículos © Rockstar Games, usadas para referência pessoal.
         </p>
         <p className="small muted" style={{ marginTop: 8 }}>
           Nomes de missões, capacidades de porta-malas e valores podem mudar com atualizações do jogo — em caso de

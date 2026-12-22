@@ -1,6 +1,6 @@
 # Leonida HQ · GTA 6 Companion
 
-App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida**, missões e perdíveis, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final e extras (cofres, senhas e regras). Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
+App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida**, missões com **dicas de como fazer** e perdíveis, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final e extras (cofres, senhas e regras). Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
 
 > Guia de fã, não oficial; sem vínculo com a Rockstar Games ou a Take-Two Interactive.
 
@@ -10,31 +10,38 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 
 - Funciona no celular e no PC.
 - Pode ser **instalado como app** (PWA) e funciona **offline**.
-- Cada pessoa tem o **próprio progresso** — quem abre pela primeira vez vê o *perfil de exemplo do autor* e pode usar **Backup → Recomeçar do zero** para começar o próprio save (roteiro no Capítulo 1, garagem vazia, mapa limpo).
+- **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
+- Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; e **Backup → Recomeçar do zero** apaga o save deste navegador e reabre o assistente.
 
-## O que tem dentro (v0.2.0)
+## O que tem dentro (v0.3.0)
 
 | Aba | O que faz |
 |---|---|
-| **Início** | Painel: progresso por capítulo, próximo passo do roteiro, aviso do ponto sem volta do capítulo atual, prazos do Cap. 4, bolsas/valor da garagem, corrida dos US$ 2 milhões e checklist do melhor final |
-| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43, os mesmos passos de antes) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves e filtro “só pendentes” |
-| **Missões** | Missões do **Capítulo 4** (26 principais + extras + opcionais/perdíveis + strands) com busca, filtro e status clicável |
+| **Início** | Painel do **seu** save: progresso por capítulo, próximo passo do roteiro, aviso do ponto sem volta do capítulo atual, prazos do Cap. 4, bolsas/valor da garagem, corrida dos US$ 2 milhões, checklist do melhor final e botão **⚙ Configurar meu save** |
+| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves e filtro “só pendentes” |
+| **Missões** | Missões do **Capítulo 4** (26 principais + extras + opcionais/perdíveis + strands) com busca, filtro, status clicável e **“💡 Como fazer”**: uma mini-ordem recomendada por missão (dá para seguir só se quiser) |
 | **Perdíveis** | Prazos do **Capítulo 4** com status clicável (pendente → feito → perdido) |
-| **Mapa** | **Mapa interativo de Leonida** com os **981 lugares** (base e dados CC BY 4.0 do gtadb.org / GTA VI Mapping Community via gta6-game.org): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias com filtro, atalhos do guia (Y Hotel, BuckMe, Starlet Motel, VCIA, Megamundo, Leaf Links, Ammu-Nation), detalhes do lugar e marcação de “encontrado” |
-| **Garagem** | Botão **＋ Adicionar carro** abre o catálogo com **132 veículos** (os 16 originais + 116 do catálogo extra) com foto local, ano, classe e **porta-malas já preenchido** (campo Storage do GTABase); cada carro vira o cartão completo com controle de bolsas (− / + e valor), remoção, totais, ordenação, busca e calculadora de transporte (maior porta-malas + 4 na mão) |
+| **Mapa** | **Mapa interativo de Leonida** com os **981 lugares** (base e dados CC BY 4.0 do gtadb.org / GTA VI Mapping Community via gta6-game.org): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias com filtro, atalhos do guia, detalhes do lugar e marcação de “encontrado” |
+| **Garagem** | Botão **＋ Adicionar carro** abre o catálogo com **132 veículos** (os 16 originais + 116 do catálogo extra) com foto local, ano, classe e **porta-malas já preenchido** (campo Storage do GTABase); cada carro vira o cartão completo com controle de bolsas (− / + e valor), remoção, totais, ordenação, busca e calculadora de transporte (maior porta-malas + 4 na mão). A garagem começa vazia: cada um adiciona os carros que tem |
 | **Loot** | Onde estão as bolsas, para quem vender (Tyrone × Yasmani), dicas e avisos de bolsa mista |
 | **Dinheiro** | Carteira, conta corrente e Family Savings com barra até US$ 2.000.000; taxas do Abe (75k do Cap. 4 e reserva de 150k do Cap. 5) |
 | **Final** | Nível de relação (meta 4/4 Hot Together), Perfil Criminal de Jason e Lucia, checklist do melhor final |
 | **Saves** | Os 5 saves manuais recomendados + diário dos seus saves |
 | **Extras** | **Cofres, keypads e senhas** com botão copiar (0420, 7700, 6823, 6969, 0300, 1122, 8046, 1965, 9256, 4124, 4444, laptop da Vanessa, 92665, 3718), **perdíveis por capítulo** (1 a 5), **regras de ouro**, **desbloqueios que valem ouro** e fatos de 100%/pós-jogo |
-| **Backup** | Baixar/copiar/importar JSON, recomeçar do zero, restaurar exemplo do autor, instruções de instalação do PWA e fontes |
+| **Backup** | Baixar/copiar/importar JSON, configurar/recarregar o save, instruções de instalação do PWA e fontes |
+
+### Como funciona o “Configurar meu save”
+- **Novo jogo (começar do zero):** perfil limpo — roteiro no Capítulo 1, garagem vazia, dinheiro zero.
+- **Já estou jogando:** escolhe o capítulo e o último passo concluído (os capítulos anteriores são marcados como concluídos, o resto fica pendente), seleciona os carros que já tem no catálogo (com foto e porta-malas) e, opcionalmente, informa dinheiro, relação e perfis. Tudo pode ser ajustado depois nas abas.
+- **Importar backup (.json):** restaura um backup exportado no próprio app (para trocar de aparelho/navegador).
+- O assistente também pode ser reaberto em modo edição: recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final, sem mexer em missões e perdíveis do Cap. 4, diário de saves nem marcações do mapa.
 
 ## Rodar localmente
 
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 33 testes da lógica (vitest)
+npm.cmd test           # 39 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -47,10 +54,11 @@ No build do GitHub Pages o workflow define `BASE_PATH=/leonida-hq/` (o `vite.con
 
 - Chave do `localStorage`: `leonida-hq:perfil:v1`.
 - Nada é enviado para servidor; o app não tem backend.
-- O perfil guarda: `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `missions`/`missed` (Cap. 4), `money`, `relationship` e `saves`.
-- Compatibilidade: perfis antigos sem `myCars` continuam com os 16 carros originais; a importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
-- Trocar de navegador/aparelho ou limpar os dados do navegador **não** leva o progresso junto — use **Backup → Baixar backup (.json)** e depois **Importar backup**.
-- O perfil de exemplo do autor tem o Cap. 1–3 concluído (88/147 passos), Cap. 4 em andamento, 16 carros e 20 bolsas / US$ 3.793.200 em 4 carros.
+- O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `missions`/`missed` (Cap. 4), `money`, `relationship` e `saves`.
+- **Primeira visita:** nenhum dado de outra pessoa é exibido — o perfil nasce zerado (`setupDone: false`) e o assistente **Configurar meu save** abre por cima. “Começar do zero” mantém tudo limpo e marca `setupDone: true`; “Já estou jogando” marca capítulos/passos, carros, dinheiro, relação e perfis; “Importar backup” restaura um `.json` exportado pelo próprio app.
+- **Reabrir o assistente:** em Início ou Backup (modo edição). Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões e perdíveis do Cap. 4, diário de saves e mapa ficam como estão.
+- Compatibilidade: perfis antigos (sem `setupDone`/`myCars`) carregam direto, sem assistente, e continuam com os 16 carros originais; a importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
+- Trocar de navegador/aparelho ou limpar os dados do navegador **não** leva o progresso junto — use **Backup → Baixar backup (.json)** e depois **Importar backup** (ou importe direto na tela inicial).
 
 ## Estrutura
 
@@ -60,22 +68,24 @@ LEONIDA_HQ/
 ├─ public/
 │  ├─ carros/                     # 16 fotos dos veículos originais (© Rockstar Games)
 │  ├─ carros-catalogo/            # 116 fotos do catálogo extra, 640×360 webp (~940 KB)
-│  ├─ mapa/leonida-atlas.webp     # atlas estático de Leonida (1100×1430, ~150 KB)
+│  ├─ mapa/leonida-poster.webp    # pôster “The Great State of Leonida” em alta resolução (2600×3557, ~850 KB)
 │  └─ icons/                      # ícones do PWA (192, 512, maskable, apple-touch)
 ├─ src/
 │  ├─ data/
 │  │  ├─ cars.ts / catalog.ts / allCars.ts   # 16 originais + 116 do catálogo + resolução
 │  │  ├─ steps.ts / roadmap.ts               # Cap. 4 (43 passos) + roteiro 1–5 (147)
-│  │  ├─ places.ts / mapMeta.ts              # 981 lugares do mapa, coordenadas e categorias
+│  │  ├─ missionTips.ts                      # dicas “Como fazer” de cada missão do Cap. 4
+│  │  ├─ places.ts / mapMeta.ts              # 981 lugares, coordenadas alinhadas ao pôster e categorias
 │  │  ├─ extras.ts                           # cofres, perdíveis por capítulo, regras, unlocks
 │  │  ├─ missions.ts / missables.ts / fences.ts / savePoints.ts
-│  │  └─ seed.ts                             # perfis autor e limpo
+│  │  └─ seed.ts                             # perfil zerado (novo jogador) + perfil do autor (só testes/legado)
 │  ├─ lib/logic.ts                # funções puras (testadas): totais, transporte, dinheiro, validação
-│  ├─ lib/storage.ts              # load/save do localStorage
+│  ├─ lib/setup.ts                # regras do assistente: stepsUpTo, buildSetupProfile, initialSetupFromProfile
+│  ├─ lib/storage.ts              # load/save do localStorage (sem dado salvo → perfil zerado)
 │  ├─ state/ProfileContext.tsx    # estado único do perfil + ações
 │  ├─ pages/                      # uma página por aba (inclui Map.tsx e Extras.tsx)
-│  └─ components/                 # Rich, MoneyInput, CarPicker
-├─ tests/logic.test.ts            # 33 testes (vitest)
+│  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard
+├─ tests/logic.test.ts            # 39 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 
@@ -83,7 +93,7 @@ LEONIDA_HQ/
 
 - **Roteiro e guias**: PowerPyx, GTABase, gta6-game.org (Capítulos 1, 2, 3, 4, 5), IGN, Dexerto, ClickBait GamePlay, entre outros guias de comunidade citados na aba Backup.
 - **Catálogo de veículos**: GTABase (`https://www.gtabase.com/gta-6/vehicles/`, páginas de cada veículo, campo **Storage** para porta-malas) — 116 veículos terrestres com capacidade listada, incluindo edições especiais (“Standouts”). Fotos © Rockstar Games, redimensionadas para 640×360 webp e usadas para referência pessoal. Veículos sem o campo Storage no GTABase não entraram no catálogo extra.
-- **Mapa**: **GTA VI Landmarks Data (CC BY 4.0)** — https://map.gtadb.org, por gtadb.org e a GTA VI Mapping Community; recorte, categorias em português e nomes de exibição modificados. Imagem de base: atlas estático do mapa de gta6-game.org (mesma licença CC BY 4.0). A atribuição aparece no rodapé do mapa e na aba Backup.
+- **Mapa**: a **imagem de base** é o pôster “The Great State of Leonida” em alta resolução (arquivo `Leonida_Map_Poster_Printable.jpg`, 5775×7900, fornecido pelo autor do projeto na pasta `GTA 6`), convertido para `public/mapa/leonida-poster.webp` (2600×3557). Os **981 lugares e coordenadas** são do **GTA VI Landmarks Data (CC BY 4.0)** — https://map.gtadb.org, por gtadb.org e a GTA VI Mapping Community, via gta6-game.org; recorte, categorias em português e nomes de exibição foram modificados, e as coordenadas foram alinhadas ao pôster por registro de bordas (Sobel + escala/translação: `x = 0.926·u + 60,05`, `y = 0.93075·v + 94,66` no preview 1100×1506). A atribuição aparece no rodapé do mapa e na aba Backup. O mapa do MapGenie não foi usado porque o site bloqueia acesso automatizado (Client Challenge) e o conteúdo não tem licença aberta.
 - **Cofres e senhas**: compilados dos guias do gta6-game.org para os Capítulos 1–3 e do checklist do Cap. 4 já usado no app.
 
 Nomes de missões, capacidades e valores podem mudar com atualizações do jogo — em caso de divergência, vale o que aparece na tela (WAiNK, lista de História, mapas).

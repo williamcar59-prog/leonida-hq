@@ -27,11 +27,15 @@ function authorMissed(): Record<string, MissedStatus> {
   return Object.fromEntries(missables.map((m) => [m.id, m.seedStatus]))
 }
 
-/** Perfil de exemplo: save do autor (Cap. 4 em andamento, garagem com os 16 carros). */
+/**
+ * Perfil de exemplo do autor — usado apenas em testes e para validar perfis antigos.
+ * O app NÃO entrega mais esse perfil a quem visita pela primeira vez.
+ */
 export function makeAuthorProfile(): Profile {
   return {
     version: 1,
     origin: 'autor',
+    setupDone: true,
     steps: authorSteps(),
     garage: structuredClone(seedGarage),
     myCars: [...presetIds],
@@ -50,7 +54,10 @@ export function makeAuthorProfile(): Profile {
   }
 }
 
-/** Perfil limpo para outra pessoa começar o próprio save — do zero, no Capítulo 1. */
+/**
+ * Perfil zerado: é o que toda pessoa nova recebe ao abrir o app pela primeira vez.
+ * `setupDone: false` faz o assistente “Configurar meu save” aparecer na primeira visita.
+ */
 export function makeCleanProfile(): Profile {
   const miss: Record<string, MissionStatus> = {}
   missions.forEach((m) => {
@@ -61,6 +68,7 @@ export function makeCleanProfile(): Profile {
   return {
     version: 1,
     origin: 'proprio',
+    setupDone: false,
     steps: {},
     garage: {},
     myCars: [],

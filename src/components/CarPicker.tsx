@@ -51,8 +51,27 @@ function sortPicker(list: Car[]): Car[] {
   return copy
 }
 
-export function CarPicker({ onClose }: { onClose: () => void }) {
+interface CarPickerProps {
+  onClose: () => void
+  /** Ids considerados “já na garagem”. Padrão: os carros do perfil. */
+  selectedIds?: string[]
+  /** Chamado ao adicionar um carro. Padrão: adiciona direto ao perfil. */
+  onPick?: (id: string) => void
+  heading?: string
+  subheading?: string
+  selectedLabel?: string
+}
+
+export function CarPicker({
+  onClose,
+  selectedIds,
+  onPick,
+  heading = 'Adicionar carro à garagem',
+  subheading = 'Escolha um veículo: ele entra com foto, ano, classe e a capacidade de porta-malas já preenchida.',
+  selectedLabel = 'já na sua garagem',
+}: CarPickerProps) {
   const { profile, addCar } = useProfile()
+  const selected = selectedIds ?? profile.myCars
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<PickerFilter>('todos')
   const [capacity, setCapacity] = useState<CapacityFilter>('all')
@@ -116,10 +135,10 @@ export function CarPicker({ onClose }: { onClose: () => void }) {
           <div>
             <p className="kicker">Catálogo de veículos</p>
             <h2 className="h2" id="picker-title">
-              Adicionar carro à garagem
+              {heading}
             </h2>
             <p className="small muted" style={{ margin: 0 }}>
-              Escolha um veículo: ele entra com foto, ano, classe e a capacidade de porta-malas já preenchida.
+              {subheading}
             </p>
           </div>
           <button ref={closeRef} type="button" className="picker__close" onClick={onClose} aria-label="Fechar lista de carros">
@@ -166,8 +185,8 @@ export function CarPicker({ onClose }: { onClose: () => void }) {
           </div>
           <div className="row wrap" style={{ justifyContent: 'space-between' }}>
             <span className="small muted">
-              Mostrando <strong>{filtered.length}</strong> de {pickerCars.length} veículos · {profile.myCars.length} já na
-              sua garagem
+              Mostrando <strong>{filtered.length}</strong> de {pickerCars.length} veículos · {selected.length}{' '}
+              {selectedLabel}
             </span>
             {msg && (
               <span className="small picker__msg" role="status">
@@ -184,7 +203,7 @@ export function CarPicker({ onClose }: { onClose: () => void }) {
             </li>
           ) : (
             filtered.map((c) => {
-              const inGarage = profile.myCars.includes(c.id)
+              const inGarage = selected.includes(c.id)
               return (
                 <li className={`pick ${inGarage ? 'is-added' : ''}`} key={c.id}>
                   <img
@@ -222,7 +241,8 @@ export function CarPicker({ onClose }: { onClose: () => void }) {
                         type="button"
                         className="btn btn--sm btn--brand"
                         onClick={() => {
-                          addCar(c.id)
+                          if (onPick) onPick(c.id)
+                          else addCar(c.id)
                           flash(`${c.name} adicionado à garagem.`)
                         }}
                       >
