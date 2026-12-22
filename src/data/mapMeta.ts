@@ -41,6 +41,40 @@ export const MAP_CAT_ICONS: Record<PlaceCategory, string> = {
   other: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
 }
 
+/** Ícone do filtro “Todos” (grade de 4 quadrados). */
+export const MAP_ALL_ICON = 'M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z'
+
+/**
+ * Ícones dos filtros de serviço (mesmos caminhos SVG 24×24 usados nos chips do mapa).
+ * Chaves = ids de MAP_SERVICE_FILTERS (o campo `icon` de cada filtro referencia estes caminhos).
+ */
+export const MAP_SERVICE_ICONS: Record<string, string> = {
+  // chave inglesa (oficinas / Pay ’n’ Spray)
+  oficinas:
+    'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+  // mira (armas / Ammu-Nation)
+  armas:
+    'M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z',
+  // cartão (bancos / BuckMe)
+  bancos:
+    'M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z',
+  // estacionamento (garagens e pátios)
+  garagens:
+    'M13 3H6v18h4v-6h3c3.31 0 6-2.69 6-6s-2.69-6-6-6zm.2 8H10V7h3.2c1.1 0 2 .9 2 2s-.9 2-2 2z',
+  // cabide (roupas, barbearia e tatuagem)
+  lojas:
+    'M21.6 18.2 13 11.75v-.7c1.16-.41 2-1.52 2-2.8C15 6.45 13.55 5 11.75 5S8.5 6.45 8.5 8.25h2c0-.69.56-1.25 1.25-1.25s1.25.56 1.25 1.25c0 .69-.56 1.25-1.25 1.25h-.5v2.25L2.4 18.2c-.53.4-.64 1.15-.24 1.68.4.53 1.15.64 1.68.24l8.16-6.12 8.16 6.12c.53.4 1.28.29 1.68-.24.4-.53.29-1.28-.24-1.68z',
+  // escudo (polícia)
+  policia:
+    'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z',
+  // cruz (hospitais e clínicas)
+  hospitais:
+    'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z',
+  // etiqueta (receptadores / penhores)
+  receptadores:
+    'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z',
+}
+
 /** Ícone de carro para os pinos do Randy (dourados). */
 export const MAP_CAR_ICON =
   'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z'
@@ -74,6 +108,8 @@ export const MAP_QUICK_PICKS: { id: string; label: string }[] = [
 export interface MapServiceFilter {
   id: string
   label: string
+  /** Caminho SVG 24×24 exibido no chip do filtro. */
+  icon: string
   match: (p: Place) => boolean
 }
 
@@ -84,41 +120,49 @@ export const MAP_SERVICE_FILTERS: MapServiceFilter[] = [
   {
     id: 'oficinas',
     label: 'Oficinas / Pay ’n’ Spray',
+    icon: MAP_SERVICE_ICONS.oficinas,
     match: (p) => OFFICE_SERVICES.has(p.s ?? '') || /pay\s*[’']?n[’']?\s*spray/i.test(p.n),
   },
   {
     id: 'armas',
     label: 'Armas (Ammu-Nation)',
+    icon: MAP_SERVICE_ICONS.armas,
     match: (p) => p.s === 'Gun store' || /ammu[- ]?nation/i.test(p.n),
   },
   {
     id: 'bancos',
     label: 'Bancos / BuckMe',
+    icon: MAP_SERVICE_ICONS.bancos,
     match: (p) => /\b(buckme|buck me|atm|bank)\b/i.test(p.n) && !/riverbank/i.test(p.n),
   },
   {
     id: 'garagens',
     label: 'Garagens e pátios',
+    icon: MAP_SERVICE_ICONS.garagens,
     match: (p) => p.s === 'Garage / fence' || (/garage|impound/i.test(p.n) && !/parking/i.test(p.n)),
   },
   {
     id: 'lojas',
     label: 'Roupas, barbearia e tatuagem',
+    icon: MAP_SERVICE_ICONS.lojas,
     match: (p) => ['Clothing', 'Barber / salon', 'Tattoo parlor'].includes(p.s ?? ''),
   },
   {
     id: 'policia',
     label: 'Polícia',
+    icon: MAP_SERVICE_ICONS.policia,
     match: (p) => p.s === 'Police' || /police|sheriff/i.test(p.n),
   },
   {
     id: 'hospitais',
     label: 'Hospitais e clínicas',
+    icon: MAP_SERVICE_ICONS.hospitais,
     match: (p) => p.s === 'Hospital' || /hospital|medical|clinic/i.test(p.n),
   },
   {
     id: 'receptadores',
     label: 'Receptadores / penhores',
+    icon: MAP_SERVICE_ICONS.receptadores,
     match: (p) =>
       ['Pawn / fence', 'Garage / fence'].includes(p.s ?? '') || (/pawn/i.test(p.n) && p.s !== 'Gun store'),
   },

@@ -6,6 +6,7 @@ import type {
 } from 'react'
 import { Rich } from '../components/Rich'
 import {
+  MAP_ALL_ICON,
   MAP_CAR_ICON,
   MAP_CAT_ICONS,
   MAP_CAT_META,
@@ -22,11 +23,13 @@ import { useProfile } from '../state/ProfileContext'
 const W = MAP_ATLAS.width
 const H = MAP_ATLAS.height
 // Escala máxima em pixels da imagem por pixel CSS (a imagem tem 5374 px de largura, na
-// resolução nativa do master: até 120% mantém o mapa nítido em telas 1×, ~6449 px de mundo).
-const MAX_SCALE = 1.2
+// resolução nativa do master). Até 120% fica nítido em telas 1×; acima disso é overzoom
+// (até 250%, ~13.435 px de mundo) para aproximar quadras e ruas quando precisar.
+const MAX_SCALE = 2.5
+const ZOOM_STEP = 1.8
 // Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
-// 0.21 × 5374 ≈ 1129 px de mundo — mesmo enquadramento dos 0.28 × 4000 anteriores.
-const SELECT_ZOOM = 0.21
+// 0.3 × 5374 ≈ 1612 px de mundo — mostra o bairro ao redor do pino escolhido.
+const SELECT_ZOOM = 0.3
 
 // Pinos com ícone da categoria (18–21 px): aparecem quando a lista visível é pequena
 // (filtro de categoria/serviço/Randy) ou a partir deste zoom; antes disso ficam pontos
@@ -583,10 +586,10 @@ export function MapPage() {
     const step = 70
     if (e.key === '+' || e.key === '=') {
       e.preventDefault()
-      zoomBy(1.6)
+      zoomBy(ZOOM_STEP)
     } else if (e.key === '-' || e.key === '_') {
       e.preventDefault()
-      zoomBy(1 / 1.6)
+      zoomBy(1 / ZOOM_STEP)
     } else if (e.key === '0') {
       e.preventDefault()
       fitToScreen()
@@ -722,7 +725,11 @@ export function MapPage() {
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => chooseSuggestion(p)}
                     >
-                      <span className="suggest__dot" style={{ background: MAP_CAT_META[p.c].color }} aria-hidden="true" />
+                      <span className="chip-ico" style={{ background: MAP_CAT_META[p.c].color }} aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                          <path d={MAP_CAT_ICONS[p.c]} fill="currentColor" />
+                        </svg>
+                      </span>
                       <span className="suggest__txt">
                         <strong>{p.n}</strong>
                         <span>
@@ -748,6 +755,11 @@ export function MapPage() {
             }}
             aria-pressed={cat === 'all' && !randyOnly && !service}
           >
+            <span className="chip-ico chip-ico--all" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_ALL_ICON} fill="currentColor" />
+              </svg>
+            </span>
             Todos ({PLACES.length})
           </button>
           <button
@@ -761,7 +773,11 @@ export function MapPage() {
             }}
             aria-pressed={randyOnly}
           >
-            <span className="randy-pin-dot" aria-hidden="true" />
+            <span className="chip-ico chip-ico--randy" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_CAR_ICON} fill="currentColor" />
+              </svg>
+            </span>
             Carros do Randy ({RANDY_CARS.length})
           </button>
           {MAP_CAT_ORDER.map((c) => (
@@ -776,7 +792,11 @@ export function MapPage() {
               }}
               aria-pressed={!randyOnly && !service && cat === c}
             >
-              <span className="suggest__dot" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true" />
+              <span className="chip-ico" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d={MAP_CAT_ICONS[c]} fill="currentColor" />
+                </svg>
+              </span>
               {MAP_CAT_META[c].label} ({catCounts[c] ?? 0})
             </button>
           ))}
@@ -797,6 +817,11 @@ export function MapPage() {
               aria-pressed={service === f.id}
               title={`${serviceCounts[f.id]} lugares com esse serviço`}
             >
+              <span className="chip-ico chip-ico--service" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d={f.icon} fill="currentColor" />
+                </svg>
+              </span>
               {f.label} ({serviceCounts[f.id]})
             </button>
           ))}
@@ -980,10 +1005,10 @@ export function MapPage() {
             )}
           </div>
           <div className="map-ctrls" role="group" aria-label="Controles do mapa">
-            <button type="button" className="map-ctrl" onClick={() => zoomBy(1.6)} aria-label="Aumentar zoom">
+            <button type="button" className="map-ctrl" onClick={() => zoomBy(ZOOM_STEP)} aria-label="Aumentar zoom">
               +
             </button>
-            <button type="button" className="map-ctrl" onClick={() => zoomBy(1 / 1.6)} aria-label="Diminuir zoom">
+            <button type="button" className="map-ctrl" onClick={() => zoomBy(1 / ZOOM_STEP)} aria-label="Diminuir zoom">
               −
             </button>
             <button type="button" className="map-ctrl map-ctrl--wide" onClick={fitToScreen} aria-label="Ver o mapa inteiro">

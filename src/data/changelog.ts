@@ -8,6 +8,16 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.12.0',
+    date: '22/12/2026',
+    title: 'Ícones nos filtros do mapa e mais zoom (até 250%)',
+    items: [
+      'Filtros do mapa com ícones: os chips de categoria usam os mesmos símbolos coloridos dos pinos e da legenda; os filtros de serviço ganharam ícones próprios (chave = oficinas, mira = armas, cartão = bancos, P = garagens, cabide = roupas/barbearia, escudo = polícia, cruz = hospitais, etiqueta = receptadores). “Todos” ganhou uma grade e “Carros do Randy” o carro dourado.',
+      'As sugestões da busca do mapa também mostram o ícone colorido da categoria de cada lugar.',
+      'Mais zoom: o máximo subiu de 120% para 250% do master (overzoom sobre a imagem 5374×7498) e os botões +/− agora ampliam em passos de 1,8×; ao escolher um lugar pela busca/atalho o foco já entra mais perto (30% em vez de 21%).',
+    ],
+  },
+  {
     version: '0.11.0',
     date: '22/12/2026',
     title: 'Pinos do mapa com ícone da categoria e balão de informações ao clicar',

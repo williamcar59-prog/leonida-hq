@@ -17,7 +17,16 @@ import {
   safeCodes,
 } from '../src/data/extras'
 import { choiceSummary, isChoiceId, isChoiceSide, STORY_CHOICES } from '../src/data/choices'
-import { MAP_CAR_ICON, MAP_CAT_ICONS, MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../src/data/mapMeta'
+import {
+  MAP_ALL_ICON,
+  MAP_CAR_ICON,
+  MAP_CAT_ICONS,
+  MAP_CAT_META,
+  MAP_CAT_ORDER,
+  MAP_QUICK_PICKS,
+  MAP_SERVICE_FILTERS,
+  MAP_SERVICE_ICONS,
+} from '../src/data/mapMeta'
 import { allMissables } from '../src/data/missables'
 import { allMissions, missions } from '../src/data/missions'
 import {
@@ -511,6 +520,15 @@ describe('mapa interativo', () => {
     expect(Object.keys(MAP_CAT_ICONS).sort()).toEqual([...PLACE_CATEGORIES].sort())
     expect(MAP_CAR_ICON.length).toBeGreaterThan(50)
     expect(MAP_CAR_ICON.startsWith('M')).toBe(true)
+    // filtros de serviço, "Todos" e o chip do Randy também têm ícone SVG
+    expect(MAP_ALL_ICON.startsWith('M')).toBe(true)
+    expect(MAP_ALL_ICON.length).toBeGreaterThan(20)
+    expect(Object.keys(MAP_SERVICE_ICONS).sort()).toEqual([...MAP_SERVICE_FILTERS.map((f) => f.id)].sort())
+    for (const f of MAP_SERVICE_FILTERS) {
+      expect(f.icon, f.id).toBe(MAP_SERVICE_ICONS[f.id])
+      expect(f.icon.startsWith('M'), f.id).toBe(true)
+      expect(f.icon.length, f.id).toBeGreaterThan(20)
+    }
   })
 })
 
