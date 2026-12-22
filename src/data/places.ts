@@ -1003,18 +1003,21 @@ export const PLACES: Place[] = [
 ]
 
 /**
- * Imagem de base: pôster “The Great State of Leonida” em alta resolução (2600×3557,
- * public/mapa/leonida-poster.webp), gerado a partir do arquivo original 5775×7900.
+ * Imagem de base: mapa de Leonida em alta resolução (4000×5581, public/mapa/leonida-mapa.webp).
+ * É o pôster “The Great State of Leonida” (original 5775×7900) tratado pelo script
+ * `ferramentas-mapa/preparar-master.mjs`: recorte da moldura (left 200 / top 200, 5374×7498),
+ * remoção das linhas de grade e dos elementos de pôster (legenda, selo, título e bússola).
  *
- * O mapa de referência (atlas 1100×1430, derivado do gtadb) foi registrado no pôster por
- * correlação de bordas (Sobel) + ajuste de escala/translação, resultando em:
+ * O mapa de referência (atlas 1100×1430, derivado do gtadb) foi registrado no pôster original
+ * por correlação de bordas (Sobel) + ajuste de escala/translação, resultando em:
  *   px_preview = 0.926 * u_atlas + 60.046875
  *   py_preview = 0.93075 * v_atlas + 94.65625   (preview 1100×1506)
- * As coordenadas do preview foram normalizadas para os pixels do pôster.
+ * Convertemos as frações do preview para pixels do pôster original (5775×7900), subtraímos o
+ * recorte do master (200, 200) e normalizamos para os pixels da imagem final.
  */
 export const MAP_ATLAS = {
-  width: 2600,
-  height: 3557,
+  width: 4000,
+  height: 5581,
   minX: -9800,
   maxX: 3200,
   minY: -8000,
@@ -1027,17 +1030,28 @@ export const MAP_ATLAS = {
   regAY: 0.93075,
   regBX: 60.046875,
   regBY: 94.65625,
+  posterWidth: 5775,
+  posterHeight: 7900,
+  cropLeft: 200,
+  cropTop: 200,
+  masterWidth: 5374,
+  masterHeight: 7498,
 }
 
-/** Converte coordenadas do jogo (X leste, Y norte, em metros) para pixels do pôster. */
+/** Converte coordenadas do jogo (X leste, Y norte, em metros) para pixels do mapa. */
 export function placeToAtlas(x: number, y: number): { u: number; v: number } {
   const b = MAP_ATLAS
   const refU = ((x - b.minX) / (b.maxX - b.minX)) * b.refWidth
   const refV = ((b.maxY - y) / (b.maxY - b.minY)) * b.refHeight
   const px = b.regAX * refU + b.regBX
   const py = b.regAY * refV + b.regBY
+  const posterX = (px / b.previewWidth) * b.posterWidth
+  const posterY = (py / b.previewHeight) * b.posterHeight
+  // O master é o pôster recortado; garante que o pino fique dentro da imagem.
+  const mx = Math.max(0, Math.min(b.masterWidth - 1, posterX - b.cropLeft))
+  const my = Math.max(0, Math.min(b.masterHeight - 1, posterY - b.cropTop))
   return {
-    u: (px / b.previewWidth) * b.width,
-    v: (py / b.previewHeight) * b.height,
+    u: (mx / b.masterWidth) * b.width,
+    v: (my / b.masterHeight) * b.height,
   }
 }

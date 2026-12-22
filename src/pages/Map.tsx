@@ -13,10 +13,10 @@ import { useProfile } from '../state/ProfileContext'
 
 const W = MAP_ATLAS.width
 const H = MAP_ATLAS.height
-// Escala máxima em pixels da imagem por pixel CSS (o pôster tem 2600 px de largura).
+// Escala máxima em pixels da imagem por pixel CSS (a imagem tem 4000 px de largura).
 const MAX_SCALE = 1.55
 // Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
-const SELECT_ZOOM = 0.42
+const SELECT_ZOOM = 0.28
 
 interface View {
   scale: number
@@ -675,8 +675,8 @@ export function MapPage() {
             >
               <img
                 className="map-img"
-                src={`${import.meta.env.BASE_URL}mapa/leonida-poster.webp`}
-                alt="Mapa pôster de Leonida (The Great State of Leonida): Vice City, Vice Beach, Port Gellhorn, Grassrivers, Ambrosia, Mount Kalaga, Lummox County, Leonida Keys e mais"
+                src={`${import.meta.env.BASE_URL}mapa/leonida-mapa.webp`}
+                alt="Mapa de Leonida em alta resolução: Vice City, Vice Beach, Port Gellhorn, Grassrivers, Ambrosia, Mount Kalaga, Lummox County, Leonida Keys e mais"
                 width={W}
                 height={H}
                 draggable={false}
@@ -711,13 +711,14 @@ export function MapPage() {
         </div>
 
         <div className="map-attrib small muted">
-          Imagem de base: pôster <strong>“The Great State of Leonida”</strong> em alta resolução (arquivo fornecido pelo
-          autor do projeto, 2600×3557). Pontos e coordenadas: <strong>GTA VI Landmarks Data (CC BY 4.0)</strong> —{' '}
+          Imagem de base: mapa de Leonida em alta resolução (pôster <strong>“The Great State of Leonida”</strong>,
+          tratado: moldura, grade, legenda, selo, título e bússola removidos; 4000×5581). Pontos e coordenadas:{' '}
+          <strong>GTA VI Landmarks Data (CC BY 4.0)</strong> —{' '}
           <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">
             map.gtadb.org
           </a>{' '}
           e GTA VI Mapping Community, via gta6-game.org; recorte, categorias em português, nomes de exibição e
-          alinhamento ao pôster modificados pelo Leonida HQ.
+          alinhamento ao mapa modificados pelo Leonida HQ.
         </div>
       </section>
 
@@ -797,7 +798,7 @@ export function MapPage() {
             </p>
             <p className="small muted" style={{ marginBottom: 10 }}>
               Coordenadas no mapa: X {Math.round(selected.x)} m (leste) · Y {Math.round(selected.y)} m (norte)
-              {selectedPos ? ` · pôster (${Math.round(selectedPos.u)}, ${Math.round(selectedPos.v)}) px` : ''}
+              {selectedPos ? ` · mapa (${Math.round(selectedPos.u)}, ${Math.round(selectedPos.v)}) px` : ''}
             </p>
             <div className="row wrap">
               <button

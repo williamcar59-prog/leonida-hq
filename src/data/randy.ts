@@ -75,6 +75,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Garagem de uma villa em **Flamingo Parkway, Waning Sands** (nordeste do mapa): pule o portão da frente e abra a primeira garagem à direita. Também aparece em garagens de mansões na **Starfish Island** e nas áreas ricas de **Capri**.',
     x: 656.8,
     y: 3772.2,
+    image: 'carros-randy/vitello.webp',
     tips: [
       'Pule o portão e vá direto à garagem certa: são várias portas, a do Vitello é a primeira à direita.',
       'Escaneie com o **WAiNK** antes de entrar e use o **Key Cloner** — só o Vitello conta.',
@@ -94,6 +95,7 @@ export const RANDY_CARS: RandyCar[] = [
       '**Estacionamento da delegacia de Crosstown, nível 7**. Use o elevador amarelo na lateral sul do prédio e suba pelas escadas à esquerda; o Infernus fica de frente para você.',
     x: -856.2,
     y: 780.3,
+    image: 'carros-randy/infernus.webp',
     tips: [
       'Entre sem ser visto pela polícia: nada de tiros, alarmes ou atropelamentos dentro da delegacia.',
       'Use o **Key Cloner** e saia dirigindo com calma. Dá para descer pela rampa ou usar o pulo de rampa no telhado.',
@@ -113,6 +115,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Showroom da **Status Auto Imports**, em **Bayside** (entre La Perle e Bayside, a oeste da Dynamix Fitness) — canto nordeste do salão; às vezes tem dois de uma vez. Também surge nas áreas ricas de **Capri**.',
     x: -541,
     y: 1461,
+    image: 'carros-randy/windsor-drop.webp',
     tips: [
       'Entre no showroom e siga: direita, depois esquerda, até o carro no fundo.',
       'Não é garantido que esteja lá: **salve e recarregue** perto do local para renovar os carros.',
@@ -152,6 +155,7 @@ export const RANDY_CARS: RandyCar[] = [
     alt: 'Também já foi visto fora dos hotéis da Eden Grove Marina.',
     x: -1968.8,
     y: 7041.2,
+    image: 'carros-randy/tempesta.webp',
     tips: [
       'Se o objetivo é só marcar a lista, prefira a pista de **Crosstown** (muito mais perto do Randy) — a de Lake Tallaloko fica a ~6 km de distância.',
       'No resort, entre pelo vão do rio e procure o segundo chalé à direita, perto da quadra de tênis.',
@@ -170,6 +174,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Mansão em **Chateau Cellerica, ao norte de Belville** — garagem da casa grande (pino no mapa). Também aparece em **Shore Dr, Ocean Beach**, perto do bar The Banana Hole, e nas áreas ricas de **Capri**.',
     x: -1623.6,
     y: 3502.4,
+    image: 'carros-randy/paragon.webp',
     tips: [
       'É um ponto de invasão: pule o muro e abra a garagem; o Key Cloner faz o resto.',
       'Confira com o WAiNK antes de dirigir — qualquer Paragon do modelo serve, não precisa ser o do ponto marcado.',
@@ -207,6 +212,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Showroom da **Status Auto Imports, em Bayside** — atrás do balcão da recepção. Também é visto nas áreas ricas de **Capri**, na **Starfish Island** e na Shore Drive (Ocean Beach).',
     x: -565,
     y: 1464,
+    image: 'carros-randy/jubilee.webp',
     tips: [
       'Faça a mesma visita do Windsor Drop: o Jubilee fica atrás da recepção.',
       'Se não estiver no showroom, salve e recarregue perto dali ou procure em Capri / Starfish Island.',
@@ -225,6 +231,7 @@ export const RANDY_CARS: RandyCar[] = [
       '**Estacionamento do valet em frente ao NINE1NINE**, no Downtown Vice City (pino no mapa). Alternativa: garagem de uma casa na **north Vespucci Island** — pule o portão de madeira e entre pela porta à esquerda.',
     x: -642,
     y: 470,
+    image: 'carros-randy/itali-rsx.webp',
     tips: [
       'Confira o valet em frente ao NINE1NINE primeiro; se não estiver, salve e recarregue ali mesmo.',
       'Na alternativa de Vespucci Island, pule o portão de madeira e use a porta à esquerda da garagem.',
@@ -283,6 +290,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Garagem destacada de uma mansão de **Palladia Lane, em Peacock Estates** (sul de Vice City) — a garagem à esquerda, entrando pelo muro esquerdo. Também aparece na **Starfish Island** e nas áreas ricas de **Capri**.',
     x: -1095.2,
     y: -2781,
+    image: 'carros-randy/furia.webp',
     tips: [
       'Entre pelo muro esquerdo para evitar os seguranças; a Furia fica na garagem à esquerda.',
       'Não confunda com a sua **Furia Dragon Gate** (do valet do Y Hotel): a Wish List é de outra Furia.',
@@ -340,6 +348,7 @@ export const RANDY_CARS: RandyCar[] = [
       'Pátio da **Baller Dealership (Gallivanter), na El Joven Blvd, Southside** — procure o SUV ST-D entre os carros. Também aparece nas ruas perto da Prestige Fire Arms, ao norte de Vice Beach, e nas áreas ricas de Capri.',
     x: -1582.5,
     y: -2328.5,
+    image: 'carros-randy/baller-st-d.webp',
     tips: [
       'Só o **ST-D** conta: escaneie com o WAiNK antes de levar.',
       'Não é garantido no pátio: salve e recarregue perto da concessionária se não estiver lá.',
@@ -360,6 +369,7 @@ export const RANDY_CARS: RandyCar[] = [
     x: -6677,
     y: 250,
     approx: true,
+    image: 'carros-randy/neon.webp',
     tips: [
       'Passeie pelas duas ruas do noroeste de Capri (casa dos ricos) e escaneie com o WAiNK.',
       'Salve e recarregue para renovar os carros; à noite aparece mais.',
@@ -399,6 +409,7 @@ export const RANDY_CARS: RandyCar[] = [
     x: -1680,
     y: -2100,
     approx: true,
+    image: 'carros-randy/cypher.webp',
     tips: [
       'Procure nos dois pontos (Ocean Beach e Southside) ou chame o Randy para uma pista.',
       'Salve e recarregue se não encontrar — o spawn é aleatório.',
@@ -438,6 +449,7 @@ export const RANDY_CARS: RandyCar[] = [
     alt: 'Aparece depois de Photo/Shoot e de cerca de 5 entregas da Wish List. Concluir libera registrar/vender carros com rastreador vermelho.',
     x: 521,
     y: 2264,
+    image: 'carros-randy/mamba-gt.webp',
     tips: [
       'Vá em stealth: os seguranças atacam se você for visto — nocauteie pelas costas e sem alarme.',
       'A chave fica na sala de estar, na cômoda/bandeja atrás do sofá; o carro está na entrada, à direita.',
@@ -458,6 +470,7 @@ export const RANDY_CARS: RandyCar[] = [
     alt: 'Só aparece depois de todos os outros carros da Wish List entregues (e de ¡Dale Mamba!, no nosso checklist). Alguns guias marcam a janela do Cap. 4 — não deixe para depois de Sunset se quiser garantir.',
     x: 1635,
     y: -1502,
+    image: 'carros-randy/thrax.webp',
     tips: [
       'Só aparece depois de **todos os outros carros** da lista: o Randy liga oferecendo o serviço.',
       'Dá para nocautear um guarda em stealth para ganhar tempo, mas a fuga sempre alerta a polícia.',

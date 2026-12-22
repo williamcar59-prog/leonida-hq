@@ -384,27 +384,27 @@ describe('mapa interativo', () => {
     expect(PLACES.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.n.length > 0)).toBe(true)
   })
 
-  it('converte coordenadas do jogo para o pôster em alta resolução', () => {
-    expect(MAP_ATLAS.width).toBe(2600)
-    expect(MAP_ATLAS.height).toBe(3557)
-    // Y Vice City (Ocean Beach) e Starlet Motel (Kelly County) caem onde aparecem no pôster
+  it('converte coordenadas do jogo para o mapa em alta resolução (master limpo)', () => {
+    expect(MAP_ATLAS.width).toBe(4000)
+    expect(MAP_ATLAS.height).toBe(5581)
+    // Y Vice City (Ocean Beach) e Starlet Motel (Kelly County) caem onde aparecem no mapa
     const y = placeToAtlas(1958.1, 1590.8)
-    expect(y.u).toBeGreaterThan(2250)
-    expect(y.u).toBeLessThan(2390)
-    expect(y.v).toBeGreaterThan(1540)
-    expect(y.v).toBeLessThan(1660)
+    expect(y.u).toBeGreaterThan(3600)
+    expect(y.u).toBeLessThan(3770)
+    expect(y.v).toBeGreaterThan(2410)
+    expect(y.v).toBeLessThan(2570)
     const s = placeToAtlas(-5365.9, 3476.4)
-    expect(s.u).toBeGreaterThan(920)
-    expect(s.u).toBeLessThan(1010)
-    expect(s.v).toBeGreaterThan(1190)
-    expect(s.v).toBeLessThan(1300)
+    expect(s.u).toBeGreaterThan(1370)
+    expect(s.u).toBeLessThan(1520)
+    expect(s.v).toBeGreaterThan(1840)
+    expect(s.v).toBeLessThan(1980)
     // x cresce para a direita; y (norte) cresce para cima
     const o = placeToAtlas(0, 0)
     const e = placeToAtlas(1000, 0)
     const n = placeToAtlas(0, 1000)
     expect(e.u).toBeGreaterThan(o.u)
     expect(n.v).toBeLessThan(o.v)
-    // todos os 981 lugares caem dentro da imagem do pôster
+    // todos os 981 lugares caem dentro da imagem (inclusive os do extremo, limitados à borda)
     for (const p of PLACES) {
       const q = placeToAtlas(p.x, p.y)
       expect(q.u, p.id).toBeGreaterThan(0)
@@ -412,7 +412,8 @@ describe('mapa interativo', () => {
       expect(q.v, p.id).toBeGreaterThan(0)
       expect(q.v, p.id).toBeLessThan(MAP_ATLAS.height)
     }
-    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-poster.webp'))).toBe(true)
+    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-mapa.webp'))).toBe(true)
+    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-poster.webp'))).toBe(false)
     expect(existsSync(resolve(publicDir, 'mapa', 'leonida-atlas.webp'))).toBe(false)
   })
 
@@ -454,7 +455,9 @@ describe('carros do Randy (Wish List + chamadas especiais)', () => {
       expect(c.reward.length, c.id).toBeGreaterThan(5)
       expect(c.tips.length, `${c.id} dicas`).toBeGreaterThanOrEqual(2)
       for (const t of c.tips) expect(t.length, c.id).toBeGreaterThan(15)
-      if (c.image) expect(existsSync(resolve(publicDir, c.image)), c.image).toBe(true)
+      // todos os 22 carros têm foto local (carros-randy/ ou carros-catalogo/ / carros/)
+      expect(typeof c.image, `${c.id} sem imagem`).toBe('string')
+      expect(existsSync(resolve(publicDir, c.image!)), c.image).toBe(true)
       // o pino cai dentro do pôster
       const pos = placeToAtlas(c.x, c.y)
       expect(pos.u, c.id).toBeGreaterThan(0)
