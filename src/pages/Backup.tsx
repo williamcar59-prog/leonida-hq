@@ -23,6 +23,8 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
   const [msg, setMsg] = useState<string | null>(null)
   const [transfer, setTransfer] = useState<TransferState | null>(null)
   const [busyLink, setBusyLink] = useState(false)
+  const [busyShare, setBusyShare] = useState(false)
+  const [canShare] = useState(() => typeof navigator !== 'undefined' && typeof navigator.share === 'function')
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   // Link de transferência: #/backup?perfil=<código> (o código vai no hash e nunca é enviado a servidor).
@@ -101,6 +103,27 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
       flash('Não foi possível gerar o link de transferência neste navegador.')
     } finally {
       setBusyLink(false)
+    }
+  }
+
+  const shareTransferLink = async () => {
+    if (!canShare) return
+    setBusyShare(true)
+    try {
+      const code = await packProfile(profile)
+      const url = transferUrl(window.location.origin, window.location.pathname, code)
+      await navigator.share({
+        title: 'Leonida HQ — transferir save',
+        text: 'Abra este link no Leonida HQ para importar meu save (o código vai depois do # e não passa por servidor).',
+        url,
+      })
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name
+      if (name !== 'AbortError') {
+        flash('Não foi possível compartilhar neste navegador — use “Copiar link de transferência”.')
+      }
+    } finally {
+      setBusyShare(false)
     }
   }
 
@@ -264,6 +287,17 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
           >
             🔗 {busyLink ? 'Gerando link…' : 'Copiar link de transferência'}
           </button>
+          {canShare && (
+            <button
+              type="button"
+              className="btn"
+              onClick={shareTransferLink}
+              disabled={busyShare}
+              title="Abre o compartilhamento do aparelho (WhatsApp, e-mail, AirDrop…) com o link do save"
+            >
+              📤 {busyShare ? 'Preparando…' : 'Compartilhar link'}
+            </button>
+          )}
           <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
             ⬆ Importar backup
           </button>

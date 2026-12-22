@@ -1,4 +1,5 @@
-import { choiceSummary, STORY_CHOICES } from '../data/choices'
+import { useEffect, useState } from 'react'
+import { choiceSummary, isChoiceId, STORY_CHOICES } from '../data/choices'
 import { APPROVED_PROFILES, PROFILE_KINDS, endingReadiness, fmtUSD, moneyStats } from '../lib/logic'
 import type { ProfileKind } from '../types'
 import { useProfile } from '../state/ProfileContext'
@@ -22,6 +23,38 @@ export function FinalPrep() {
   const storyHarshNames = STORY_CHOICES.filter(
     (c) => c.area === 'historia' && profile.choices[c.id] === 'harsh',
   ).map((c) => c.harsh)
+  const [target, setTarget] = useState<{ id: string; tick: number } | null>(null)
+
+  // Link direto vindo da busca global: #/final?escolha=<id> (destaca e rola até a decisão).
+  useEffect(() => {
+    let timer: number | undefined
+    const apply = () => {
+      const m = /[?&]escolha=([^&]+)/.exec(window.location.hash)
+      let id: string | null = null
+      if (m) {
+        try {
+          id = decodeURIComponent(m[1])
+        } catch {
+          id = m[1]
+        }
+      }
+      window.clearTimeout(timer)
+      if (id && isChoiceId(id)) {
+        setTarget({ id, tick: Date.now() })
+        timer = window.setTimeout(() => {
+          document.getElementById(`escolha-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 220)
+      } else {
+        setTarget((cur) => (cur ? null : cur))
+      }
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('hashchange', apply)
+    }
+  }, [])
   const verdictPill =
     choice.verdict === 'limpo'
       ? { cls: 'pill--ok', label: 'Perfil limpo ✓' }
@@ -157,8 +190,9 @@ export function FinalPrep() {
             const side = profile.choices[c.id]
             return (
               <li
-                className={`choice-item ${side === 'clean' ? 'is-clean' : side === 'harsh' ? 'is-harsh' : ''}`}
+                className={`choice-item ${side === 'clean' ? 'is-clean' : side === 'harsh' ? 'is-harsh' : ''} ${target?.id === c.id ? 'is-target' : ''}`}
                 data-choice={c.id}
+                id={`escolha-${c.id}`}
                 key={c.id}
               >
                 <div className="choice-item__head">

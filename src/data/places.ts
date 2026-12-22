@@ -1009,50 +1009,38 @@ export const PLACES: Place[] = [
  * `ferramentas-mapa/preparar-master.mjs`: recorte da moldura (left 200 / top 200, 5374×7498),
  * remoção das linhas de grade e dos elementos de pôster (legenda, selo, título e bússola).
  *
- * O mapa de referência (atlas 1100×1430, derivado do gtadb) foi registrado no pôster original
- * por correlação de bordas (Sobel) + ajuste de escala/translação, resultando em:
- *   px_preview = 0.926 * u_atlas + 60.046875
- *   py_preview = 0.93075 * v_atlas + 94.65625   (preview 1100×1506)
- * Convertemos as frações do preview para pixels do pôster original (5775×7900), subtraímos o
- * recorte do master (200, 200) e normalizamos para os pixels da imagem final.
+ * Calibração das coordenadas (v0.10.0): os lugares vêm do gtadb (x/y em metros do jogo) e o
+ * gta6-game.org os posiciona em tiles georreferenciados com Leaflet CRS.Simple
+ * (`transformation = (1/32, 512, -1/32, 512)`): no z2, 1 px = 8 m e o tile (tx,ty) cobre
+ * `x = 8·(tx·256 − 2048)` … e `y = 8·(2048 − ty·256)` …. A pirâmide z2 do site
+ * (`/tiles/2/{x}_{y}.webp`, tiles tx 2..9 / ty 2..12 → 2048×2816 px) foi montada e registrada
+ * no master por casamento de máscaras de água/terra em 54 marcos costeiros (busca local +
+ * ajuste afim robusto): erro mediano 0,69 px na escala 1800 (~2 px no master), p90 ~4 px.
+ * O resultado é a transformação afim direta (metros do jogo → pixels do master 5374×7498):
+ *   u = ax·x + ay·y + bx
+ *   v = cx·x + cy·y + by
+ * A fórmula linear antiga (atlas 1100×1430 → preview) errava a escala/origem e jogava
+ * centenas de pinos no mar; esta deixa no mar só o que é de água (pontes, marinas, rios…).
  */
 export const MAP_ATLAS = {
   width: 5374,
   height: 7498,
-  minX: -9800,
-  maxX: 3200,
-  minY: -8000,
-  maxY: 9000,
-  refWidth: 1100,
-  refHeight: 1430,
-  previewWidth: 1100,
-  previewHeight: 1506,
-  regAX: 0.926,
-  regAY: 0.93075,
-  regBX: 60.046875,
-  regBY: 94.65625,
-  posterWidth: 5775,
-  posterHeight: 7900,
-  cropLeft: 200,
-  cropTop: 200,
-  masterWidth: 5374,
-  masterHeight: 7498,
+  ax: 0.3751358307920937,
+  ay: -0.0000032713708988766637,
+  bx: 4042.611291124263,
+  cx: -0.000050661742460911316,
+  cy: -0.37531113622226764,
+  by: 4049.4600297220195,
 }
 
 /** Converte coordenadas do jogo (X leste, Y norte, em metros) para pixels do mapa. */
 export function placeToAtlas(x: number, y: number): { u: number; v: number } {
   const b = MAP_ATLAS
-  const refU = ((x - b.minX) / (b.maxX - b.minX)) * b.refWidth
-  const refV = ((b.maxY - y) / (b.maxY - b.minY)) * b.refHeight
-  const px = b.regAX * refU + b.regBX
-  const py = b.regAY * refV + b.regBY
-  const posterX = (px / b.previewWidth) * b.posterWidth
-  const posterY = (py / b.previewHeight) * b.posterHeight
-  // O master é o pôster recortado; garante que o pino fique dentro da imagem.
-  const mx = Math.max(0, Math.min(b.masterWidth - 1, posterX - b.cropLeft))
-  const my = Math.max(0, Math.min(b.masterHeight - 1, posterY - b.cropTop))
+  const u = b.ax * x + b.ay * y + b.bx
+  const v = b.cx * x + b.cy * y + b.by
+  // Garante que o pino fique dentro da imagem (o cálculo já cai dentro para todos os 981 lugares).
   return {
-    u: (mx / b.masterWidth) * b.width,
-    v: (my / b.masterHeight) * b.height,
+    u: Math.max(0, Math.min(b.width - 1, u)),
+    v: Math.max(0, Math.min(b.height - 1, v)),
   }
 }

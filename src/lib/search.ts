@@ -1,3 +1,4 @@
+import { STORY_CHOICES } from '../data/choices'
 import { safeCodes } from '../data/extras'
 import { MAP_CAT_META } from '../data/mapMeta'
 import { allMissables } from '../data/missables'
@@ -7,7 +8,7 @@ import { PLACES } from '../data/places'
 import { randyKindLabel, RANDY_CARS } from '../data/randy'
 import { roadmapChapters, roadmapPhases, roadmapSteps } from '../data/roadmap'
 
-export type SearchKind = 'lugar' | 'randy' | 'missao' | 'perdivel' | 'passo' | 'cofre'
+export type SearchKind = 'lugar' | 'randy' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
 
 export interface SearchResult {
   id: string
@@ -31,6 +32,7 @@ const KIND_META: Record<SearchKind, { label: string; icon: string }> = {
   perdivel: { label: 'Perdível', icon: '⚠️' },
   passo: { label: 'Roteiro', icon: '🧭' },
   cofre: { label: 'Cofre', icon: '🔐' },
+  escolha: { label: 'Escolha', icon: '⚖️' },
 }
 
 /** Minúsculas, sem acentos e com aspas/travessões tipográficos normalizados. */
@@ -58,7 +60,7 @@ function addToIndex(docs: SearchDoc[], doc: Omit<SearchDoc, 'titleNorm' | 'hayNo
 
 let indexCache: SearchDoc[] | null = null
 
-/** Índice único de busca: lugares, Randy, missões, perdíveis, roteiro e cofres/senhas. */
+/** Índice único de busca: lugares, Randy, missões, perdíveis, roteiro, cofres/senhas e escolhas. */
 export function getSearchIndex(): SearchDoc[] {
   if (indexCache) return indexCache
   const docs: SearchDoc[] = []
@@ -172,6 +174,22 @@ export function getSearchIndex(): SearchDoc[] {
       `${s.chapter} cofre senha keypad codigo`,
     )
   })
+
+  for (const c of STORY_CHOICES) {
+    addToIndex(
+      docs,
+      {
+        id: `escolha:${c.id}`,
+        kind: 'escolha',
+        kindLabel: KIND_META.escolha.label,
+        icon: KIND_META.escolha.icon,
+        title: c.title,
+        subtitle: `Final · Cap. ${c.chapter} · ${c.area === 'perfil' ? 'Perfil Criminal' : 'Escolha de história'}`,
+        href: `#/final?escolha=${encodeURIComponent(c.id)}`,
+      },
+      [c.question, c.clean, c.harsh, c.cleanEffect, c.harshEffect, c.missionName].join(' '),
+    )
+  }
 
   indexCache = docs
   return docs

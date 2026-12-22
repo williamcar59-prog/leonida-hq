@@ -3320,6 +3320,9 @@ html {
 .search-item__icon--cofre {
   background: var(--ok-soft);
 }
+.search-item__icon--escolha {
+  background: rgba(255, 209, 102, 0.16);
+}
 .search-item__body {
   flex: 1 1 auto;
   min-width: 0;
@@ -3393,9 +3396,13 @@ html {
 .missao.is-target,
 .missable.is-target,
 .step.is-target,
-.code-row.is-target {
+.code-row.is-target,
+.choice-item.is-target {
   border-color: #ffd166 !important;
   box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.32), 0 10px 26px rgba(0, 0, 0, 0.26);
+}
+.choice-item {
+  scroll-margin-top: 140px;
 }
 
 /* ---------- Perfis neste navegador ---------- */

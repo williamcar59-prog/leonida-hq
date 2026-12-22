@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.10.0',
+    date: '22/12/2026',
+    title: 'Mapa recalibrado pelo site de origem, escolhas na busca e compartilhar link',
+    items: [
+      'Mapa: coordenadas dos 981 lugares e dos 22 carros do Randy recalibradas com os tiles georreferenciados do gta6-game.org registrados no pôster — os pinos agora caem no lugar certo (antes centenas ficavam no mar, como Zorrusso, Fúria, Dubsta e Thrax).',
+      'Nova calibração afim direta (metros do jogo → pixels do master 5374×7498): u = 0,375136·x − 0,0000033·y + 4042,61 e v = −0,0000507·x − 0,375311·y + 4049,46, com erro mediano de ~2 px no master (54 marcos costeiros).',
+      'A busca global agora inclui as 7 decisões do verificador de escolhas/finais — o resultado abre a aba Final já destacando a decisão (#/final?escolha=hey-arnold).',
+      'Backup: botão “Compartilhar link” (Web Share API) aparece nos navegadores compatíveis e envia o link de transferência direto pelo compartilhamento do aparelho.',
+    ],
+  },
+  {
     version: '0.9.0',
     date: '22/12/2026',
     title: 'Verificador de escolhas e finais no checklist do Perfil Criminal',

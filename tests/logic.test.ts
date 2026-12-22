@@ -440,15 +440,21 @@ describe('mapa interativo', () => {
     expect(MAP_ATLAS.height).toBe(7498)
     // Y Vice City (Ocean Beach) e Starlet Motel (Kelly County) caem onde aparecem no mapa
     const y = placeToAtlas(1958.1, 1590.8)
-    expect(y.u).toBeGreaterThan(4900)
-    expect(y.u).toBeLessThan(5000)
-    expect(y.v).toBeGreaterThan(3300)
-    expect(y.v).toBeLessThan(3380)
+    expect(y.u).toBeGreaterThan(4750)
+    expect(y.u).toBeLessThan(4805)
+    expect(y.v).toBeGreaterThan(3425)
+    expect(y.v).toBeLessThan(3480)
     const s = placeToAtlas(-5365.9, 3476.4)
-    expect(s.u).toBeGreaterThan(1900)
-    expect(s.u).toBeLessThan(1980)
-    expect(s.v).toBeGreaterThan(2520)
-    expect(s.v).toBeLessThan(2610)
+    expect(s.u).toBeGreaterThan(2000)
+    expect(s.u).toBeLessThan(2060)
+    expect(s.v).toBeGreaterThan(2715)
+    expect(s.v).toBeLessThan(2775)
+    // calibração atual (tiles georreferenciados do gta6-game.org → master): Thrax em Dalton Island
+    const thrax = placeToAtlas(1635, -1502)
+    expect(thrax.u).toBeGreaterThan(4625)
+    expect(thrax.u).toBeLessThan(4685)
+    expect(thrax.v).toBeGreaterThan(4585)
+    expect(thrax.v).toBeLessThan(4645)
     // x cresce para a direita; y (norte) cresce para cima
     const o = placeToAtlas(0, 0)
     const e = placeToAtlas(1000, 0)
@@ -968,12 +974,14 @@ describe('busca global', () => {
     }
     expect([...new Set(idx.map((d) => d.kind))].sort()).toEqual([
       'cofre',
+      'escolha',
       'lugar',
       'missao',
       'passo',
       'perdivel',
       'randy',
     ])
+    expect(idx).toHaveLength(1362)
   })
 
   it('exige pelo menos 2 caracteres e respeita o limite', () => {
@@ -1016,6 +1024,13 @@ describe('busca global', () => {
     expect(tourist.some((r) => r.kind === 'passo')).toBe(true)
     const step = tourist.find((r) => r.kind === 'passo')!
     expect(step.href).toMatch(/^#\/roteiro\?cap=1&passo=c1-/)
+
+    // verificador de escolhas/finais na busca global
+    const arnold = searchAll('Arnold')
+    const choiceArnold = arnold.find((r) => r.id === 'escolha:hey-arnold')
+    expect(choiceArnold?.href).toBe('#/final?escolha=hey-arnold')
+    expect(choiceArnold?.kindLabel).toBe('Escolha')
+    expect(searchAll('devolva antes').some((r) => r.id === 'escolha:dubious-provenance')).toBe(true)
   })
 
   it('ignora acentos e busca no conteúdo (dicas/detalhes)', () => {
