@@ -1,6 +1,6 @@
 # Leonida HQ · GTA 6 Companion
 
-App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras) e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
+App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras), **busca global (Ctrl+K / “/”)**, **transferência do save por link** e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
 
 > Guia de fã, não oficial; sem vínculo com a Rockstar Games ou a Take-Two Interactive.
 
@@ -13,14 +13,14 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
 - Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; e **Backup → Recomeçar do zero** apaga o save deste navegador e reabre o assistente.
 
-## O que tem dentro (v0.6.1)
+## O que tem dentro (v0.7.0)
 
 | Aba | O que faz |
 |---|---|
-| **Início** | Painel do **seu** save: cartão **Novidades desta versão** (com histórico de versões, dispensável), progresso por capítulo, próximo passo do roteiro, aviso do ponto sem volta do capítulo atual, perdíveis pendentes do capítulo atual, bolsas/valor da garagem, corrida dos US$ 2 milhões, checklist do melhor final e botão **⚙ Configurar meu save** |
-| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves e filtro “só pendentes” |
-| **Missões** | **162 missões dos Capítulos 1 a 5** (104 principais + extras + opcionais + strands): filtro por **capítulo**, por tipo e busca (inclui dicas), status clicável e **“💡 Como fazer”** (ordem recomendada/dicas nas missões-chave de todos os capítulos; no Cap. 4, todas as 51 entradas) |
-| **Perdíveis** | **28 prazos dos Capítulos 1, 3 e 4** (Cap. 2 e 5 explicam que nada é perdível), filtro por capítulo e status clicável (pendente → feito → perdido) |
+| **Início** | Painel do **seu** save: cartão **Novidades desta versão** (com histórico de versões, dispensável), progresso por capítulo, próximo passo do roteiro, aviso do ponto sem volta do capítulo atual, perdíveis pendentes do capítulo atual, bolsas/valor da garagem, corrida dos US$ 2 milhões, checklist do melhor final e botões **⚙ Configurar meu save** e **🔎 Buscar no guia** |
+| **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves, filtro “só pendentes” e link direto com destaque (`#/roteiro?cap=1&passo=c1-35`) |
+| **Missões** | **162 missões dos Capítulos 1 a 5** (104 principais + extras + opcionais + strands): filtro por **capítulo**, por tipo e busca (inclui dicas), status clicável, **“💡 Como fazer”** (ordem recomendada/dicas nas missões-chave de todos os capítulos; no Cap. 4, todas as 51 entradas) e link direto `#/missoes?missao=<id>` |
+| **Perdíveis** | **28 prazos dos Capítulos 1, 3 e 4** (Cap. 2 e 5 explicam que nada é perdível), filtro por capítulo, status clicável (pendente → feito → perdido) e link direto `#/perdiveis?item=<id>` |
 | **100%** | **Checklist de 100% interativo**: 8 contadores (WAiNK 200, 100 espécies, 18 meditações, 30 legíveis, 8 garagens, 15 caçadas do Bret, 8 strands e 8 cofres de banco) + 4 marcos manuais de pós-jogo (zerar o Cap. 5, 61 cheats, *A Long Road*, platina), com percentual proporcional e tudo salvo no perfil; resumo automático dos carros do Randy, missões principais e passos do roteiro |
 | **Randy** | **Carros do Randy**: os **22 veículos** da cadeia (Zorrusso, 18 da Wish List/board e as chamadas especiais Coquette D10, Mamba GT e Thrax), **todos com foto local**, além de **onde encontrar**, **pino no mapa** (22 pinos dourados), **pagamento**, **dicas de roubo** passo a passo e botão “Marcar como entregue” (progresso salvo, filtros Todos/Pendentes/Entregues). Inclui as regras da cadeia (Key Cloner, WAiNK, rastreador avançado, Leonida Auto World, áreas de caça, spawns) e as recompensas (Supply & Demand, Capital Offense, Domestic Timbers, Rastreador Avançado) |
 | **Mapa** | **Mapa interativo de Leonida** sobre o **mapa limpo em alta resolução** (5374×7498, na resolução nativa do master: pôster “The Great State of Leonida” sem moldura, grade, legenda, selo, título e bússola) com os **981 lugares** (dados CC BY 4.0 do gtadb.org via gta6-game.org) e os **22 carros do Randy** como losangos dourados (tracejado = pino aproximado): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias + **8 filtros de serviço** (oficinas/Pay ’n’ Spray, armas, bancos/BuckMe, garagens, roupas/barbearia, polícia, hospitais, receptadores) + chip “Carros do Randy”, atalhos do guia, detalhe do lugar/carro, **Copiar link** e links diretos (`#/mapa?place=L16`, `#/mapa?pin=randy-thrax`, `#/mapa?randy=1`) |
@@ -30,7 +30,16 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Final** | Nível de relação (meta 4/4 Hot Together), Perfil Criminal de Jason e Lucia, checklist do melhor final |
 | **Saves** | Os 5 saves manuais recomendados + diário dos seus saves |
 | **Extras** | **Cofres, keypads e senhas** com botão copiar (0420, 7700, 6823, 6969, 0300, 1122, 8046, 1965, 9256, **0104 do Donovan Banks & Co.**, 4124, 4444, laptop da Vanessa, 92665, 3718), **perdíveis por capítulo** (1 a 5), **regras de ouro**, **desbloqueios que valem ouro**, fatos de 100% e **pós-jogo** (61 cheats, *A Long Road* e saves) com **Copiar resumo** |
-| **Backup** | Baixar/copiar/importar JSON, configurar/recarregar o save, instruções de instalação do PWA e fontes |
+| **Backup** | Baixar/copiar/importar JSON, **link de transferência** (save compactado em gzip + base64url no hash da URL, com resumo e confirmação antes de importar em outro aparelho), configurar/recarregar o save, instruções de instalação do PWA e fontes |
+
+### Busca global e links diretos
+- Botão **Buscar** no topo (atalhos **`/`** e **Ctrl/Cmd+K**), além do botão no Início. Procura em **lugares do mapa**, **carros do Randy**, **missões**, **perdíveis**, **passos do roteiro** e **cofres/senhas**, sem acentos e ignorando maiúsculas; navegação por **↑/↓**, **Enter** e **Esc**.
+- Cada resultado abre a aba certa já com o item destacado: `#/mapa?place=L16`, `#/randy?car=randy-thrax`, `#/missoes?missao=vcia-takedown`, `#/perdiveis?item=c3-montys-pistol`, `#/roteiro?cap=1&passo=c1-35` e `#/extras?secao=cofres&q=0104`.
+
+### Link de transferência
+- Em **Backup → Copiar link de transferência**, o save inteiro é compactado (`gzip` + `base64url`) e colocado no trecho depois de `#` (`#/backup?perfil=1.…`). Esse trecho **não é enviado a servidor nenhum**.
+- Ao abrir o link em outro aparelho/navegador, o app mostra o resumo (passos, carros, Randy e % do checklist) e só substitui o save depois de **Importar este backup**. Na primeira visita, o assistente não cobre a tela de importação.
+- O link é prático para celular ↔ PC; para guardar uma cópia duradoura, prefira o arquivo `.json`.
 
 ### Como funciona o “Configurar meu save”
 - **Novo jogo (começar do zero):** perfil limpo — roteiro no Capítulo 1, garagem vazia, dinheiro zero.
@@ -43,7 +52,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 54 testes da lógica (vitest)
+npm.cmd test           # 61 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -60,7 +69,7 @@ No build do GitHub Pages o workflow define `BASE_PATH=/leonida-hq/` (o `vite.con
 - **Primeira visita:** nenhum dado de outra pessoa é exibido — o perfil nasce zerado (`setupDone: false`) e o assistente **Configurar meu save** abre por cima. “Começar do zero” mantém tudo limpo e marca `setupDone: true`; “Já estou jogando” marca capítulos/passos, carros, dinheiro, relação e perfis (e as missões principais dos capítulos anteriores como feitas); “Importar backup” restaura um `.json` exportado pelo próprio app.
 - **Reabrir o assistente:** em Início ou Backup (modo edição). Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões, perdíveis, checklist de 100%, diário de saves e mapa ficam como estão.
 - Compatibilidade: perfis antigos (sem `setupDone`/`myCars`/`checklist`) carregam direto, sem assistente, continuam com os 16 carros originais e ganham checklist vazio; missões novas ausentes em perfis antigos são derivadas pelo capítulo do roteiro. A importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
-- Trocar de navegador/aparelho ou limpar os dados do navegador **não** leva o progresso junto — use **Backup → Baixar backup (.json)** e depois **Importar backup** (ou importe direto na tela inicial).
+- Trocar de navegador/aparelho ou limpar os dados do navegador **não** leva o progresso junto — use **Backup → Baixar backup (.json)** e depois **Importar backup**, ou **Copiar link de transferência** e abra o link no outro aparelho (confirme a importação). O link de transferência usa `CompressionStream` (gzip) com fallback sem compressão (`0.`) e valida/saneia o perfil ao abrir.
 
 ## Estrutura
 
@@ -88,11 +97,13 @@ LEONIDA_HQ/
 │  │  └─ seed.ts                             # perfil zerado (novo jogador) + perfil do autor (só testes/legado)
 │  ├─ lib/logic.ts                # funções puras (testadas): totais, transporte, dinheiro, validação
 │  ├─ lib/setup.ts                # regras do assistente: stepsUpTo, buildSetupProfile, initialSetupFromProfile
+│  ├─ lib/search.ts               # índice e busca global (lugares, missões, perdíveis, roteiro, Randy, cofres)
+│  ├─ lib/transfer.ts             # link de transferência do save (gzip + base64url no hash) + validação
 │  ├─ lib/storage.ts              # load/save do localStorage (sem dado salvo → perfil zerado)
 │  ├─ state/ProfileContext.tsx    # estado único do perfil + ações (inclui checklist e seenVersion)
 │  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Progress100.tsx, Map.tsx e Extras.tsx)
-│  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard
-├─ tests/logic.test.ts            # 54 testes (vitest)
+│  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch
+├─ tests/logic.test.ts            # 61 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 

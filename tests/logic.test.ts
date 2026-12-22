@@ -60,6 +60,15 @@ import {
   validateProfile,
 } from '../src/lib/logic'
 import { buildSetupProfile, initialSetupFromProfile, stepsUpTo } from '../src/lib/setup'
+import { getSearchIndex, normalizeSearch, searchAll } from '../src/lib/search'
+import {
+  b64UrlToBytes,
+  bytesToB64Url,
+  packProfile,
+  transferCodeFromHash,
+  transferUrl,
+  unpackProfile,
+} from '../src/lib/transfer'
 import { resolveMissed, resolveMission } from '../src/lib/view'
 
 describe('números', () => {
@@ -925,6 +934,137 @@ describe('configuração do save (primeiro acesso e assistente)', () => {
     expect(fresh?.setupDone).toBe(false)
     expect(validateProfile({ version: 1 })?.setupDone).toBe(true)
     expect(parseProfileJson(JSON.stringify({ ...makeCleanProfile(), setupDone: false }))?.setupDone).toBe(false)
+  })
+})
+
+describe('busca global', () => {
+  it('indexa lugares, Randy, missões, perdíveis, roteiro e cofres com ids únicos', () => {
+    const idx = getSearchIndex()
+    expect(idx.length).toBeGreaterThan(981 + 22 + 162 + 28 + 147)
+    expect(new Set(idx.map((d) => d.id)).size).toBe(idx.length)
+    for (const d of idx) {
+      expect(d.title.length, d.id).toBeGreaterThan(0)
+      expect(d.href, d.id).toMatch(/^#\//)
+      expect(d.subtitle.length, d.id).toBeGreaterThan(0)
+      expect(d.kindLabel.length).toBeGreaterThan(1)
+    }
+    expect([...new Set(idx.map((d) => d.kind))].sort()).toEqual([
+      'cofre',
+      'lugar',
+      'missao',
+      'passo',
+      'perdivel',
+      'randy',
+    ])
+  })
+
+  it('exige pelo menos 2 caracteres e respeita o limite', () => {
+    expect(searchAll('')).toEqual([])
+    expect(searchAll(' a ')).toEqual([])
+    expect(searchAll('a', 5)).toEqual([])
+    expect(searchAll('an', 5).length).toBeLessThanOrEqual(5)
+    expect(searchAll('an', 0).length).toBeLessThanOrEqual(24)
+  })
+
+  it('prioriza título e acha lugar, missão, perdível, passo, Randy e cofre', () => {
+    const yv = searchAll('Y Vice')
+    expect(yv[0].id).toBe('lugar:L16')
+    expect(yv[0].href).toBe('#/mapa?place=L16')
+    expect(yv[0].kindLabel).toBe('Lugar')
+
+    const vcia = searchAll('VCIA Takedown')
+    expect(vcia[0].id).toBe('missao:vcia-takedown')
+    expect(vcia[0].href).toBe('#/missoes?missao=vcia-takedown')
+
+    const thrax = searchAll('Thrax')
+    const randy = thrax.find((r) => r.id === 'randy:randy-thrax')
+    expect(randy?.href).toBe('#/randy?car=randy-thrax')
+    expect(randy?.kindLabel).toBe('Randy')
+
+    const monty = searchAll('Monty')
+    expect(
+      monty.some((r) => r.id === 'perdivel:c3-montys-pistol' && r.href === '#/perdiveis?item=c3-montys-pistol'),
+    ).toBe(true)
+
+    const cofre = searchAll('0104')
+    expect(cofre[0].id).toContain('cofre:')
+    expect(cofre[0].href).toBe('#/extras?secao=cofres&q=0104')
+    expect(cofre[0].title).toMatch(/Donovan Banks/)
+
+    expect(searchAll('Muffins').some((r) => r.kind === 'cofre' && r.title.includes('Muffins'))).toBe(true)
+
+    const tourist = searchAll('Tourist Trap')
+    expect(tourist.some((r) => r.kind === 'missao')).toBe(true)
+    expect(tourist.some((r) => r.kind === 'passo')).toBe(true)
+    const step = tourist.find((r) => r.kind === 'passo')!
+    expect(step.href).toMatch(/^#\/roteiro\?cap=1&passo=c1-/)
+  })
+
+  it('ignora acentos e busca no conteúdo (dicas/detalhes)', () => {
+    expect(normalizeSearch('Estátua do Benedict Halifax')).toBe('estatua do benedict halifax')
+    expect(searchAll('estatua').some((r) => r.id === 'perdivel:c3-halifax-statue')).toBe(true)
+    expect(searchAll('helicoptero').length).toBeGreaterThan(0)
+    expect(searchAll('zzzzzz')).toEqual([])
+  })
+})
+
+describe('link de transferência do save', () => {
+  it('empacota e desempacota o perfil preservando os dados', async () => {
+    const p = makeAuthorProfile()
+    p.checklist = { counters: { waink: 150, garages: 4 }, checks: ['postgame'] }
+    p.seenVersion = '0.6.1'
+    p.randyDone = ['randy-thrax']
+    const code = await packProfile(p)
+    expect(code.startsWith('1.')).toBe(true)
+    expect(code.length).toBeLessThan(4000)
+    expect(code.length).toBeLessThan(JSON.stringify(p).length)
+    const round = await unpackProfile(code)
+    expect(round).toEqual(p)
+  })
+
+  it('aceita o formato sem compressão (0.) e rejeita lixo/tamper', async () => {
+    const p = makeCleanProfile()
+    p.seenVersion = '0.7.0'
+    const raw = '0.' + bytesToB64Url(new TextEncoder().encode(JSON.stringify(p)))
+    const round = await unpackProfile(raw)
+    expect(round?.setupDone).toBe(false)
+    expect(round?.seenVersion).toBe('0.7.0')
+    const bads = [
+      '',
+      'lixo',
+      '1.',
+      '2.abc',
+      '1.@@@',
+      '0.' + bytesToB64Url(new TextEncoder().encode('não é json')),
+      '1.' + bytesToB64Url(new Uint8Array([1, 2, 3])),
+    ]
+    for (const bad of bads) expect(await unpackProfile(bad), bad).toBeNull()
+  })
+
+  it('saneia dados inválidos no link e extrai/monta URLs', async () => {
+    const dirty = {
+      version: 1,
+      origin: 'hacker',
+      steps: { 'c1-1': true, x: 'sim' },
+      checklist: { counters: { waink: 9999, fake: 1 }, checks: ['postgame', 'fake'] },
+      seenVersion: 'x'.repeat(40),
+    }
+    const code = '0.' + bytesToB64Url(new TextEncoder().encode(JSON.stringify(dirty)))
+    const p = await unpackProfile(code)
+    expect(p).not.toBeNull()
+    expect(p?.origin).toBe('proprio')
+    expect(p?.checklist).toEqual({ counters: { waink: 200 }, checks: ['postgame'] })
+    expect(p?.seenVersion).toBeUndefined()
+    expect(transferUrl('https://exemplo.test', '/leonida-hq/', '1.abc')).toBe(
+      'https://exemplo.test/leonida-hq/#/backup?perfil=1.abc',
+    )
+    expect(transferCodeFromHash('#/backup?perfil=1.abc')).toBe('1.abc')
+    expect(transferCodeFromHash('#/backup?perfil=1.abc&x=1')).toBe('1.abc')
+    expect(transferCodeFromHash('#/backup')).toBeNull()
+    expect(transferCodeFromHash('#/mapa?place=L16')).toBeNull()
+    const bytes = new Uint8Array([0, 1, 2, 250, 251, 252, 253, 254, 255])
+    expect(Array.from(b64UrlToBytes(bytesToB64Url(bytes)) ?? [])).toEqual(Array.from(bytes))
+    expect(b64UrlToBytes('@@@')).toBeNull()
   })
 })
 

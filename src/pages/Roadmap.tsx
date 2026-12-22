@@ -10,27 +10,58 @@ import {
 } from '../data/roadmap'
 import { useProfile } from '../state/ProfileContext'
 
+function hashParam(name: string): string | null {
+  const m = new RegExp(`[?&]${name}=([^&]+)`).exec(window.location.hash)
+  if (!m) return null
+  try {
+    return decodeURIComponent(m[1])
+  } catch {
+    return m[1]
+  }
+}
+
 export function Roadmap() {
   const { profile, toggleStep } = useProfile()
   const [onlyPending, setOnlyPending] = useState(false)
 
   const nextOpen = useMemo(() => firstOpenRoadmapStep(profile.steps), [profile.steps])
   const [chapter, setChapter] = useState<number>(() => {
+    const step = roadmapSteps.find((s) => s.key === hashParam('passo'))
+    if (step) return step.chapter
     const m = /[?&]cap=(\d+)/.exec(window.location.hash)
     const wanted = m ? parseInt(m[1], 10) : NaN
     if (wanted >= 1 && wanted <= 5) return wanted
     return nextOpen?.chapter ?? 5
   })
+  const [target, setTarget] = useState<{ key: string; tick: number } | null>(null)
 
+  // Links diretos: #/roteiro?cap=N e #/roteiro?cap=N&passo=<chave> (destaca e rola até o passo).
   useEffect(() => {
-    const onHash = () => {
+    const apply = () => {
+      const step = roadmapSteps.find((s) => s.key === hashParam('passo'))
+      if (step) {
+        setChapter(step.chapter)
+        setOnlyPending(false)
+        setTarget({ key: step.key, tick: Date.now() })
+        return
+      }
+      setTarget((cur) => (cur ? null : cur))
       const m = /[?&]cap=(\d+)/.exec(window.location.hash)
       const wanted = m ? parseInt(m[1], 10) : NaN
       if (wanted >= 1 && wanted <= 5) setChapter(wanted)
     }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
   }, [])
+
+  useEffect(() => {
+    if (!target) return
+    const t = window.setTimeout(() => {
+      document.getElementById(`passo-${target.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 160)
+    return () => window.clearTimeout(t)
+  }, [target, chapter, onlyPending])
 
   const overall = useMemo(() => countRoadmapSteps(roadmapSteps, profile.steps), [profile.steps])
   const activeChapter = roadmapChapters.find((c) => c.n === chapter) ?? roadmapChapters[0]
@@ -186,8 +217,9 @@ export function Roadmap() {
                   const inputId = `step-${s.key}`
                   return (
                     <label
-                      className={`step ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''}`}
+                      className={`step ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''} ${target?.key === s.key ? 'is-target' : ''}`}
                       key={s.key}
+                      id={`passo-${s.key}`}
                       htmlFor={inputId}
                     >
                       <input

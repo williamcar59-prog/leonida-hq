@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
 import { missionTips } from '../data/missionTips'
 import { allMissions, missionKindLabels } from '../data/missions'
@@ -22,12 +22,53 @@ function chapterTitle(ch: number): string {
   return roadmapChapters.find((c) => c.n === ch)?.title ?? ''
 }
 
+function hashParam(name: string): string | null {
+  const m = new RegExp(`[?&]${name}=([^&]+)`).exec(window.location.hash)
+  if (!m) return null
+  try {
+    return decodeURIComponent(m[1])
+  } catch {
+    return m[1]
+  }
+}
+
 export function Missions() {
   const { profile, setMission } = useProfile()
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<MissionKind | 'all'>('all')
   // Abre no capítulo em que a pessoa está (perfil limpo → Cap. 1; autor → Cap. 4).
   const [chapter, setChapter] = useState<number | 'all'>(() => firstOpenRoadmapStep(profile.steps)?.chapter ?? 5)
+  const [target, setTarget] = useState<{ id: string; tick: number } | null>(null)
+
+  // Links diretos: #/missoes?missao=<id> (abre o capítulo, limpa filtros e destaca)
+  // e #/missoes?cap=<1..5>.
+  useEffect(() => {
+    const apply = () => {
+      const missionId = hashParam('missao')
+      const found = missionId ? allMissions.find((m) => m.id === missionId) : null
+      if (found) {
+        setChapter(found.chapter ?? 4)
+        setKind('all')
+        setQuery('')
+        setTarget({ id: found.id, tick: Date.now() })
+        return
+      }
+      setTarget((cur) => (cur ? null : cur))
+      const ch = Math.floor(Number(hashParam('cap')))
+      if (ch >= 1 && ch <= 5) setChapter(ch)
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [])
+
+  useEffect(() => {
+    if (!target) return
+    const t = window.setTimeout(() => {
+      document.getElementById(`missao-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 160)
+    return () => window.clearTimeout(t)
+  }, [target, chapter, kind, query])
 
   const statuses = useMemo(
     () => Object.fromEntries(allMissions.map((m) => [m.id, resolveMission(profile, m)])),
@@ -175,7 +216,11 @@ export function Missions() {
               const tips = m.tips ?? missionTips[m.id]
               const ch = m.chapter ?? 4
               return (
-                <li className="missao" key={m.id}>
+                <li
+                  className={`missao ${target?.id === m.id ? 'is-target' : ''}`}
+                  id={`missao-${m.id}`}
+                  key={m.id}
+                >
                   {m.n && <span className="missao__n">{m.n}</span>}
                   <div className="missao__body">
                     <div className="missao__title">

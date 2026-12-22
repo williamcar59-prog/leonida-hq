@@ -26,16 +26,25 @@ export function Randy() {
   const doneCount = RANDY_CARS.filter((c) => doneSet.has(c.id)).length
   const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0
 
-  // Deep link vindo do mapa: #/randy?car=randy-thrax
+  // Deep links: #/randy?car=randy-thrax (vindo do mapa ou da busca global).
   useEffect(() => {
-    const target = hashCarId()
-    if (!target || !isRandyCarId(target)) return
-    setFilter('todos')
-    setHighlight(target)
-    const t = window.setTimeout(() => {
-      document.getElementById(`car-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 120)
-    return () => window.clearTimeout(t)
+    let timer: number | undefined
+    const apply = () => {
+      const target = hashCarId()
+      if (!target || !isRandyCarId(target)) return
+      setFilter('todos')
+      setHighlight(target)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        document.getElementById(`car-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 120)
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('hashchange', apply)
+    }
   }, [])
 
   const visible = RANDY_CARS.filter((c) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   completionFacts,
   goldenRules,
@@ -8,6 +8,36 @@ import {
   postGameUnlocks,
   safeCodes,
 } from '../data/extras'
+
+const SECTION_IDS: Record<string, string> = {
+  cofres: 'ex-cofres',
+  perdiveis: 'ex-perdiveis',
+  perdíveis: 'ex-perdiveis',
+  regras: 'ex-regras',
+  unlocks: 'ex-unlocks',
+  '100': 'ex-100',
+  pos: 'ex-pos',
+  'pós': 'ex-pos',
+}
+
+function hashParam(name: string): string | null {
+  const m = new RegExp(`[?&]${name}=([^&]+)`).exec(window.location.hash)
+  if (!m) return null
+  try {
+    return decodeURIComponent(m[1])
+  } catch {
+    return m[1]
+  }
+}
+
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 function CopyText({ text, label, ariaLabel }: { text: string; label: string; ariaLabel: string }) {
   const [copied, setCopied] = useState(false)
@@ -36,6 +66,37 @@ function scrollToId(id: string) {
 }
 
 export function Extras() {
+  const [query, setQuery] = useState('')
+
+  // Links diretos da busca global: #/extras?secao=cofres&q=0104 (rola até o código/sessão).
+  useEffect(() => {
+    let timer: number | undefined
+    const apply = () => {
+      const secao = hashParam('secao')
+      const q = hashParam('q') ?? ''
+      setQuery(q)
+      const targetId = secao ? (SECTION_IDS[normalize(secao)] ?? SECTION_IDS[secao]) : null
+      window.clearTimeout(timer)
+      if (!secao && !q) return
+      timer = window.setTimeout(() => {
+        const row = q ? document.querySelector('.code-row.is-target') : null
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        else if (targetId) document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 260)
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('hashchange', apply)
+    }
+  }, [])
+
+  const qNorm = normalize(query)
+  const matchesCode = (s: { code: string; where: string; note?: string; chapter: string }) =>
+    qNorm.length > 0 && normalize([s.code, s.where, s.note ?? '', s.chapter].join(' ')).includes(qNorm)
+  const matchedCodes = qNorm ? safeCodes.filter(matchesCode).length : 0
+
   return (
     <div className="stack">
       <section className="card">
@@ -84,9 +145,17 @@ export function Extras() {
           Toque em <strong>Copiar</strong> para levar o código. Cofres de banco do Cap. 4 (That’s Where the Money Is…)
           têm recompensas variáveis e não entram nesta lista.
         </p>
+        {qNorm && matchedCodes === 0 && (
+          <p className="callout callout--warn small" style={{ marginTop: 8 }}>
+            Nenhum cofre ou senha corresponde a <strong>“{query}”</strong>.
+          </p>
+        )}
         <ul className="rows" style={{ marginTop: 10 }}>
-          {safeCodes.map((s) => (
-            <li className="row code-row" key={`${s.chapter}-${s.where}-${s.code}`}>
+          {safeCodes.map((s, i) => (
+            <li
+              className={`row code-row ${matchesCode(s) ? 'is-target' : ''}`}
+              key={`${s.chapter}-${s.where}-${s.code}-${i}`}
+            >
               <span className="pill pill--muted">{s.chapter}</span>
               <div>
                 <div className="row__title">{s.where}</div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { allMissables } from '../data/missables'
 import { firstOpenRoadmapStep, roadmapChapters } from '../data/roadmap'
 import { cycleMissed } from '../lib/logic'
@@ -32,11 +32,48 @@ function chapterTitle(ch: number): string {
   return roadmapChapters.find((c) => c.n === ch)?.title ?? ''
 }
 
+function hashParam(name: string): string | null {
+  const m = new RegExp(`[?&]${name}=([^&]+)`).exec(window.location.hash)
+  if (!m) return null
+  try {
+    return decodeURIComponent(m[1])
+  } catch {
+    return m[1]
+  }
+}
+
 export function Missables() {
   const { profile, setMissed } = useProfile()
   const [filter, setFilter] = useState<MissedStatus | 'all'>('all')
   // Abre no capítulo atual da pessoa (perfil limpo → Cap. 1; autor → Cap. 4).
   const [chapter, setChapter] = useState<number | 'all'>(() => firstOpenRoadmapStep(profile.steps)?.chapter ?? 5)
+  const [target, setTarget] = useState<{ id: string; tick: number } | null>(null)
+
+  // Link direto: #/perdiveis?item=<id> (abre o capítulo do item, limpa filtros e destaca).
+  useEffect(() => {
+    const apply = () => {
+      const itemId = hashParam('item')
+      const found = itemId ? allMissables.find((m) => m.id === itemId) : null
+      if (found) {
+        setChapter(found.chapter ?? 4)
+        setFilter('all')
+        setTarget({ id: found.id, tick: Date.now() })
+        return
+      }
+      setTarget((cur) => (cur ? null : cur))
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    return () => window.removeEventListener('hashchange', apply)
+  }, [])
+
+  useEffect(() => {
+    if (!target) return
+    const t = window.setTimeout(() => {
+      document.getElementById(`perdivel-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 160)
+    return () => window.clearTimeout(t)
+  }, [target, chapter, filter])
 
   const items = useMemo(
     () => allMissables.map((m) => ({ m, status: resolveMissed(profile, m) })),
@@ -152,7 +189,11 @@ export function Missables() {
               {visible.map(({ m, status }) => {
                 const ch = m.chapter ?? 4
                 return (
-                  <li className={`missable ${status === 'done' ? 'is-done' : ''}`} key={m.id}>
+                  <li
+                    className={`missable ${status === 'done' ? 'is-done' : ''} ${target?.id === m.id ? 'is-target' : ''}`}
+                    id={`perdivel-${m.id}`}
+                    key={m.id}
+                  >
                     <span className="missable__icon" aria-hidden="true">
                       {kindIcon[m.kind] ?? '•'}
                     </span>

@@ -8,6 +8,16 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.7.0',
+    date: '22/12/2026',
+    title: 'Busca global (Ctrl+K), links diretos com destaque e transferência de save por link',
+    items: [
+      'Nova busca global no topo e botão “🔎 Buscar no guia” no Início: procure lugares do mapa, carros do Randy, missões, perdíveis, passos do roteiro e cofres/senhas — com sugestões, setas ↑/↓, Enter e Esc (atalhos “/” e Ctrl/Cmd+K).',
+      'Todo resultado abre a aba certa já destacando o item: lugares no mapa, carro do Randy na aba Randy, missão no capítulo certo, perdível, passo do roteiro e código de cofre rolado até a linha.',
+      'Backup: novo botão “Copiar link de transferência” compacta o save (gzip + base64url) no trecho depois de # da URL — nada é enviado a servidor. Ao abrir em outro aparelho, o app mostra o resumo e só importa depois de confirmar; na 1ª visita o link não é coberto pelo assistente.',
+    ],
+  },
+  {
     version: '0.6.1',
     date: '22/12/2026',
     title: 'Mapa na resolução nativa do master (5374×7498) e zoom mais nítido',

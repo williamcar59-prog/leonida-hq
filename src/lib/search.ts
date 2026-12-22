@@ -1,0 +1,221 @@
+import { safeCodes } from '../data/extras'
+import { MAP_CAT_META } from '../data/mapMeta'
+import { allMissables } from '../data/missables'
+import { missionTips } from '../data/missionTips'
+import { allMissions, missionKindLabels } from '../data/missions'
+import { PLACES } from '../data/places'
+import { randyKindLabel, RANDY_CARS } from '../data/randy'
+import { roadmapChapters, roadmapPhases, roadmapSteps } from '../data/roadmap'
+
+export type SearchKind = 'lugar' | 'randy' | 'missao' | 'perdivel' | 'passo' | 'cofre'
+
+export interface SearchResult {
+  id: string
+  kind: SearchKind
+  kindLabel: string
+  icon: string
+  title: string
+  subtitle: string
+  href: string
+}
+
+interface SearchDoc extends SearchResult {
+  titleNorm: string
+  hayNorm: string
+}
+
+const KIND_META: Record<SearchKind, { label: string; icon: string }> = {
+  lugar: { label: 'Lugar', icon: '📍' },
+  randy: { label: 'Randy', icon: '🏁' },
+  missao: { label: 'Missão', icon: '🎯' },
+  perdivel: { label: 'Perdível', icon: '⚠️' },
+  passo: { label: 'Roteiro', icon: '🧭' },
+  cofre: { label: 'Cofre', icon: '🔐' },
+}
+
+/** Minúsculas, sem acentos e com aspas/travessões tipográficos normalizados. */
+export function normalizeSearch(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Remove marcações simples (**negrito**, `código`) para exibir e buscar texto limpo. */
+function plain(s: string): string {
+  return s.replace(/\*\*/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim()
+}
+
+function addToIndex(docs: SearchDoc[], doc: Omit<SearchDoc, 'titleNorm' | 'hayNorm'>, extra = ''): void {
+  const titleNorm = normalizeSearch(doc.title)
+  const hayNorm = normalizeSearch([doc.title, doc.subtitle, extra].join(' '))
+  docs.push({ ...doc, titleNorm, hayNorm })
+}
+
+let indexCache: SearchDoc[] | null = null
+
+/** Índice único de busca: lugares, Randy, missões, perdíveis, roteiro e cofres/senhas. */
+export function getSearchIndex(): SearchDoc[] {
+  if (indexCache) return indexCache
+  const docs: SearchDoc[] = []
+
+  for (const p of PLACES) {
+    const sub = [p.a, p.l].filter(Boolean).join(' · ') + (p.s ? ` · ${p.s}` : '')
+    addToIndex(
+      docs,
+      {
+        id: `lugar:${p.id}`,
+        kind: 'lugar',
+        kindLabel: KIND_META.lugar.label,
+        icon: KIND_META.lugar.icon,
+        title: p.n,
+        subtitle: `${sub} · ${MAP_CAT_META[p.c].label}`,
+        href: `#/mapa?place=${encodeURIComponent(p.id)}`,
+      },
+      `categoria ${MAP_CAT_META[p.c].label} servico ${p.s ?? ''}`,
+    )
+  }
+
+  for (const c of RANDY_CARS) {
+    addToIndex(
+      docs,
+      {
+        id: `randy:${c.id}`,
+        kind: 'randy',
+        kindLabel: KIND_META.randy.label,
+        icon: KIND_META.randy.icon,
+        title: c.name,
+        subtitle: `Carro do Randy · ${randyKindLabel[c.kind]} · ${plain(c.where)}`,
+        href: `#/randy?car=${encodeURIComponent(c.id)}`,
+      },
+      `${c.official} ${plain(c.reward)} ${(c.tips ?? []).map(plain).join(' ')}`,
+    )
+  }
+
+  for (const m of allMissions) {
+    const ch = m.chapter ?? 4
+    const chTitle = roadmapChapters.find((c) => c.n === ch)?.title ?? ''
+    const tips = m.tips ?? missionTips[m.id] ?? []
+    addToIndex(
+      docs,
+      {
+        id: `missao:${m.id}`,
+        kind: 'missao',
+        kindLabel: KIND_META.missao.label,
+        icon: KIND_META.missao.icon,
+        title: m.name,
+        subtitle: `Cap. ${ch} · ${missionKindLabels[m.kind]}${m.who ? ` · ${plain(m.who)}` : ''}`,
+        href: `#/missoes?missao=${encodeURIComponent(m.id)}`,
+      },
+      [
+        chTitle,
+        `capitulo ${ch} cap ${ch}`,
+        m.detail ?? '',
+        m.note ?? '',
+        m.who ?? '',
+        tips.map(plain).join(' '),
+      ].join(' '),
+    )
+  }
+
+  for (const m of allMissables) {
+    const ch = m.chapter ?? 4
+    addToIndex(
+      docs,
+      {
+        id: `perdivel:${m.id}`,
+        kind: 'perdivel',
+        kindLabel: KIND_META.perdivel.label,
+        icon: KIND_META.perdivel.icon,
+        title: m.name,
+        subtitle: `Cap. ${ch} · ${plain(m.where)} · Prazo: ${plain(m.deadline)}`,
+        href: `#/perdiveis?item=${encodeURIComponent(m.id)}`,
+      },
+      `capitulo ${ch} perdivel`,
+    )
+  }
+
+  const phaseTitle = new Map(roadmapPhases.map((p) => [p.id, p.title]))
+  for (const s of roadmapSteps) {
+    const chTitle = roadmapChapters.find((c) => c.n === s.chapter)?.title ?? ''
+    addToIndex(
+      docs,
+      {
+        id: `passo:${s.key}`,
+        kind: 'passo',
+        kindLabel: KIND_META.passo.label,
+        icon: KIND_META.passo.icon,
+        title: `${s.n}. ${s.title}`,
+        subtitle: `Roteiro · Cap. ${s.chapter} · ${phaseTitle.get(s.phase) ?? chTitle}`,
+        href: `#/roteiro?cap=${s.chapter}&passo=${encodeURIComponent(s.key)}`,
+      },
+      `${chTitle} capitulo ${s.chapter} cap ${s.chapter} ${plain(s.detail)} ${s.tag?.label ?? ''}`,
+    )
+  }
+
+  safeCodes.forEach((s, i) => {
+    addToIndex(
+      docs,
+      {
+        id: `cofre:${i}:${s.code}`,
+        kind: 'cofre',
+        kindLabel: KIND_META.cofre.label,
+        icon: KIND_META.cofre.icon,
+        title: `${s.code} — ${plain(s.where)}`,
+        subtitle: `${s.chapter} · ${plain(s.note ?? 'Cofre / senha')}`,
+        href: `#/extras?secao=cofres&q=${encodeURIComponent(s.code)}`,
+      },
+      `${s.chapter} cofre senha keypad codigo`,
+    )
+  })
+
+  indexCache = docs
+  return docs
+}
+
+/** Busca global (mínimo de 2 caracteres). Ordena por relevância no título e depois no conteúdo. */
+export function searchAll(rawQuery: string, limit = 24): SearchResult[] {
+  const q = normalizeSearch(rawQuery)
+  if (q.length < 2) return []
+  const cap = Math.max(1, Math.min(60, Math.floor(limit) || 24))
+  const scored: { doc: SearchDoc; score: number }[] = []
+
+  for (const doc of getSearchIndex()) {
+    const t = doc.titleNorm
+    let score = 0
+    if (t === q) score = 1200
+    else if (t.startsWith(q)) score = 900
+    else if (t.includes(` ${q}`)) score = 760
+    else if (t.includes(q)) score = 620
+    else {
+      const h = doc.hayNorm
+      if (h.includes(` ${q}`)) score = 260
+      else if (h.includes(q)) score = 160
+      else continue
+    }
+    if (t.startsWith(q)) score += 40
+    if (doc.kind === 'lugar' || doc.kind === 'missao') score += 10
+    scored.push({ doc, score })
+  }
+
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      a.doc.title.length - b.doc.title.length ||
+      a.doc.title.localeCompare(b.doc.title, 'pt-BR'),
+  )
+
+  return scored.slice(0, cap).map(({ doc }) => ({
+    id: doc.id,
+    kind: doc.kind,
+    kindLabel: doc.kindLabel,
+    icon: doc.icon,
+    title: doc.title,
+    subtitle: doc.subtitle,
+    href: doc.href,
+  }))
+}

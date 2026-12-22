@@ -41,7 +41,13 @@ const emptyMissablesNote: Record<number, string> = {
   5: 'Nada no Capítulo 5 é perdível: depois dos créditos o jogo volta para antes do ponto sem volta. Só não esqueça os saves manuais antes de Protective Custody e The End of the Road.',
 }
 
-export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
+export function Dashboard({
+  onOpenSetup,
+  onOpenSearch,
+}: {
+  onOpenSetup: () => void
+  onOpenSearch: () => void
+}) {
   const { profile } = useProfile()
   const myCars = resolveMyCars(profile.myCars)
   const overall = countRoadmapSteps(roadmapSteps, profile.steps)
@@ -84,6 +90,9 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
           <span className="pill pill--muted">Salvo neste navegador</span>
           <button type="button" className="btn btn--sm" onClick={onOpenSetup}>
             ⚙ Configurar meu save
+          </button>
+          <button type="button" className="btn btn--sm btn--brand" onClick={onOpenSearch}>
+            🔎 Buscar no guia
           </button>
         </div>
       </section>

@@ -21,6 +21,13 @@ import { Backup } from './pages/Backup'
 
 // O mapa carrega sob demanda: os 981 lugares + lógica de pan/zoom ficam num chunk separado.
 const MapPage = lazy(() => import('./pages/Map').then((m) => ({ default: m.MapPage })))
+// A busca global também carrega sob demanda (índice com lugares, missões, roteiro, cofres etc.).
+const GlobalSearch = lazy(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })))
+
+/** Link de transferência de save: #/backup?perfil=<código> (não abre o assistente na 1ª visita). */
+function hasTransferHash(hash: string): boolean {
+  return /^#\/backup\?/.test(hash) && /[?&]perfil=/.test(hash)
+}
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -40,16 +47,43 @@ function Shell() {
   // Primeira visita (perfil zerado, setupDone=false) abre o assistente sozinho;
   // o botão “Configurar meu save” abre o mesmo assistente em modo edição.
   const [setupEditOpen, setSetupEditOpen] = useState(false)
-  const showSetup = !profile.setupDone || setupEditOpen
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [incomingTransfer, setIncomingTransfer] = useState(() => hasTransferHash(window.location.hash))
+  const showSetup = (!profile.setupDone || setupEditOpen) && !incomingTransfer
   const openSetup = () => setSetupEditOpen(true)
   const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null)
   const installRef = useRef<InstallPromptEvent | null>(null)
 
   useEffect(() => {
-    const onHash = () => setTab(currentTab())
+    const onHash = () => {
+      setTab(currentTab())
+      setIncomingTransfer(hasTransferHash(window.location.hash))
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  // Atalhos da busca global: Ctrl/Cmd+K alterna e “/” abre quando não está digitando.
+  const canSearch = profile.setupDone && !setupEditOpen && !incomingTransfer
+  useEffect(() => {
+    if (!canSearch) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault()
+        setSearchOpen((open) => !open)
+        return
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = e.target as HTMLElement | null
+        const tag = t?.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [canSearch])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -114,6 +148,17 @@ function Shell() {
             </span>
           </a>
           <div className="top__right">
+            <button
+              type="button"
+              className="top__search"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Buscar no guia (Ctrl+K ou /)"
+              title="Buscar no guia (Ctrl+K ou /)"
+            >
+              <span aria-hidden="true">🔎</span>
+              <span className="top__search-txt">Buscar</span>
+              <kbd className="top__search-kbd">Ctrl K</kbd>
+            </button>
             <span className="top__pill" title="Passos do roteiro concluídos (Capítulos 1 a 5)">
               {steps.done}/{steps.total}
             </span>
@@ -139,7 +184,7 @@ function Shell() {
       </header>
 
       <main className="shell">
-        {tab === 'inicio' && <Dashboard onOpenSetup={openSetup} />}
+        {tab === 'inicio' && <Dashboard onOpenSetup={openSetup} onOpenSearch={() => setSearchOpen(true)} />}
         {tab === 'roteiro' && <Roadmap />}
         {tab === 'missoes' && <Missions />}
         {tab === 'perdiveis' && <Missables />}
@@ -177,6 +222,20 @@ function Shell() {
 
       {showSetup && (
         <SetupWizard firstRun={!profile.setupDone} onClose={() => setSetupEditOpen(false)} />
+      )}
+
+      {searchOpen && (
+        <Suspense
+          fallback={
+            <div className="search-overlay" role="status" aria-live="polite">
+              <div className="search-dialog">
+                <p className="small muted search-loading">Carregando busca…</p>
+              </div>
+            </div>
+          }
+        >
+          <GlobalSearch onClose={() => setSearchOpen(false)} />
+        </Suspense>
       )}
 
       {(needRefresh || offlineReady) && (
