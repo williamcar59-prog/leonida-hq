@@ -8,6 +8,20 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.13.0',
+    date: '22/12/2026',
+    title: 'Mapa 2.0: filtros combinados, só pendentes, tela cheia, câmera lembrada e busca por carro do Randy',
+    items: [
+      'Filtros do mapa agora combinam: escolha uma categoria e um serviço ao mesmo tempo (ex.: Serviços públicos + Polícia). Se a combinação não tiver lugares, aparece um aviso com “Limpar filtros”. O serviço ligado não desliga mais a categoria.',
+      'Novo filtro “Só não encontrados”: esconde os lugares já marcados como encontrados e os carros do Randy já entregues (no modo Randy vira “Só não entregues”), com a contagem do que falta.',
+      'O mapa lembra filtros, zoom e posição durante a sessão: ao trocar de aba e voltar (ou recarregar a página), reabre do jeito que você deixou. O modo “Carros do Randy” não é lembrado ao voltar pelo Mapa comum.',
+      'Botão de tela cheia (⛶): o mapa ocupa a tela toda no celular ou no computador, com saída por Esc/botão; “Detalhes ↓” no balão sai da tela cheia e rola até o cartão do lugar. Ajuda do mapa virou um bloco recolhível (fechado no celular) e os atalhos do guia foram para baixo do mapa para ele aparecer mais cedo.',
+      'Busca do mapa com teclado (↑/↓ para escolher, Enter abre, Esc fecha as sugestões), mensagem de vazio mais clara e carros do Randy incluídos nos resultados (ex.: “Thrax” leva ao carro e abre o balão).',
+      'Roteiro: “Ir para o próximo pendente” agora destaca e rola até o passo certinho, e o próximo passo do capítulo ganhou o botão “Ir para este passo ↓”. Missões: novo atalho “Ir para a próxima pendente ↓” na ordem do jogo (capítulo → número), pulando as já feitas/perdidas.',
+      'Testes: unidade para o ícone do filtro de pendentes e QA novo (qa11) cobrindo combinação de filtros, aviso de vazio, só não encontrados, busca por carro do Randy, memória de câmera/filtros, tela cheia (desktop e celular) e atalhos de Roteiro/Missões.',
+    ],
+  },
+  {
     version: '0.12.0',
     date: '22/12/2026',
     title: 'Ícones nos filtros do mapa e mais zoom (até 250%)',

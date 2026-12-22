@@ -44,6 +44,10 @@ export const MAP_CAT_ICONS: Record<PlaceCategory, string> = {
 /** Ícone do filtro “Todos” (grade de 4 quadrados). */
 export const MAP_ALL_ICON = 'M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z'
 
+/** Ícone do filtro “Só não encontrados / Só não entregues” (olho cortado). */
+export const MAP_HIDE_ICON =
+  'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z'
+
 /**
  * Ícones dos filtros de serviço (mesmos caminhos SVG 24×24 usados nos chips do mapa).
  * Chaves = ids de MAP_SERVICE_FILTERS (o campo `icon` de cada filtro referencia estes caminhos).

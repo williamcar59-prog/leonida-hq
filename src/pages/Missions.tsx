@@ -116,6 +116,35 @@ export function Missions() {
     setChapter('all')
   }
 
+  // Próxima missão pendente na ordem do jogo (capítulo → número da missão): ignora feitas e perdidas.
+  const nextPending = useMemo(() => {
+    const order = (m: (typeof allMissions)[number]) => {
+      const n = parseInt(m.n ?? '', 10)
+      return Number.isFinite(n) ? n : 9999
+    }
+    const ordered = allMissions
+      .map((m, i) => ({ m, i }))
+      .sort(
+        (a, b) =>
+          (a.m.chapter ?? 4) - (b.m.chapter ?? 4) ||
+          order(a.m) - order(b.m) ||
+          a.i - b.i,
+      )
+      .map((x) => x.m)
+    const pending = ordered.filter((m) => {
+      const st = statuses[m.id]
+      return st !== 'done' && st !== 'lost'
+    })
+    return pending.find((m) => m.kind === 'main') ?? pending[0] ?? null
+  }, [statuses])
+
+  const jumpToMission = (m: (typeof allMissions)[number]) => {
+    setChapter(m.chapter ?? 4)
+    setKind('all')
+    setQuery('')
+    setTarget({ id: m.id, tick: Date.now() })
+  }
+
   return (
     <div className="stack">
       <section className="card">
@@ -193,6 +222,26 @@ export function Missions() {
               {missionKindLabels[k]}
             </button>
           ))}
+        </div>
+
+        <div className="row wrap" style={{ marginTop: 10, justifyContent: 'space-between' }}>
+          {nextPending ? (
+            <>
+              <span className="small muted">
+                Próxima pendente: <strong>Cap. {nextPending.chapter ?? 4} · {nextPending.n ? `${nextPending.n} · ` : ''}{nextPending.name}</strong>
+              </span>
+              <button
+                type="button"
+                className="btn btn--sm btn--brand"
+                data-jump="next-mission"
+                onClick={() => jumpToMission(nextPending)}
+              >
+                Ir para a próxima pendente ↓
+              </button>
+            </>
+          ) : (
+            <span className="small muted">Nenhuma missão pendente — tudo marcado como feito ou perdido. ✓</span>
+          )}
         </div>
       </section>
 

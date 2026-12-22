@@ -11,6 +11,7 @@ import {
   MAP_CAT_ICONS,
   MAP_CAT_META,
   MAP_CAT_ORDER,
+  MAP_HIDE_ICON,
   MAP_QUICK_PICKS,
   MAP_SERVICE_FILTERS,
 } from '../data/mapMeta'
@@ -30,6 +31,54 @@ const ZOOM_STEP = 1.8
 // Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
 // 0.3 × 5374 ≈ 1612 px de mundo — mostra o bairro ao redor do pino escolhido.
 const SELECT_ZOOM = 0.3
+
+// UI do mapa (filtros, câmera) lembrada por aba/sessão: ao sair para outra aba e voltar,
+// o mapa reabre como você deixou (o progresso continua no perfil; isto é só a câmera).
+const MAP_UI_KEY = 'leonida-hq:mapa:ui:v1'
+
+interface StoredMapUi {
+  cat?: PlaceCategory | 'all'
+  service?: string | null
+  hideFound?: boolean
+  randyOnly?: boolean
+  view?: { scale: number; cu: number; cv: number }
+}
+
+function loadStoredMapUi(): StoredMapUi {
+  try {
+    const raw = window.sessionStorage.getItem(MAP_UI_KEY)
+    if (!raw) return {}
+    const obj = JSON.parse(raw) as StoredMapUi
+    if (!obj || typeof obj !== 'object') return {}
+    const out: StoredMapUi = {}
+    if (obj.cat === 'all' || (typeof obj.cat === 'string' && PLACE_CATEGORIES.includes(obj.cat as PlaceCategory))) {
+      out.cat = obj.cat
+    }
+    if (obj.service === null || (typeof obj.service === 'string' && MAP_SERVICE_FILTERS.some((f) => f.id === obj.service))) {
+      out.service = obj.service
+    }
+    if (typeof obj.hideFound === 'boolean') out.hideFound = obj.hideFound
+    if (typeof obj.randyOnly === 'boolean') out.randyOnly = obj.randyOnly
+    const v = obj.view
+    if (
+      v &&
+      typeof v.scale === 'number' &&
+      Number.isFinite(v.scale) &&
+      v.scale > 0 &&
+      typeof v.cu === 'number' &&
+      Number.isFinite(v.cu) &&
+      typeof v.cv === 'number' &&
+      Number.isFinite(v.cv)
+    ) {
+      out.view = { scale: v.scale, cu: v.cu, cv: v.cv }
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+type MapSuggestion = { kind: 'place'; place: Place } | { kind: 'randy'; car: RandyCar }
 
 // Pinos com ícone da categoria (18–21 px): aparecem quando a lista visível é pequena
 // (filtro de categoria/serviço/Randy) ou a partir deste zoom; antes disso ficam pontos
@@ -178,6 +227,7 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
 })
 
 interface RandyMarkerLayerProps {
+  cars: RandyCar[]
   selectedRandyId: string | null
   scale: number
   showIcons: boolean
@@ -185,6 +235,7 @@ interface RandyMarkerLayerProps {
 
 /** Pinos dourados dos 22 carros do Randy (losangos; tracejado = local aproximado). */
 const RandyMarkerLayer = memo(function RandyMarkerLayer({
+  cars,
   selectedRandyId,
   scale,
   showIcons,
@@ -199,7 +250,7 @@ const RandyMarkerLayer = memo(function RandyMarkerLayer({
       aria-hidden="true"
       focusable="false"
     >
-      {RANDY_CARS.map((c) => {
+      {cars.map((c) => {
         const pos = randyAtlas.get(c.id)
         if (!pos) return null
         const isSel = c.id === selectedRandyId
@@ -264,15 +315,26 @@ const RandyMarkerLayer = memo(function RandyMarkerLayer({
 
 export function MapPage() {
   const { profile, setMapFound, clearMapFound, setRandyDone } = useProfile()
-  const [view, setView] = useState<View>({ scale: 0.3, tx: 0, ty: 0 })
-  const [cat, setCat] = useState<PlaceCategory | 'all'>('all')
+  const [initialUi] = useState<StoredMapUi>(loadStoredMapUi)
+  const [view, setView] = useState<View>({ scale: initialUi.view?.scale ?? 0.3, tx: 0, ty: 0 })
+  const [cat, setCat] = useState<PlaceCategory | 'all'>(initialUi.cat ?? 'all')
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchActive, setSearchActive] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedRandyId, setSelectedRandyId] = useState<string | null>(null)
   const [randyOnly, setRandyOnly] = useState(false)
-  const [service, setService] = useState<string | null>(null)
+  const [service, setService] = useState<string | null>(initialUi.service ?? null)
+  const [hideFound, setHideFound] = useState(initialUi.hideFound ?? false)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 721px)').matches,
+  )
   const [copiedLink, setCopiedLink] = useState(false)
+
+  const restoreRef = useRef<{ scale: number; cu: number; cv: number } | null>(initialUi.view ?? null)
+  const fullscreenRef = useRef(false)
+  fullscreenRef.current = fullscreen
 
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef(view)
@@ -312,17 +374,34 @@ export function MapPage() {
     return counts
   }, [])
 
-  const visiblePlaces = useMemo(() => {
-    if (randyOnly) return []
+  const basePlaces = useMemo(() => {
     let list = cat === 'all' ? PLACES : PLACES.filter((p) => p.c === cat)
     if (service) {
       const f = MAP_SERVICE_FILTERS.find((x) => x.id === service)
       if (f) list = list.filter(f.match)
     }
     return list
-  }, [cat, randyOnly, service])
+  }, [cat, service])
+
+  const visiblePlaces = useMemo(() => {
+    if (randyOnly) return []
+    return hideFound ? basePlaces.filter((p) => !foundSet.has(p.id) || p.id === selectedId) : basePlaces
+  }, [basePlaces, randyOnly, hideFound, foundSet, selectedId])
+
+  // Carros do Randy visíveis: "só não encontrados/entregues" esconde os já entregues
+  // (mantendo o selecionado para o balão continuar ancorado).
+  const visibleRandy = useMemo(() => {
+    if (!hideFound) return RANDY_CARS
+    return RANDY_CARS.filter((c) => !randyFound.has(c.id) || c.id === selectedRandyId)
+  }, [hideFound, randyFound, selectedRandyId])
 
   const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
+  const catLabel = cat !== 'all' ? MAP_CAT_META[cat].label : null
+  const hintText = randyOnly
+    ? `${visibleRandy.length} carros do Randy${hideFound ? ' · só não entregues' : ''}`
+    : `${visiblePlaces.length} pontos${catLabel ? ` · ${catLabel}` : ''}${serviceLabel ? ` · ${serviceLabel}` : ''}${
+        hideFound ? ' · só não encontrados' : ''
+      } + ${visibleRandy.length} carros do Randy`
   // Ícones dentro dos pinos: sempre com filtro ativo/lista pequena; no modo "Todos" só a partir do zoom.
   const showPlaceIcons = visiblePlaces.length <= ICON_MAX_PLACES || view.scale >= ICON_ZOOM
   const showRandyIcons = randyOnly || view.scale >= RANDY_ICON_ZOOM
@@ -342,6 +421,16 @@ export function MapPage() {
       sizeRef.current = { w, h }
       const fit = fitView(w, h)
       fitRef.current = fit.scale
+      const saved = restoreRef.current
+      if (saved) {
+        // Restaura a câmera da última visita à aba Mapa (centro em coordenadas do atlas).
+        restoreRef.current = null
+        const scale = Math.max(fit.scale, Math.min(MAX_SCALE, saved.scale))
+        const nv = clampView({ scale, tx: w / 2 - saved.cu * scale, ty: h / 2 - saved.cv * scale }, w, h, fit.scale)
+        touchedRef.current = true
+        setView(nv)
+        return
+      }
       if (!touchedRef.current || viewRef.current.scale <= fit.scale * 1.02) {
         setView(fit)
       } else {
@@ -353,6 +442,43 @@ export function MapPage() {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // Lembra filtros e câmera do mapa nesta aba/sessão (sessionStorage): sair para outra aba
+  // do guia e voltar reabre o mapa do jeito que estava.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const { w, h } = sizeRef.current
+      if (w < 10 || h < 10) return
+      const v = viewRef.current
+      const payload: StoredMapUi = {
+        cat,
+        service,
+        hideFound,
+        view: { scale: v.scale, cu: (w / 2 - v.tx) / v.scale, cv: (h / 2 - v.ty) / v.scale },
+      }
+      try {
+        window.sessionStorage.setItem(MAP_UI_KEY, JSON.stringify(payload))
+      } catch {
+        // sem sessionStorage (modo privado antigo): só não persiste a câmera
+      }
+    }, 180)
+    return () => window.clearTimeout(t)
+  }, [view, cat, service, hideFound])
+
+  // Tela cheia do mapa: trava o scroll da página e fecha com Esc.
+  useEffect(() => {
+    if (!fullscreen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [fullscreen])
 
   // Roda do mouse com preventDefault (para não rolar a página enquanto dá zoom).
   useEffect(() => {
@@ -381,7 +507,7 @@ export function MapPage() {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     const target = e.target as Element | null
-    if (target && target.closest && target.closest('.map-ctrl, .map-popup')) return
+    if (target && target.closest && target.closest('.map-ctrl, .map-popup, .map-empty')) return
     const el = e.currentTarget
     rectRef.current = el.getBoundingClientRect()
     // O toque num marcador é resolvido no pointerup (com captura de ponteiro o evento
@@ -469,6 +595,7 @@ export function MapPage() {
       fitRef.current = fit.scale
       setView(fit)
     }
+    restoreRef.current = null
     touchedRef.current = false
   }, [])
 
@@ -567,9 +694,9 @@ export function MapPage() {
         setService(null)
         return
       }
-      // Link “Mapa” comum (sem filtro na URL): volta a mostrar todos os lugares.
       setRandyOnly(false)
-      setService(null)
+      // Link “Mapa” comum (sem filtro na URL): sai do modo “só carros do Randy” e mantém
+      // categoria/serviço/pendentes e a câmera lembrados da sessão (câmera restaurada no fit).
     }
     // Na montagem, espera o layout/ResizeObserver para ter o tamanho do viewport.
     const t = window.setTimeout(applyHash, 350)
@@ -602,18 +729,37 @@ export function MapPage() {
     }
   }
 
-  const suggestions = useMemo(() => {
+  const suggestions = useMemo<MapSuggestion[]>(() => {
     const qn = normalize(query.trim())
     if (qn.length < 2) return []
-    return PLACES.filter((p) => haystack(p).includes(qn)).slice(0, 14)
+    const out: MapSuggestion[] = []
+    for (const p of PLACES) {
+      if (out.length >= 14) break
+      if (haystack(p).includes(qn)) out.push({ kind: 'place', place: p })
+    }
+    for (const c of RANDY_CARS) {
+      if (out.length >= 14) break
+      const hay = normalize([c.name, c.official, 'randy', 'carro do randy'].join(' '))
+      if (hay.includes(qn)) out.push({ kind: 'randy', car: c })
+    }
+    return out
   }, [query])
 
-  const chooseSuggestion = (p: Place) => {
-    if (randyOnly) setRandyOnly(false)
-    if (service) setService(null)
-    if (cat !== 'all' && p.c !== cat) setCat('all')
+  const chooseSuggestion = (s: MapSuggestion) => {
     setSearchOpen(false)
     setQuery('')
+    setSearchActive(0)
+    if (s.kind === 'randy') {
+      selectRandy(s.car.id, true)
+      return
+    }
+    const p = s.place
+    if (randyOnly) setRandyOnly(false)
+    if (service) {
+      const f = MAP_SERVICE_FILTERS.find((x) => x.id === service)
+      if (!f || !f.match(p)) setService(null)
+    }
+    if (cat !== 'all' && p.c !== cat) setCat('all')
     selectAndCenter(p, true)
   }
 
@@ -640,6 +786,13 @@ export function MapPage() {
   )
 
   const scrollToDetail = useCallback(() => {
+    if (fullscreenRef.current) {
+      setFullscreen(false)
+      window.setTimeout(() => {
+        document.querySelector('.map-detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }, 140)
+      return
+    }
     document.querySelector('.map-detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [])
 
@@ -677,66 +830,129 @@ export function MapPage() {
           </div>
           <span className="pill pill--info">{PLACES.length} lugares</span>
         </div>
-        <p className="small muted">
-          Explore Leonida: arraste para mover, use a roda do mouse, os botões <strong>+ / −</strong> ou o gesto de pinça
-          para dar zoom. Toque em um ponto para abrir o <strong>balão</strong> com o que é o pino e marcar como
-          encontrado. Aproxime o zoom — ou filtre por categoria/serviço — para os pinos mostrarem o <strong>ícone</strong>{' '}
-          da categoria (cama = hotel, carrinho = loja, ônibus = transporte, estrela = ponto turístico…); no mapa inteiro
-          eles ficam como pontos coloridos. Busque pelo nome, filtre por <strong>serviço</strong> e use{' '}
-          <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
-          {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo.
-        </p>
+        <details className="map-help" open={helpOpen} onToggle={(e) => setHelpOpen(e.currentTarget.open)}>
+          <summary>
+            <span className="map-help__title">Como usar o mapa</span>
+            <span className="map-help__hint">arraste · +/− zoom · toque no pino para o balão</span>
+          </summary>
+          <p className="small muted">
+            Explore Leonida: arraste para mover, use a roda do mouse, os botões <strong>+ / −</strong> ou o gesto de pinça
+            para dar zoom. Toque em um ponto para abrir o <strong>balão</strong> com o que é o pino e marcar como
+            encontrado. Aproxime o zoom — ou filtre por categoria/serviço — para os pinos mostrarem o{' '}
+            <strong>ícone</strong> da categoria (cama = hotel, carrinho = loja, ônibus = transporte, estrela = ponto
+            turístico…); no mapa inteiro eles ficam como pontos coloridos. Dá para combinar <strong>categoria + serviço</strong>,
+            esconder os já encontrados e buscar pelo nome (lugares ou carros do Randy) — toque em um resultado para ir até
+            ele. Use <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
+            {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo. O botão de{' '}
+            <strong>tela cheia</strong> (⛶) amplia o mapa no celular; seus filtros e a posição ficam lembrados ao voltar
+            para esta aba.
+          </p>
+        </details>
 
         <div className="map-search">
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (suggestions[0]) chooseSuggestion(suggestions[0])
+              const chosen = suggestions[Math.min(searchActive, suggestions.length - 1)] ?? suggestions[0]
+              if (chosen) chooseSuggestion(chosen)
             }}
             role="search"
           >
             <input
               className="search"
               type="search"
-              placeholder="Buscar lugar: Y Vice City, Lombank, Starlet Motel, Ammu-Nation…"
-              aria-label="Buscar lugar no mapa"
+              role="combobox"
+              placeholder="Buscar no mapa: lugar, área, serviço ou carro do Randy…"
+              aria-label="Buscar lugar ou carro do Randy no mapa"
+              aria-expanded={searchOpen && query.trim().length >= 2 && suggestions.length > 0}
+              aria-controls="mapa-sugestoes"
+              aria-autocomplete="list"
+              aria-activedescendant={
+                suggestions.length ? `mapa-sug-${Math.min(searchActive, suggestions.length - 1)}` : undefined
+              }
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)
+                setSearchActive(0)
                 setSearchOpen(true)
               }}
               onFocus={() => setSearchOpen(true)}
               onBlur={() => window.setTimeout(() => setSearchOpen(false), 150)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setSearchOpen(false)
+                  return
+                }
+                if (!suggestions.length) return
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  setSearchActive((i) => (i + 1) % suggestions.length)
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  setSearchActive((i) => (i - 1 + suggestions.length) % suggestions.length)
+                }
+              }}
               autoComplete="off"
+              spellCheck={false}
             />
           </form>
           {searchOpen && query.trim().length >= 2 && (
-            <ul className="suggest" role="listbox" aria-label="Sugestões de lugares">
+            <ul className="suggest" id="mapa-sugestoes" role="listbox" aria-label="Sugestões de lugares e carros do Randy">
               {suggestions.length === 0 ? (
-                <li className="suggest__empty small muted">Nenhum lugar encontrado para “{query.trim()}”.</li>
+                <li className="suggest__empty small muted">
+                  Nenhum lugar ou carro do Randy encontrado para “{query.trim()}”.
+                </li>
               ) : (
-                suggestions.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      className="suggest__item"
-                      role="option"
-                      aria-selected={p.id === selectedId}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => chooseSuggestion(p)}
-                    >
-                      <span className="chip-ico" style={{ background: MAP_CAT_META[p.c].color }} aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false">
-                          <path d={MAP_CAT_ICONS[p.c]} fill="currentColor" />
-                        </svg>
-                      </span>
-                      <span className="suggest__txt">
-                        <strong>{p.n}</strong>
-                        <span>
-                          {[p.a, p.l].filter(Boolean).join(' · ')} · {MAP_CAT_META[p.c].label}
+                suggestions.map((s, i) => (
+                  <li key={s.kind === 'place' ? s.place.id : s.car.id} role="presentation">
+                    {s.kind === 'place' ? (
+                      <button
+                        type="button"
+                        id={`mapa-sug-${i}`}
+                        className={`suggest__item ${i === Math.min(searchActive, suggestions.length - 1) ? 'is-active' : ''}`}
+                        role="option"
+                        aria-selected={i === Math.min(searchActive, suggestions.length - 1)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setSearchActive(i)}
+                        onClick={() => chooseSuggestion(s)}
+                      >
+                        <span className="chip-ico" style={{ background: MAP_CAT_META[s.place.c].color }} aria-hidden="true">
+                          <svg viewBox="0 0 24 24" focusable="false">
+                            <path d={MAP_CAT_ICONS[s.place.c]} fill="currentColor" />
+                          </svg>
                         </span>
-                      </span>
-                    </button>
+                        <span className="suggest__txt">
+                          <strong>{s.place.n}</strong>
+                          <span>
+                            {[s.place.a, s.place.l].filter(Boolean).join(' · ')} · {MAP_CAT_META[s.place.c].label}
+                          </span>
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        id={`mapa-sug-${i}`}
+                        className={`suggest__item ${i === Math.min(searchActive, suggestions.length - 1) ? 'is-active' : ''}`}
+                        role="option"
+                        aria-selected={i === Math.min(searchActive, suggestions.length - 1)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setSearchActive(i)}
+                        onClick={() => chooseSuggestion(s)}
+                      >
+                        <span className="chip-ico chip-ico--randy" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" focusable="false">
+                            <path d={MAP_CAR_ICON} fill="currentColor" />
+                          </svg>
+                        </span>
+                        <span className="suggest__txt">
+                          <strong>{s.car.name}</strong>
+                          <span>
+                            Carro do Randy · {randyKindLabel[s.car.kind]} · {s.car.reward}
+                          </span>
+                        </span>
+                      </button>
+                    )}
                   </li>
                 ))
               )}
@@ -784,13 +1000,12 @@ export function MapPage() {
             <button
               type="button"
               key={c}
-              className={`chip chip--btn ${!randyOnly && !service && cat === c ? 'is-active' : ''}`}
+              className={`chip chip--btn ${!randyOnly && cat === c ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
-                setService(null)
                 setCat(c)
               }}
-              aria-pressed={!randyOnly && !service && cat === c}
+              aria-pressed={!randyOnly && cat === c}
             >
               <span className="chip-ico" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true">
                 <svg viewBox="0 0 24 24" focusable="false">
@@ -802,6 +1017,29 @@ export function MapPage() {
           ))}
         </div>
 
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Mostrar só pendentes">
+          <button
+            type="button"
+            className={`chip chip--btn map-hide-chip ${hideFound ? 'is-active' : ''}`}
+            onClick={() => setHideFound((v) => !v)}
+            aria-pressed={hideFound}
+            title={
+              randyOnly
+                ? 'Esconde os carros do Randy já entregues'
+                : 'Esconde os lugares já marcados como encontrados (e os carros do Randy já entregues)'
+            }
+          >
+            <span className="chip-ico chip-ico--all" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_HIDE_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            {randyOnly
+              ? `Só não entregues (${visibleRandy.length})`
+              : `Só não encontrados (${PLACES.length - foundCount})`}
+          </button>
+        </div>
+
         <div className="chips chips--scroll" style={{ marginTop: 8 }} role="group" aria-label="Filtrar lugares por serviço">
           <span className="small chips__label">Serviços:</span>
           {MAP_SERVICE_FILTERS.map((f) => (
@@ -811,11 +1049,10 @@ export function MapPage() {
               className={`chip chip--btn ${service === f.id ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
-                setCat('all')
                 setService(service === f.id ? null : f.id)
               }}
               aria-pressed={service === f.id}
-              title={`${serviceCounts[f.id]} lugares com esse serviço`}
+              title={`${serviceCounts[f.id]} lugares com esse serviço — combina com a categoria selecionada`}
             >
               <span className="chip-ico chip-ico--service" aria-hidden="true">
                 <svg viewBox="0 0 24 24" focusable="false">
@@ -826,28 +1063,12 @@ export function MapPage() {
             </button>
           ))}
         </div>
-
-        <div className="chips chips--scroll" style={{ marginTop: 8 }} role="group" aria-label="Atalhos de lugares do guia">
-          <span className="small chips__label">Atalhos:</span>
-          {quickPicks.map((qp) => (
-            <button
-              type="button"
-              key={qp.id}
-              className="chip chip--btn"
-              onClick={() => {
-                setRandyOnly(false)
-                setService(null)
-                if (cat !== 'all' && qp.place.c !== cat) setCat('all')
-                selectAndCenter(qp.place, true)
-              }}
-            >
-              {qp.label}
-            </button>
-          ))}
-        </div>
       </section>
 
-      <section className="card map-card">
+      <section
+        className={`card map-card ${fullscreen ? 'is-fullscreen' : ''}`}
+        data-fullscreen={fullscreen ? 'true' : undefined}
+      >
         <div className="map-wrap">
           <div
             ref={viewportRef}
@@ -866,7 +1087,7 @@ export function MapPage() {
               if (!rect) return
               const { w, h } = sizeRef.current
               touchedRef.current = true
-              setView((v) => zoomAt(v, 1.8, e.clientX - rect.left, e.clientY - rect.top, w, h, fitRef.current))
+              setView((v) => zoomAt(v, ZOOM_STEP, e.clientX - rect.left, e.clientY - rect.top, w, h, fitRef.current))
             }}
             onKeyDown={onKeyDown}
           >
@@ -896,6 +1117,7 @@ export function MapPage() {
                   showIcons={showPlaceIcons}
                 />
                 <RandyMarkerLayer
+                  cars={visibleRandy}
                   selectedRandyId={selectedRandyId}
                   scale={view.scale}
                   showIcons={showRandyIcons}
@@ -1014,13 +1236,55 @@ export function MapPage() {
             <button type="button" className="map-ctrl map-ctrl--wide" onClick={fitToScreen} aria-label="Ver o mapa inteiro">
               ⤢
             </button>
+            <button
+              type="button"
+              className="map-ctrl map-ctrl--wide map-ctrl--full"
+              onClick={() => setFullscreen((v) => !v)}
+              aria-label={fullscreen ? 'Sair da tela cheia' : 'Ver o mapa em tela cheia'}
+              aria-pressed={fullscreen}
+              title={fullscreen ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}
+            >
+              {fullscreen ? '✕' : '⛶'}
+            </button>
           </div>
           <div className="map-hint" aria-hidden="true">
-            {randyOnly
-              ? `${RANDY_CARS.length} carros do Randy`
-              : `${visiblePlaces.length} pontos${serviceLabel ? ` · ${serviceLabel}` : ''} + ${RANDY_CARS.length} carros do Randy`}{' '}
-            · {Math.round(view.scale * 100)}% de zoom
+            {hintText} · {Math.round(view.scale * 100)}% de zoom
           </div>
+          {!randyOnly && visiblePlaces.length === 0 && (
+            <div className="map-empty" role="status">
+              <strong>Nenhum lugar combina esses filtros.</strong>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => {
+                  setCat('all')
+                  setService(null)
+                  setHideFound(false)
+                }}
+              >
+                Limpar filtros
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="chips chips--scroll map-quick" role="group" aria-label="Atalhos de lugares do guia">
+          <span className="small chips__label">Atalhos:</span>
+          {quickPicks.map((qp) => (
+            <button
+              type="button"
+              key={qp.id}
+              className="chip chip--btn"
+              onClick={() => {
+                setRandyOnly(false)
+                setService(null)
+                if (cat !== 'all' && qp.place.c !== cat) setCat('all')
+                selectAndCenter(qp.place, true)
+              }}
+            >
+              {qp.label}
+            </button>
+          ))}
         </div>
 
         <div className="map-attrib small muted">

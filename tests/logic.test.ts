@@ -23,6 +23,7 @@ import {
   MAP_CAT_ICONS,
   MAP_CAT_META,
   MAP_CAT_ORDER,
+  MAP_HIDE_ICON,
   MAP_QUICK_PICKS,
   MAP_SERVICE_FILTERS,
   MAP_SERVICE_ICONS,
@@ -523,6 +524,8 @@ describe('mapa interativo', () => {
     // filtros de serviço, "Todos" e o chip do Randy também têm ícone SVG
     expect(MAP_ALL_ICON.startsWith('M')).toBe(true)
     expect(MAP_ALL_ICON.length).toBeGreaterThan(20)
+    expect(MAP_HIDE_ICON.startsWith('M')).toBe(true)
+    expect(MAP_HIDE_ICON.length).toBeGreaterThan(60)
     expect(Object.keys(MAP_SERVICE_ICONS).sort()).toEqual([...MAP_SERVICE_FILTERS.map((f) => f.id)].sort())
     for (const f of MAP_SERVICE_FILTERS) {
       expect(f.icon, f.id).toBe(MAP_SERVICE_ICONS[f.id])

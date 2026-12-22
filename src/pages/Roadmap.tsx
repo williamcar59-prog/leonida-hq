@@ -70,6 +70,14 @@ export function Roadmap() {
   const chapterCount = useMemo(() => countRoadmapSteps(activeSteps, profile.steps), [activeSteps, profile.steps])
   const nextInChapter = activeSteps.find((s) => !profile.steps[s.key]) ?? null
 
+  // Vai até um passo específico: troca de capítulo, limpa “só pendentes” e destaca/rola até ele.
+  const jumpToStep = (step: { key: string; chapter: number } | null) => {
+    if (!step) return
+    setChapter(step.chapter)
+    setOnlyPending(false)
+    setTarget({ key: step.key, tick: Date.now() })
+  }
+
   return (
     <div className="stack">
       <section className="card">
@@ -121,10 +129,11 @@ export function Roadmap() {
           {nextOpen && (
             <button
               type="button"
-              className="btn btn--sm"
-              onClick={() => setChapter(nextOpen.chapter)}
+              className="btn btn--sm btn--brand"
+              data-jump="next-pending"
+              onClick={() => jumpToStep(nextOpen)}
             >
-              Ir para o próximo pendente (Cap. {nextOpen.chapter})
+              Ir para o próximo pendente (Cap. {nextOpen.chapter}) ↓
             </button>
           )}
         </div>
@@ -181,9 +190,19 @@ export function Roadmap() {
             {onlyPending ? 'Mostrar todos os passos' : 'Mostrar só pendentes'}
           </button>
           {nextInChapter ? (
-            <span className="small muted">
-              Próximo neste capítulo: <strong>{nextInChapter.n}. {nextInChapter.title}</strong>
-            </span>
+            <>
+              <span className="small muted">
+                Próximo neste capítulo: <strong>{nextInChapter.n}. {nextInChapter.title}</strong>
+              </span>
+              <button
+                type="button"
+                className="btn btn--sm"
+                data-jump="next-in-chapter"
+                onClick={() => jumpToStep(nextInChapter)}
+              >
+                Ir para este passo ↓
+              </button>
+            </>
           ) : (
             <span className="small muted">Capítulo concluído ✓</span>
           )}

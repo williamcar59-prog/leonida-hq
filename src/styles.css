@@ -3796,3 +3796,130 @@ a.pill--profile:hover {
 .choice-effect--harsh {
   color: var(--danger);
 }
+
+/* ---------- Mapa 2.0: ajuda recolhível, tela cheia, vazio e atalhos ---------- */
+.map-help {
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.map-help summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 9px 0;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  list-style: none;
+}
+.map-help summary::-webkit-details-marker {
+  display: none;
+}
+.map-help summary::before {
+  content: '▸';
+  color: var(--brand);
+  font-size: 0.8rem;
+}
+.map-help[open] summary::before {
+  content: '▾';
+}
+.map-help__hint {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.map-help p {
+  margin: 0 0 10px;
+}
+.map-hide-chip.is-active {
+  border-color: transparent;
+}
+.suggest__item.is-active {
+  background: rgba(255, 255, 255, 0.09);
+}
+.map-quick {
+  margin-top: 8px;
+}
+.map-empty {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  max-width: calc(100% - 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  text-align: center;
+  font-size: 0.86rem;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: rgba(10, 8, 20, 0.9);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.map-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #08060f;
+  overflow: hidden;
+}
+.map-card.is-fullscreen .map-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.map-card.is-fullscreen .map-viewport {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+.map-card.is-fullscreen .map-attrib,
+.map-card.is-fullscreen .map-quick {
+  display: none;
+}
+.map-card.is-fullscreen .map-ctrl--full {
+  background: var(--brand);
+  border-color: transparent;
+  color: #14081c;
+}
+@media (max-width: 720px) {
+  .map-card {
+    padding: 8px;
+  }
+  .map-card.is-fullscreen {
+    padding: 0;
+  }
+  .map-help summary {
+    padding: 8px 0;
+  }
+}
+@media (max-width: 430px) {
+  .brand__sub {
+    font-size: 0.7rem;
+  }
+}
+.map-hint {
+  max-width: calc(100% - 72px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
