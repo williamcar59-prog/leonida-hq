@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { checklistProgress } from '../data/progress100'
+import {
+  ESCALA_MAX,
+  ESCALA_MIN,
+  ESCALA_PASSO,
+  ESCALA_PADRAO,
+  lerEscala,
+  salvarEscala,
+} from '../lib/escala'
 import { parseProfileJson } from '../lib/logic'
 import { MAX_PROFILES } from '../lib/profiles'
 import { packProfile, transferCodeFromHash, transferUrl, unpackProfile } from '../lib/transfer'
@@ -25,7 +33,11 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
   const [busyLink, setBusyLink] = useState(false)
   const [busyShare, setBusyShare] = useState(false)
   const [canShare] = useState(() => typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+  const [escala, setEscala] = useState(() => lerEscala())
   const fileRef = useRef<HTMLInputElement | null>(null)
+
+  const mudarEscala = (v: number) => setEscala(salvarEscala(v))
+  const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' })
 
   // Link de transferência: #/backup?perfil=<código> (o código vai no hash e nunca é enviado a servidor).
   useEffect(() => {
@@ -258,11 +270,112 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         </section>
       )}
 
-      <section className="card">
+      <section className="card" id="cfg-topo">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Ajustes do app · neste aparelho</p>
+            <h1 className="h1">Configurações</h1>
+          </div>
+          <span className="pill pill--info">v{__VERSAO__}</span>
+        </div>
+        <p className="small muted">
+          Tudo o que é do aplicativo fica nesta aba: <strong>ajuste de tela</strong>, <strong>conta e perfis</strong>,{' '}
+          <strong>backup do save</strong>, configuração do save, instalação e informações. Seus dados continuam só neste
+          navegador — nada é enviado a servidor nenhum.
+        </p>
+        <div className="chips" style={{ marginTop: 10 }} role="navigation" aria-label="Seções das configurações">
+          <button type="button" className="chip chip--btn" onClick={() => irPara('cfg-tela')}>
+            🎨 Ajuste de tela
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => irPara('bk-perfis')}>
+            👤 Conta e perfis
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => irPara('cfg-backup')}>
+            💾 Backup do save
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => irPara('cfg-save')}>
+            ⚙ Save
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => irPara('cfg-instalar')}>
+            📲 Instalar app
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => irPara('cfg-sobre')}>
+            ℹ Sobre
+          </button>
+        </div>
+      </section>
+
+      <section className="card" id="cfg-tela" data-escala={escala}>
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Ajuste de tela</p>
+            <h2 className="h2">Tamanho da interface</h2>
+          </div>
+          <span className="pill pill--info">Neste aparelho · {escala}%</span>
+        </div>
+        <p className="small muted">
+          Aumenta ou diminui o texto e os controles de <strong>todo o app</strong> — títulos, botões, listas e o mapa.
+          A escolha fica guardada <strong>só neste aparelho/navegador</strong> (o celular e o PC podem ficar cada um do
+          seu jeito) e já é aplicada ao abrir o app, antes da tela aparecer.
+        </p>
+        <div className="escala-row">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => mudarEscala(escala - ESCALA_PASSO)}
+            disabled={escala <= ESCALA_MIN}
+            aria-label="Diminuir o tamanho da interface"
+          >
+            A−
+          </button>
+          <input
+            type="range"
+            min={ESCALA_MIN}
+            max={ESCALA_MAX}
+            step={ESCALA_PASSO}
+            value={escala}
+            onChange={(e) => mudarEscala(Number(e.target.value))}
+            aria-label="Tamanho da interface"
+            aria-valuetext={`${escala}%`}
+          />
+          <button
+            type="button"
+            className="btn"
+            onClick={() => mudarEscala(escala + ESCALA_PASSO)}
+            disabled={escala >= ESCALA_MAX}
+            aria-label="Aumentar o tamanho da interface"
+          >
+            A+
+          </button>
+          <strong className="escala-valor" aria-live="polite">
+            {escala}%
+          </strong>
+        </div>
+        <div className="row wrap" style={{ marginTop: 8, alignItems: 'center' }}>
+          <span className="small muted">
+            {ESCALA_MIN}% a {ESCALA_MAX}% · padrão {ESCALA_PADRAO}%
+          </span>
+          <button
+            type="button"
+            className="linkbtn"
+            onClick={() => mudarEscala(ESCALA_PADRAO)}
+            disabled={escala === ESCALA_PADRAO}
+          >
+            Voltar ao padrão ({ESCALA_PADRAO}%)
+          </button>
+        </div>
+        <div className="escala-preview" aria-hidden="true">
+          <strong>Prévia</strong>
+          <span className="small muted">É assim que o texto, os botões e as listas ficam neste tamanho.</span>
+          <span className="chip chip--ok">✓ Exemplo de chip</span>
+        </div>
+      </section>
+
+      <section className="card" id="cfg-backup">
         <div className="sec-head">
           <div>
             <p className="kicker">Seus dados, no seu controle</p>
-            <h1 className="h1">Backup &amp; instalação</h1>
+            <h2 className="h2">Backup do save</h2>
           </div>
           <span className="pill pill--ok">Meu save</span>
         </div>
@@ -330,7 +443,7 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
 
       <ProfileManager />
 
-      <section className="card">
+      <section className="card" id="cfg-save">
         <h2 className="h2">Configurar, recomeçar ou trocar de save</h2>
         <p className="small muted">
           Cada pessoa tem o <strong>próprio save</strong> neste navegador — nenhuma informação de outra pessoa aparece
@@ -363,7 +476,7 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="cfg-instalar">
         <h2 className="h2">Instalar como aplicativo (PWA)</h2>
         <ul className="tips">
           <li>
@@ -387,7 +500,7 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         </ul>
       </section>
 
-      <section className="card">
+      <section className="card" id="cfg-sobre">
         <h2 className="h2">Sobre &amp; fontes</h2>
         <p className="small muted">
           <strong>Leonida HQ</strong> é um guia de fã, não oficial, sem vínculo com a Rockstar Games ou a Take-Two

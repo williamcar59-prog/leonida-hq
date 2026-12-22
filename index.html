@@ -11,6 +11,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Leonida HQ" />
     <title>Leonida HQ · GTA 6 Companion</title>
+    <script>
+      // Ajuste de tela: aplica o zoom salvo neste aparelho antes de pintar a página
+      // (evita a tela abrir no tamanho errado e "pular" depois que o React carrega).
+      try {
+        var e = Number(localStorage.getItem('leonida-hq:escala:v1'))
+        if (e >= 80 && e <= 150) document.documentElement.style.zoom = String(e / 100)
+      } catch (err) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

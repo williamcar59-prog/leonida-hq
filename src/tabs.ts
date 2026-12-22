@@ -34,10 +34,20 @@ export const TABS: TabDef[] = [
   { id: 'final', label: 'Final', short: 'Final' },
   { id: 'saves', label: 'Saves', short: 'Saves' },
   { id: 'extras', label: 'Extras', short: 'Extras' },
-  { id: 'backup', label: 'Backup', short: 'Backup' },
+  { id: 'backup', label: 'Configurações', short: 'Config.' },
 ]
 
+// Rota interna continua `#/backup` (links de transferência `#/backup?perfil=…` e
+// `#/backup?secao=perfis` já compartilhados seguem funcionando); aceita também
+// `#/config`, `#/configuracoes` e `#/ajustes` como atalhos para a mesma aba.
+const TAB_ALIASES: Record<string, TabId> = {
+  config: 'backup',
+  configuracoes: 'backup',
+  ajustes: 'backup',
+}
+
 export function tabFromHash(hash: string): TabId {
-  const id = hash.replace(/^#\/?/, '').split('?')[0] || 'inicio'
+  const raw = hash.replace(/^#\/?/, '').split('?')[0] || 'inicio'
+  const id = TAB_ALIASES[raw] ?? raw
   return (TABS.find((t) => t.id === id)?.id ?? 'inicio') as TabId
 }

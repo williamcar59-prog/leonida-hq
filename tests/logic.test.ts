@@ -42,6 +42,7 @@ import {
 } from '../src/data/progress100'
 import { RANDY_CARS, isRandyCarId, randyAfter, randyById, randyRules } from '../src/data/randy'
 import { missionTips } from '../src/data/missionTips'
+import { normalizarEscala, ESCALA_MAX, ESCALA_MIN, ESCALA_PADRAO } from '../src/lib/escala'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
   countRoadmapSteps,
@@ -1089,6 +1090,27 @@ describe('busca global', () => {
     expect(searchAll('Proveniência Duvidosa').some((r) => r.id === 'missao:c3-dubious-provenance')).toBe(true)
     expect(searchAll('Queda da VCIA').some((r) => r.id === 'missao:vcia-takedown')).toBe(true)
     expect(searchAll('Proveniência Duvidosa', 24, 'escolha').some((r) => r.id === 'escolha:dubious-provenance')).toBe(true)
+  })
+})
+
+describe('ajuste de tela (escala da interface)', () => {
+  it('normaliza a escala para 80–150%, passo 5, padrão 100%', () => {
+    expect(ESCALA_MIN).toBe(80)
+    expect(ESCALA_MAX).toBe(150)
+    expect(ESCALA_PADRAO).toBe(100)
+    expect(normalizarEscala(100)).toBe(100)
+    expect(normalizarEscala('130')).toBe(130)
+    expect(normalizarEscala(80)).toBe(80)
+    expect(normalizarEscala(150)).toBe(150)
+    expect(normalizarEscala(103)).toBe(105)
+    expect(normalizarEscala(82)).toBe(80)
+    // fora da faixa ou lixo cai no padrão (não trava o app em 0% nem estoura)
+    expect(normalizarEscala(79)).toBe(100)
+    expect(normalizarEscala(151)).toBe(100)
+    expect(normalizarEscala('lixo')).toBe(100)
+    expect(normalizarEscala(NaN)).toBe(100)
+    expect(normalizarEscala(Infinity)).toBe(100)
+    expect(normalizarEscala(null)).toBe(100)
   })
 })
 

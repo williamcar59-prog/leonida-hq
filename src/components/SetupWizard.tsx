@@ -203,8 +203,8 @@ export function SetupWizard({ firstRun, onClose }: SetupWizardProps) {
                   <div className="setup-opt__body">
                     <h3>Importar backup (.json)</h3>
                     <p>
-                      Já usava o Leonida HQ em outro aparelho ou navegador? Restaure aqui o arquivo exportado na aba
-                      Backup.
+                      Já usava o Leonida HQ em outro aparelho ou navegador? Restaure aqui o arquivo exportado em
+                      Configurações → Backup do save.
                     </p>
                   </div>
                   <button type="button" className="btn" onClick={() => fileRef.current?.click()}>

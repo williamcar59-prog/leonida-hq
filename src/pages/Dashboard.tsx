@@ -35,7 +35,7 @@ const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'final', icon: '♥', title: 'Final', desc: 'Relação, Perfil Criminal e checklist do melhor final.' },
   { tab: 'saves', icon: '💾', title: 'Saves', desc: 'Os 5 saves manuais recomendados e o diário dos seus.' },
   { tab: 'extras', icon: '🧰', title: 'Extras', desc: 'Cofres e senhas, perdíveis por capítulo e dicas.' },
-  { tab: 'backup', icon: '📦', title: 'Backup', desc: 'Exportar, importar, instalar o app e fontes.' },
+  { tab: 'backup', icon: '⚙️', title: 'Configurações', desc: 'Ajuste de tela, conta e perfis, backup do save, instalação e fontes.' },
 ]
 
 const emptyMissablesNote: Record<number, string> = {

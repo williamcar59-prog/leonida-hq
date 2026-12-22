@@ -8,6 +8,18 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.15.0',
+    date: '22/12/2026',
+    title: 'Aba Configurações com tudo do app e ajuste de tela (80% a 150%)',
+    items: [
+      'A aba Backup virou Configurações: agora reúne tudo o que é do aplicativo em um só lugar — Ajuste de tela, Conta e perfis, Backup do save, Configurar/recomeçar o save, Instalar app (PWA) e Sobre & fontes, com atalhos no topo para pular direto a cada seção. A rota antiga #/backup continua funcionando (links de transferência e #/backup?secao=perfis seguem válidos) e também aceita #/config, #/configuracoes e #/ajustes.',
+      'Novo Ajuste de tela: barra deslizante + botões A− / A+ para aumentar ou diminuir o texto e os controles de todo o app de 80% a 150% (passo de 5%, padrão 100%, com “Voltar ao padrão”). O zoom vale para todas as abas e para o mapa.',
+      'O ajuste fica salvo só neste aparelho/navegador (localStorage leonida-hq:escala:v1): celular e PC podem ter tamanhos diferentes. É aplicado já no <head> do index.html, antes do React e do CSS pintarem, para a tela não abrir no tamanho errado e “pular” depois; valor fora da faixa ou corrompido volta a 100%. Não entra no backup nem no link de transferência.',
+      'Textos e atalhos atualizados para “Configurações” (menu, Início, Extras, assistente e avisos); a conta local continua sendo os perfis deste navegador (até 8).',
+      'Testes: unidade para a normalização da escala (76 testes) e QA novo (qa13) cobrindo a aba Configurações, rotas e âncoras, slider A−/A+/barra, limites 80%/150%, persistência ao recarregar, valor inválido, aplicação no app todo e mobile (100%, 130% e 150% sem overflow).',
+    ],
+  },
+  {
     version: '0.14.0',
     date: '22/12/2026',
     title: 'Missões em PT-BR, busca com filtros e recentes, links cruzados, abas sob demanda e instalação facilitada',

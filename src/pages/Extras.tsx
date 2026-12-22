@@ -266,8 +266,8 @@ export function Extras() {
         </ul>
         <div className="callout" style={{ marginTop: 10 }}>
           <strong>Dica:</strong> use a aba <a href="#/mapa">Mapa</a> para marcar os lugares que já visitou, a aba{' '}
-          <a href="#/garagem">Garagem</a> para controlar bolsas e valores e a aba <a href="#/backup">Backup</a> para
-          exportar seu progresso em JSON.
+          <a href="#/garagem">Garagem</a> para controlar bolsas e valores e <a href="#/backup">Configurações</a> para
+          ajustar a tela, os perfis e exportar seu progresso em JSON.
         </div>
         <div className="row wrap" style={{ marginTop: 10 }}>
           <a className="btn btn--sm btn--brand" href="#/cem">

@@ -4030,3 +4030,53 @@ a.pill--profile:hover {
   gap: 2px;
   min-width: 0;
 }
+
+/* ---------- Configurações: ajuste de tela e âncoras das seções ---------- */
+#cfg-tela,
+#cfg-backup,
+#cfg-save,
+#cfg-instalar,
+#cfg-sobre {
+  scroll-margin-top: 14px;
+}
+.escala-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.escala-row input[type='range'] {
+  flex: 1 1 180px;
+  min-width: 140px;
+  height: 28px;
+  accent-color: var(--brand);
+}
+.escala-row .btn {
+  min-width: 48px;
+  justify-content: center;
+  font-weight: 800;
+}
+.escala-valor {
+  min-width: 52px;
+  text-align: center;
+  font-size: 1.05rem;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.escala-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.linkbtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  text-decoration: none;
+}

@@ -80,7 +80,7 @@ export function ProfileManager() {
     <section className="card" id="bk-perfis">
       <div className="sec-head">
         <div>
-          <p className="kicker">Mais de uma pessoa ou de um save</p>
+          <p className="kicker">Conta e perfis · neste navegador</p>
           <h2 className="h2">Perfis neste navegador</h2>
         </div>
         <span className={`pill ${full ? 'pill--warn' : 'pill--info'}`}>
