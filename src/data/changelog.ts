@@ -8,6 +8,16 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.9.0',
+    date: '22/12/2026',
+    title: 'Verificador de escolhas e finais no checklist do Perfil Criminal',
+    items: [
+      'Aba Final ganhou o “Verificador de escolhas”: 6 decisões que pesam no Perfil Criminal (Hey Arnold!, Bad Driver!, Close Surveillance, Delivery Method, Power Play e VCIA Takedown) + 1 escolha de história (estátua do Halifax), cada uma com opção limpa ou dura e botão Limpar.',
+      'Cada decisão mostra o efeito no Perfil/arco e leva direto para a missão (“Ver missão”). O veredito cruza as escolhas com o requisito Professional/Hardened: “Perfil limpo ✓”, “Parcial”, “Atenção: escolhas duras” ou “Sem escolhas registradas”, com contagem de limpas, duras e não registradas.',
+      'As escolhas ficam salvas no perfil ativo (`choices`), viajam no backup JSON e no link de transferência, e perfis antigos são saneados (só ids e lados conhecidos).',
+    ],
+  },
+  {
     version: '0.8.0',
     date: '22/12/2026',
     title: 'Perfis múltiplos no mesmo navegador: trocar, criar, renomear, duplicar e excluir',

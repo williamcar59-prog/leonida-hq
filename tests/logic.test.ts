@@ -16,6 +16,7 @@ import {
   postGameUnlocks,
   safeCodes,
 } from '../src/data/extras'
+import { choiceSummary, isChoiceId, isChoiceSide, STORY_CHOICES } from '../src/data/choices'
 import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../src/data/mapMeta'
 import { allMissables } from '../src/data/missables'
 import { allMissions, missions } from '../src/data/missions'
@@ -1031,6 +1032,7 @@ describe('link de transferência do save', () => {
     p.checklist = { counters: { waink: 150, garages: 4 }, checks: ['postgame'] }
     p.seenVersion = '0.6.1'
     p.randyDone = ['randy-thrax']
+    p.choices = { 'hey-arnold': 'clean', 'bad-driver': 'harsh' }
     const code = await packProfile(p)
     expect(code.startsWith('1.')).toBe(true)
     expect(code.length).toBeLessThan(4000)
@@ -1265,6 +1267,154 @@ describe('perfis neste navegador', () => {
       if (prev === undefined) Reflect.deleteProperty(globalThis, 'window')
       else g.window = prev
     }
+  })
+})
+
+describe('verificador de escolhas e finais', () => {
+  it('catálogo tem 7 decisões com ids únicos, missões existentes e textos', () => {
+    expect(STORY_CHOICES).toHaveLength(7)
+    expect(new Set(STORY_CHOICES.map((c) => c.id)).size).toBe(7)
+    const missionsById = new Set(allMissions.map((m) => m.id))
+    const perfis = STORY_CHOICES.filter((c) => c.area === 'perfil')
+    const historia = STORY_CHOICES.filter((c) => c.area === 'historia')
+    expect(perfis).toHaveLength(6)
+    expect(historia).toHaveLength(1)
+    for (const c of STORY_CHOICES) {
+      expect(isChoiceId(c.id), c.id).toBe(true)
+      expect(missionsById.has(c.mission), `${c.id} → ${c.mission}`).toBe(true)
+      expect(c.chapter).toBeGreaterThanOrEqual(1)
+      expect(c.chapter).toBeLessThanOrEqual(5)
+      for (const text of [c.missionName, c.title, c.question, c.clean, c.harsh, c.cleanEffect, c.harshEffect]) {
+        expect(text.length, c.id).toBeGreaterThan(6)
+      }
+      expect(c.clean).not.toBe(c.harsh)
+    }
+    expect(perfis.map((c) => c.id)).toEqual([
+      'hey-arnold',
+      'bad-driver',
+      'close-surveillance',
+      'delivery-method',
+      'power-play',
+      'vcia-takedown',
+    ])
+    expect(historia[0].id).toBe('dubious-provenance')
+    expect(STORY_CHOICES.find((c) => c.id === 'hey-arnold')?.cleanEffect).toMatch(/10 mil/)
+    expect(STORY_CHOICES.find((c) => c.id === 'bad-driver')?.harshEffect).toMatch(/20 mil/)
+    expect(isChoiceId('nao-existe')).toBe(false)
+    expect(isChoiceSide('clean')).toBe(true)
+    expect(isChoiceSide('talvez')).toBe(false)
+  })
+
+  it('resume escolhas limpas, duras e não registradas com veredito do Perfil', () => {
+    const empty = choiceSummary({})
+    expect(empty).toMatchObject({
+      total: 7,
+      marked: 0,
+      clean: 0,
+      harsh: 0,
+      unmarked: 7,
+      profileTotal: 6,
+      profileClean: 0,
+      profileHarsh: 0,
+      profileUnmarked: 6,
+      storyTotal: 1,
+      storyClean: 0,
+      storyHarsh: 0,
+      storyUnmarked: 1,
+      verdict: 'vazio',
+      harshIds: [],
+    })
+
+    const partial = choiceSummary({ 'hey-arnold': 'clean', 'bad-driver': 'clean' })
+    expect(partial).toMatchObject({
+      marked: 2,
+      clean: 2,
+      harsh: 0,
+      unmarked: 5,
+      profileClean: 2,
+      profileUnmarked: 4,
+      verdict: 'parcial',
+    })
+    expect(partial.harshIds).toEqual([])
+
+    const harsh = choiceSummary({
+      'hey-arnold': 'clean',
+      'bad-driver': 'harsh',
+      'power-play': 'harsh',
+      'dubious-provenance': 'harsh',
+    })
+    expect(harsh).toMatchObject({
+      marked: 4,
+      clean: 1,
+      harsh: 3,
+      profileClean: 1,
+      profileHarsh: 2,
+      profileUnmarked: 3,
+      storyHarsh: 1,
+      verdict: 'atencao',
+    })
+    expect(harsh.harshIds).toEqual(['bad-driver', 'power-play', 'dubious-provenance'])
+
+    const allProfileClean = choiceSummary({
+      'hey-arnold': 'clean',
+      'bad-driver': 'clean',
+      'close-surveillance': 'clean',
+      'delivery-method': 'clean',
+      'power-play': 'clean',
+      'vcia-takedown': 'clean',
+    })
+    expect(allProfileClean).toMatchObject({
+      marked: 6,
+      clean: 6,
+      harsh: 0,
+      unmarked: 1,
+      profileClean: 6,
+      profileUnmarked: 0,
+      storyUnmarked: 1,
+      verdict: 'limpo',
+    })
+    const withStoryHarsh = choiceSummary({
+      'hey-arnold': 'clean',
+      'bad-driver': 'clean',
+      'close-surveillance': 'clean',
+      'delivery-method': 'clean',
+      'power-play': 'clean',
+      'vcia-takedown': 'clean',
+      'dubious-provenance': 'harsh',
+    })
+    expect(withStoryHarsh).toMatchObject({
+      marked: 7,
+      unmarked: 0,
+      harsh: 1,
+      storyHarsh: 1,
+      profileHarsh: 0,
+      verdict: 'limpo',
+    })
+    const dirty = choiceSummary({ 'nao-existe': 'clean', 'hey-arnold': 'talvez' as never })
+    expect(dirty).toMatchObject({ marked: 0, verdict: 'vazio' })
+  })
+
+  it('valida, persiste, saneia no backup e zera no perfil limpo', () => {
+    expect(makeCleanProfile().choices).toEqual({})
+    expect(makeAuthorProfile().choices).toEqual({})
+    expect(validateProfile({ version: 1 })?.choices).toEqual({})
+
+    const p = makeAuthorProfile()
+    p.choices = { 'hey-arnold': 'clean', 'bad-driver': 'harsh', 'dubious-provenance': 'clean' }
+    const round = parseProfileJson(JSON.stringify(p))
+    expect(round?.choices).toEqual(p.choices)
+
+    const dirty = validateProfile({
+      version: 1,
+      choices: {
+        'hey-arnold': 'clean',
+        'bad-driver': 'talvez',
+        'nao-existe': 'harsh',
+        'power-play': 'harsh',
+        'vcia-takedown': 7,
+      },
+    })
+    expect(dirty?.choices).toEqual({ 'hey-arnold': 'clean', 'power-play': 'harsh' })
   })
 })
 

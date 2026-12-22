@@ -2,6 +2,8 @@ export type MissionStatus = 'done' | 'open' | 'locked' | 'lost'
 export type ProfileKind = 'Professional' | 'Hardened' | 'Violent' | 'Psycho'
 export type MissedStatus = 'pending' | 'done' | 'lost'
 export type Origin = 'autor' | 'proprio'
+/** Lado de uma escolha catalogada no verificador de finais. */
+export type ChoiceSide = 'clean' | 'harsh'
 
 export interface BagEntry {
   q: number
@@ -59,6 +61,8 @@ export interface Profile {
   saves: ManualSave[]
   /** Checklist de 100% (contadores e itens manuais). */
   checklist: ChecklistState
+  /** Escolhas registradas no verificador de finais (id da decisão → lado limpo/duro). */
+  choices: Record<string, ChoiceSide>
   /** Última versão do changelog que a pessoa marcou como vista (opcional em perfis antigos). */
   seenVersion?: string
 }

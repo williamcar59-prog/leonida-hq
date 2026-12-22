@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
+import { isChoiceId } from '../data/choices'
 import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
-import type { MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
+import type { ChoiceSide, MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
 import {
   activeEntry,
   addProfile,
@@ -45,6 +46,7 @@ interface ProfileContextValue {
   setRandyDone: (id: string, done: boolean) => void
   setChecklistCounter: (id: string, value: number) => void
   setChecklistCheck: (id: string, done: boolean) => void
+  setChoice: (id: string, side: ChoiceSide | null) => void
   setSeenVersion: (version: string) => void
   replaceProfile: (p: Profile) => void
   resetClean: () => void
@@ -248,9 +250,24 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const setChoice = useCallback((id: string, side: ChoiceSide | null) => {
+    if (!isChoiceId(id)) return
+    setProfile((p) => {
+      const cur = p.choices[id]
+      if (side === null) {
+        if (!cur) return p
+        const choices = { ...p.choices }
+        delete choices[id]
+        return { ...p, origin: 'proprio', choices }
+      }
+      if (cur === side) return p
+      return { ...p, origin: 'proprio', choices: { ...p.choices, [id]: side } }
+    })
+  }, [setProfile])
+
   const setSeenVersion = useCallback((version: string) => {
     setProfile((p) => (p.seenVersion === version ? p : { ...p, seenVersion: version }))
-  }, [])
+  }, [setProfile])
 
   const replaceProfile = useCallback((p: Profile) => {
     setProfile(p)
@@ -326,6 +343,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setChecklistCounter,
       setChecklistCheck,
+      setChoice,
       setSeenVersion,
       replaceProfile,
       resetClean,
@@ -359,6 +377,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setChecklistCounter,
       setChecklistCheck,
+      setChoice,
       setSeenVersion,
       replaceProfile,
       resetClean,

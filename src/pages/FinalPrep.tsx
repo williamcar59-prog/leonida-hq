@@ -1,3 +1,4 @@
+import { choiceSummary, STORY_CHOICES } from '../data/choices'
 import { APPROVED_PROFILES, PROFILE_KINDS, endingReadiness, fmtUSD, moneyStats } from '../lib/logic'
 import type { ProfileKind } from '../types'
 import { useProfile } from '../state/ProfileContext'
@@ -10,10 +11,25 @@ const levelLabels: Record<1 | 2 | 3 | 4, string> = {
 }
 
 export function FinalPrep() {
-  const { profile, setRelationship } = useProfile()
+  const { profile, setRelationship, setChoice } = useProfile()
   const { relationship: rel } = profile
   const readiness = endingReadiness(profile)
   const money = moneyStats(profile.money)
+  const choice = choiceSummary(profile.choices)
+  const harshProfileNames = STORY_CHOICES.filter(
+    (c) => c.area === 'perfil' && profile.choices[c.id] === 'harsh',
+  ).map((c) => c.harsh)
+  const storyHarshNames = STORY_CHOICES.filter(
+    (c) => c.area === 'historia' && profile.choices[c.id] === 'harsh',
+  ).map((c) => c.harsh)
+  const verdictPill =
+    choice.verdict === 'limpo'
+      ? { cls: 'pill--ok', label: 'Perfil limpo ✓' }
+      : choice.verdict === 'atencao'
+        ? { cls: 'pill--danger', label: 'Atenção: escolhas duras' }
+        : choice.verdict === 'parcial'
+          ? { cls: 'pill--info', label: 'Parcial' }
+          : { cls: 'pill--muted', label: 'Sem escolhas registradas' }
 
   const missing: string[] = []
   if (!readiness.savingsOk) missing.push(`Depositar ${fmtUSD(money.missing)} no BuckMe Family Savings`)
@@ -62,6 +78,147 @@ export function FinalPrep() {
             <span>{readiness.reserveOk ? '✓' : '○'}</span> Reserva de 150k para o Cap. 5 separada
           </div>
         </div>
+      </section>
+
+      <section className="card" id="verificador-escolhas">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Verificador de escolhas</p>
+            <h2 className="h2">Decisões que pesam no Perfil Criminal</h2>
+          </div>
+          <span className={`pill ${verdictPill.cls}`}>{verdictPill.label}</span>
+        </div>
+        <p className="small muted">
+          Marque o que você fez em cada decisão (dá para responder só o que lembrar e limpar depois). O verificador
+          cruza as escolhas com o requisito de <strong>Perfil Professional/Hardened</strong> do melhor final e mostra
+          onde o Perfil pode ter ficado sujo. São {choice.profileTotal} decisões de Perfil e {choice.storyTotal} de
+          história (a estátua do Halifax).
+        </p>
+        <div className="chips" style={{ marginTop: 10 }}>
+          <span className="chip chip--ok">
+            ✓ {choice.profileClean}/{choice.profileTotal} de Perfil limpas
+          </span>
+          {choice.profileHarsh > 0 ? (
+            <span className="chip chip--danger">✕ {choice.profileHarsh} duras</span>
+          ) : (
+            <span className="chip">✕ 0 duras</span>
+          )}
+          <span className={`chip ${choice.profileUnmarked > 0 ? 'chip--warn' : ''}`}>
+            ◐ {choice.profileUnmarked} não registradas
+          </span>
+          <span
+            className={`chip ${choice.storyHarsh > 0 ? 'chip--danger' : choice.storyClean > 0 ? 'chip--ok' : ''}`}
+          >
+            🖋 História:{' '}
+            {choice.storyHarsh > 0 ? 'estátua com você' : choice.storyClean > 0 ? 'estátua resolvida' : 'sem registro'}
+          </span>
+        </div>
+        <div
+          className={`callout ${choice.verdict === 'limpo' ? 'callout--ok' : choice.verdict === 'atencao' ? 'callout--warn' : ''}`}
+          style={{ marginTop: 10 }}
+          role="status"
+        >
+          {choice.verdict === 'limpo' && (
+            <>
+              <strong>Perfil limpo registrado:</strong> todas as {choice.profileTotal} escolhas que pesam no Perfil
+              estão do lado limpo. Mantenha os perfis Professional/Hardened e a relação 4/4 até o final.
+            </>
+          )}
+          {choice.verdict === 'atencao' && (
+            <>
+              <strong>Atenção:</strong> {choice.profileHarsh} de {choice.profileTotal} escolhas que pesam no Perfil
+              estão do lado duro ({harshProfileNames.join(' · ')}). Isso pode empurrar o Perfil para Violento/Psycho — se
+              ainda estiver antes do capítulo, recarregue um save anterior; senão, compense com as escolhas limpas que
+              faltam e revise os perfis em “Perfil Criminal”.
+            </>
+          )}
+          {choice.verdict === 'parcial' && (
+            <>
+              <strong>Parcial:</strong> {choice.profileClean} de {choice.profileTotal} escolhas de Perfil registradas
+              como limpas; faltam {choice.profileUnmarked} para confirmar o caminho do melhor final.
+            </>
+          )}
+          {choice.verdict === 'vazio' && (
+            <>
+              <strong>Sem escolhas registradas:</strong> nenhuma decisão marcada ainda — responda abaixo conforme for
+              jogando.
+            </>
+          )}
+          {storyHarshNames.length > 0 && (
+            <p className="small" style={{ margin: '6px 0 0' }}>
+              Na escolha de história você ficou com a estátua do Halifax ({storyHarshNames.join(' · ')}). Ligue para o
+              Benedict Halifax e devolva antes do fim do Capítulo 3 — depois fica para trás.
+            </p>
+          )}
+        </div>
+
+        <ul className="choice-list">
+          {STORY_CHOICES.map((c) => {
+            const side = profile.choices[c.id]
+            return (
+              <li
+                className={`choice-item ${side === 'clean' ? 'is-clean' : side === 'harsh' ? 'is-harsh' : ''}`}
+                data-choice={c.id}
+                key={c.id}
+              >
+                <div className="choice-item__head">
+                  <div>
+                    <div className="choice-item__title">{c.title}</div>
+                    <div className="choice-item__meta">
+                      Cap. {c.chapter} · {c.missionName} ·{' '}
+                      {c.area === 'perfil' ? 'Perfil Criminal' : 'Escolha de história'}
+                    </div>
+                  </div>
+                  <a className="btn btn--sm" href={`#/missoes?missao=${c.mission}`}>
+                    Ver missão
+                  </a>
+                </div>
+                <p className="choice-item__q">{c.question}</p>
+                <div className="choice-options" role="group" aria-label={c.question}>
+                  <button
+                    type="button"
+                    className={`choice-btn choice-btn--clean ${side === 'clean' ? 'is-active' : ''}`}
+                    aria-pressed={side === 'clean'}
+                    onClick={() => setChoice(c.id, side === 'clean' ? null : 'clean')}
+                  >
+                    {c.clean}
+                  </button>
+                  <button
+                    type="button"
+                    className={`choice-btn choice-btn--harsh ${side === 'harsh' ? 'is-active' : ''}`}
+                    aria-pressed={side === 'harsh'}
+                    onClick={() => setChoice(c.id, side === 'harsh' ? null : 'harsh')}
+                  >
+                    {c.harsh}
+                  </button>
+                  <button
+                    type="button"
+                    className="choice-btn choice-btn--clear"
+                    disabled={!side}
+                    onClick={() => setChoice(c.id, null)}
+                    aria-label={`Limpar escolha de ${c.title}`}
+                  >
+                    Limpar
+                  </button>
+                </div>
+                <p
+                  className={`choice-effect ${side === 'clean' ? 'choice-effect--clean' : side === 'harsh' ? 'choice-effect--harsh' : ''}`}
+                >
+                  {side === 'clean'
+                    ? `✓ ${c.cleanEffect}`
+                    : side === 'harsh'
+                      ? `✕ ${c.harshEffect}`
+                      : 'Escolha ainda não registrada — clique em uma das opções conforme o seu save.'}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="small muted" style={{ marginTop: 10 }}>
+          O Perfil Criminal final considera o conjunto das escolhas. Se você ainda não passou do ponto sem volta, um
+          save manual anterior permite refazer uma escolha dura; depois, o que vale é o Perfil exibido no jogo. O
+          progresso do verificador fica salvo no perfil ativo.
+        </p>
       </section>
 
       <section className="card">

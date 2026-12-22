@@ -3468,3 +3468,103 @@ a.pill--profile:hover {
     flex: 0 0 auto;
   }
 }
+
+/* ---------- Verificador de escolhas (Final) ---------- */
+.choice-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.choice-item {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 6px;
+}
+.choice-item.is-clean {
+  border-color: rgba(67, 224, 160, 0.28);
+}
+.choice-item.is-harsh {
+  border-color: rgba(255, 125, 146, 0.32);
+}
+.choice-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.choice-item__title {
+  font-weight: 760;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.choice-item__meta {
+  font-size: 0.72rem;
+  color: var(--faint);
+  margin-top: 2px;
+}
+.choice-item__q {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.choice-btn {
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 8px 11px;
+  min-height: 40px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.25;
+}
+.choice-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+}
+.choice-btn--clean.is-active {
+  border-color: rgba(67, 224, 160, 0.55);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.choice-btn--harsh.is-active {
+  border-color: rgba(255, 125, 146, 0.55);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.choice-btn--clear {
+  font-size: 0.74rem;
+  color: var(--faint);
+  padding: 6px 9px;
+  min-height: 36px;
+  margin-left: auto;
+}
+.choice-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.choice-effect {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--faint);
+  line-height: 1.45;
+}
+.choice-effect--clean {
+  color: var(--ok);
+}
+.choice-effect--harsh {
+  color: var(--danger);
+}

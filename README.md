@@ -1,6 +1,6 @@
 # Leonida HQ · GTA 6 Companion
 
-App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras), **busca global (Ctrl+K / “/”)**, **transferência do save por link**, **até 8 perfis no mesmo navegador** e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
+App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras), **busca global (Ctrl+K / “/”)**, **transferência do save por link**, **até 8 perfis no mesmo navegador**, **verificador de escolhas e finais** e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
 
 > Guia de fã, não oficial; sem vínculo com a Rockstar Games ou a Take-Two Interactive.
 
@@ -13,7 +13,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
 - Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; **Backup → Recomeçar do zero** apaga o save do perfil ativo e reabre o assistente; e **Backup → Perfis neste navegador** guarda até 8 perfis independentes para trocar entre eles.
 
-## O que tem dentro (v0.8.0)
+## O que tem dentro (v0.9.0)
 
 | Aba | O que faz |
 |---|---|
@@ -27,7 +27,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Garagem** | Botão **＋ Adicionar carro** abre o catálogo com **132 veículos** (os 16 originais + 116 do catálogo extra) com foto local, ano, classe e **porta-malas já preenchido** (campo Storage do GTABase); cada carro vira o cartão completo com controle de bolsas (− / + e valor), remoção, totais, ordenação, busca e calculadora de transporte (maior porta-malas + 4 na mão). A garagem começa vazia: cada um adiciona os carros que tem |
 | **Loot** | Onde estão as bolsas, para quem vender (Tyrone × Yasmani), dicas e avisos de bolsa mista |
 | **Dinheiro** | Carteira, conta corrente e Family Savings com barra até US$ 2.000.000; taxas do Abe (75k do Cap. 4 e reserva de 150k do Cap. 5) |
-| **Final** | Nível de relação (meta 4/4 Hot Together), Perfil Criminal de Jason e Lucia, checklist do melhor final |
+| **Final** | Nível de relação (meta 4/4 Hot Together), Perfil Criminal de Jason e Lucia, checklist do melhor final e **Verificador de escolhas** (6 decisões que pesam no Perfil + estátua do Halifax, com veredito “Perfil limpo ✓ / Parcial / Atenção” e links para as missões) |
 | **Saves** | Os 5 saves manuais recomendados + diário dos seus saves |
 | **Extras** | **Cofres, keypads e senhas** com botão copiar (0420, 7700, 6823, 6969, 0300, 1122, 8046, 1965, 9256, **0104 do Donovan Banks & Co.**, 4124, 4444, laptop da Vanessa, 92665, 3718), **perdíveis por capítulo** (1 a 5), **regras de ouro**, **desbloqueios que valem ouro**, fatos de 100% e **pós-jogo** (61 cheats, *A Long Road* e saves) com **Copiar resumo** |
 | **Backup** | Baixar/copiar/importar JSON, **link de transferência** (save compactado em gzip + base64url no hash da URL, com resumo e confirmação antes de importar em outro aparelho), **perfis neste navegador** (até 8: trocar, criar, renomear, duplicar e excluir), configurar/recarregar o save, instruções de instalação do PWA e fontes |
@@ -48,6 +48,12 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Recomeçar do zero** e **Importar backup (.json)** agem só no perfil ativo. **Importar como novo perfil** no link de transferência preserva os atuais.
 - Compatibilidade: o save único antigo (`leonida-hq:perfil:v1`) vira automaticamente o perfil **“Meu save”**; a chave antiga continua como espelho do perfil ativo.
 
+### Verificador de escolhas e finais
+- Na aba **Final**, a seção **“Decisões que pesam no Perfil Criminal”** cataloga **7 escolhas**: 6 de Perfil (`Hey Arnold!`, `Bad Driver!`, `Close Surveillance`, `Delivery Method`, `Power Play` e `VCIA Takedown`) + 1 de história (a estátua do Halifax em `Dubious Provenance`).
+- Cada decisão tem duas opções (**limpa** ou **dura**, com o efeito descrito) e um botão **Limpar**; clicar de novo na opção ativa também limpa. O botão **Ver missão** abre a missão destacada.
+- O **veredito** olha só as 6 escolhas de Perfil: **“Perfil limpo ✓”** (todas limpas), **“Parcial”** (faltam registrar), **“Atenção: escolhas duras”** (lista as duras e lembra de recarregar um save anterior se ainda estiver antes do capítulo) ou **“Sem escolhas registradas”**. A escolha da estátua aparece à parte (“estátua com você / resolvida / sem registro”).
+- As escolhas ficam em `profile.choices` (só ids e lados conhecidos), viajam no backup JSON e no link de transferência; perfis antigos ganham `choices: {}`.
+
 ### Como funciona o “Configurar meu save”
 - **Novo jogo (começar do zero):** perfil limpo — roteiro no Capítulo 1, garagem vazia, dinheiro zero.
 - **Já estou jogando:** escolhe o capítulo e o último passo concluído (os capítulos anteriores são marcados como concluídos, o resto fica pendente), seleciona os carros que já tem no catálogo (com foto e porta-malas) e, opcionalmente, informa dinheiro, relação e perfis. Tudo pode ser ajustado depois nas abas.
@@ -59,7 +65,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 69 testes da lógica (vitest)
+npm.cmd test           # 72 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -72,7 +78,7 @@ No build do GitHub Pages o workflow define `BASE_PATH=/leonida-hq/` (o `vite.con
 
 - Chaves do `localStorage`: **`leonida-hq:perfis:v1`** (container `{ version: 1, activeId, profiles: [{ id, name, createdAt, updatedAt?, profile }] }` com todos os perfis) e **`leonida-hq:perfil:v1`** (espelho do perfil ativo, mantido por compatibilidade).
 - Nada é enviado para servidor; o app não tem backend.
-- O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `randyDone` (ids dos carros do Randy entregues), `missions`/`missed` (todos os capítulos), `checklist` (contadores `{ counters: { id: valor } }` e marcos `{ checks: [ids] }` do 100%), `seenVersion` (última versão do changelog marcada como vista), `money`, `relationship` e `saves`.
+- O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `randyDone` (ids dos carros do Randy entregues), `missions`/`missed` (todos os capítulos), `checklist` (contadores `{ counters: { id: valor } }` e marcos `{ checks: [ids] }` do 100%), `choices` (`{ idDaDecisão: 'clean' | 'harsh' }` do verificador de escolhas), `seenVersion` (última versão do changelog marcada como vista), `money`, `relationship` e `saves`.
 - **Primeira visita:** nenhum dado de outra pessoa é exibido — o perfil nasce zerado (`setupDone: false`) e o assistente **Configurar meu save** abre por cima. “Começar do zero” mantém tudo limpo e marca `setupDone: true`; “Já estou jogando” marca capítulos/passos, carros, dinheiro, relação e perfis (e as missões principais dos capítulos anteriores como feitas); “Importar backup” restaura um `.json` exportado pelo próprio app.
 - **Reabrir o assistente:** em Início ou Backup (modo edição); vale para o perfil ativo. Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões, perdíveis, checklist de 100%, diário de saves e mapa ficam como estão.
 - Compatibilidade: perfis antigos (sem `setupDone`/`myCars`/`checklist`) carregam direto, sem assistente, continuam com os 16 carros originais e ganham checklist vazio; missões novas ausentes em perfis antigos são derivadas pelo capítulo do roteiro. Um save único antigo vira o perfil “Meu save” ao carregar; se o container `perfis:v1` estiver corrompido, o app tenta o espelho `perfil:v1` e, em último caso, começa zerado. A importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
@@ -97,6 +103,7 @@ LEONIDA_HQ/
 │  │  ├─ missionTips.ts                      # dicas “Como fazer” de cada missão do Cap. 4
 │  │  ├─ missables.ts / missablesChapters.ts # perdíveis do Cap. 4 + Cap. 1 e 3 (28 itens)
 │  │  ├─ progress100.ts                      # contadores, marcos e cálculo do checklist de 100%
+│  │  ├─ choices.ts                          # verificador de escolhas/finais: 7 decisões + resumo/veredito
 │  │  ├─ changelog.ts                        # histórico de versões exibido no cartão “Novidades”
 │  │  ├─ randy.ts                            # 22 carros do Randy: localização, pino, pagamento e dicas de roubo
 │  │  ├─ places.ts / mapMeta.ts              # 981 lugares, coordenadas alinhadas ao pôster, categorias e filtros de serviço
@@ -111,7 +118,7 @@ LEONIDA_HQ/
 │  ├─ state/ProfileContext.tsx    # estado único dos perfis + perfil ativo + ações
 │  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Progress100.tsx, Map.tsx e Extras.tsx)
 │  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch, ProfileManager
-├─ tests/logic.test.ts            # 69 testes (vitest)
+├─ tests/logic.test.ts            # 72 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 

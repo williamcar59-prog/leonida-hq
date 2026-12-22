@@ -53,6 +53,7 @@ export function makeAuthorProfile(): Profile {
     },
     saves: [],
     checklist: { counters: {}, checks: [] },
+    choices: {},
   }
 }
 
@@ -87,5 +88,6 @@ export function makeCleanProfile(): Profile {
     },
     saves: [],
     checklist: { counters: {}, checks: [] },
+    choices: {},
   }
 }

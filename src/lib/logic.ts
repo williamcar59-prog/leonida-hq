@@ -1,4 +1,5 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
+import { isChoiceId, isChoiceSide } from '../data/choices'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
@@ -304,6 +305,14 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // escolhas do verificador de finais: só ids/lados conhecidos.
+  const choices: Profile['choices'] = {}
+  if (isObj(raw.choices)) {
+    for (const [k, v] of Object.entries(raw.choices)) {
+      if (isChoiceId(k) && isChoiceSide(v)) choices[k] = v
+    }
+  }
+
   const saves: Profile['saves'] = []
   if (Array.isArray(raw.saves)) {
     for (const s of raw.saves.slice(0, 100)) {
@@ -336,6 +345,7 @@ export function validateProfile(raw: unknown): Profile | null {
     relationship,
     saves,
     checklist: { counters: checklistCounters, checks: checklistChecks },
+    choices,
     ...(typeof raw.seenVersion === 'string' && raw.seenVersion.length <= 20
       ? { seenVersion: raw.seenVersion }
       : {}),
