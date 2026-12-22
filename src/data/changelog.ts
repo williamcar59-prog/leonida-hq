@@ -8,6 +8,18 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.8.0',
+    date: '22/12/2026',
+    title: 'Perfis múltiplos no mesmo navegador: trocar, criar, renomear, duplicar e excluir',
+    items: [
+      'Backup → “Perfis neste navegador”: guarde até 8 perfis independentes no mesmo aparelho — cada um com roteiro, garagem, checklist de 100%, missões/perdíveis, mapa e novidades vistas próprios.',
+      'Troca de perfil em um clique; o perfil ativo aparece no Início (“👤 nome · trocar”) e é o que vale nas abas, no backup JSON e no link de transferência. “＋ Novo perfil” começa zerado e abre o assistente “Configurar meu save”.',
+      'Renomear (com nomes únicos), duplicar (cópia completa, já ativa — ótimo para testar finais alternativos) e excluir com confirmação (nunca o último; se excluir o ativo, outro assume).',
+      'Link de transferência: novo botão “Importar como novo perfil” mantém os perfis atuais; “Importar este backup” continua substituindo o perfil ativo.',
+      'Compatibilidade: o save único das versões antigas vira automaticamente o perfil “Meu save” e `leonida-hq:perfil:v1` segue como espelho do perfil ativo.',
+    ],
+  },
+  {
     version: '0.7.0',
     date: '22/12/2026',
     title: 'Busca global (Ctrl+K), links diretos com destaque e transferência de save por link',

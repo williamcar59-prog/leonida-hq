@@ -62,3 +62,19 @@ export interface Profile {
   /** Última versão do changelog que a pessoa marcou como vista (opcional em perfis antigos). */
   seenVersion?: string
 }
+
+/** Um perfil salvo neste navegador (nome + save completo). */
+export interface ProfileEntry {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt?: string
+  profile: Profile
+}
+
+/** Container de perfis salvos em `leonida-hq:perfis:v1` (o ativo é espelhado em `leonida-hq:perfil:v1`). */
+export interface ProfileStore {
+  version: 1
+  activeId: string
+  profiles: ProfileEntry[]
+}

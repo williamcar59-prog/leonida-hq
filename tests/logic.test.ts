@@ -60,6 +60,23 @@ import {
   validateProfile,
 } from '../src/lib/logic'
 import { buildSetupProfile, initialSetupFromProfile, stepsUpTo } from '../src/lib/setup'
+import {
+  MAX_PROFILES,
+  activeEntry,
+  addProfile,
+  createStore,
+  duplicateProfile,
+  importProfileAsNew,
+  newProfileId,
+  nextProfileName,
+  normalizeStore,
+  removeProfile,
+  renameProfile,
+  sanitizeProfileName,
+  switchActive,
+  uniqueProfileName,
+} from '../src/lib/profiles'
+import { PROFILES_KEY, PROFILE_KEY, loadProfile, loadStore, saveStore } from '../src/lib/storage'
 import { getSearchIndex, normalizeSearch, searchAll } from '../src/lib/search'
 import {
   b64UrlToBytes,
@@ -1065,6 +1082,189 @@ describe('link de transferência do save', () => {
     const bytes = new Uint8Array([0, 1, 2, 250, 251, 252, 253, 254, 255])
     expect(Array.from(b64UrlToBytes(bytesToB64Url(bytes)) ?? [])).toEqual(Array.from(bytes))
     expect(b64UrlToBytes('@@@')).toBeNull()
+  })
+})
+
+describe('perfis neste navegador', () => {
+  it('cria o container inicial com nome padrão e saneia nomes', () => {
+    const p = makeAuthorProfile()
+    const s = createStore(p, { id: 'p1', name: '  João   da Silva ', now: '2026-12-22T00:00:00.000Z' })
+    expect(s.activeId).toBe('p1')
+    expect(s.profiles).toHaveLength(1)
+    expect(s.profiles[0].name).toBe('João da Silva')
+    expect(s.profiles[0].createdAt).toBe('2026-12-22T00:00:00.000Z')
+    expect(activeEntry(s).profile).toBe(p)
+    expect(createStore().profiles[0].name).toBe('Meu save')
+    expect(sanitizeProfileName('   ')).toBe('Meu save')
+    expect(sanitizeProfileName(42)).toBe('Meu save')
+    expect(sanitizeProfileName('x'.repeat(50))).toHaveLength(32)
+    expect(newProfileId().startsWith('p-')).toBe(true)
+    expect(newProfileId()).not.toBe(newProfileId())
+  })
+
+  it('adiciona perfis com nomes únicos, ativa o novo e respeita o limite de 8', () => {
+    let s = createStore(makeCleanProfile(), { id: 'p1' })
+    expect(nextProfileName(s)).toBe('Save 2')
+    const r = addProfile(s, { id: 'p2', profile: makeCleanProfile() })!
+    expect(r.store.profiles.map((e) => e.name)).toEqual(['Meu save', 'Save 2'])
+    expect(r.store.activeId).toBe('p2')
+    expect(nextProfileName(r.store)).toBe('Save 3')
+    const withSave3 = addProfile(r.store, { id: 'p3', profile: makeCleanProfile() })!.store
+    expect(nextProfileName(withSave3)).toBe('Save 4')
+    const dupName = addProfile(r.store, { id: 'p4', name: 'Meu save', profile: makeCleanProfile() })!
+    expect(dupName.store.profiles.find((e) => e.id === 'p4')?.name).toBe('Meu save (2)')
+    expect(addProfile(r.store, { id: 'p2', profile: makeCleanProfile() })).toBeNull()
+    expect(uniqueProfileName(r.store, 'Save 2')).toBe('Save 2 (2)')
+
+    let big = createStore(makeCleanProfile(), { id: 'p1' })
+    for (let i = 2; i <= MAX_PROFILES; i++) {
+      big = addProfile(big, { id: `p${i}`, name: `P${i}`, profile: makeCleanProfile() })!.store
+    }
+    expect(big.profiles).toHaveLength(8)
+    expect(addProfile(big, { id: 'p9', profile: makeCleanProfile() })).toBeNull()
+    expect(switchActive(big, 'p1').activeId).toBe('p1')
+    expect(switchActive(big, 'nope')).toBe(big)
+  })
+
+  it('renomeia com saneamento e sufixo quando o nome já existe', () => {
+    let s = createStore(makeCleanProfile(), { id: 'p1' })
+    s = addProfile(s, { id: 'p2', profile: makeCleanProfile() })!.store
+    s = renameProfile(s, 'p1', '  Jogo   principal ')
+    expect(s.profiles.find((e) => e.id === 'p1')?.name).toBe('Jogo principal')
+    expect(s.profiles.find((e) => e.id === 'p1')?.updatedAt).toBeTruthy()
+    const r = renameProfile(s, 'p2', 'Jogo principal')
+    expect(r.profiles.find((e) => e.id === 'p2')?.name).toBe('Jogo principal (2)')
+    expect(renameProfile(r, 'p2', 'Jogo principal (2)')).toBe(r)
+    expect(renameProfile(r, 'p2', '   ').profiles.find((e) => e.id === 'p2')?.name).toBe('Jogo principal (2)')
+    expect(renameProfile(r, 'x', 'A')).toBe(r)
+  })
+
+  it('duplica com cópia profunda, nome "(cópia)" e passa a usar a cópia', () => {
+    const author = makeAuthorProfile()
+    const s = createStore(author, { id: 'p1', name: 'Principal' })
+    const copy = duplicateProfile(s, 'p1', 'p2', '2026-12-22T01:00:00.000Z')!
+    expect(copy.store.profiles).toHaveLength(2)
+    expect(copy.store.activeId).toBe('p2')
+    const cloned = copy.store.profiles.find((e) => e.id === 'p2')!
+    expect(cloned.name).toBe('Principal (cópia)')
+    expect(cloned.profile).toEqual(author)
+    expect(cloned.profile).not.toBe(author)
+    cloned.profile.steps['novo'] = true
+    expect(author.steps['novo']).toBeUndefined()
+    const copy2 = duplicateProfile(copy.store, 'p1', 'p3')!
+    expect(copy2.store.profiles.find((e) => e.id === 'p3')?.name).toBe('Principal (cópia) (2)')
+    expect(duplicateProfile(s, 'nope', 'p9')).toBeNull()
+    expect(duplicateProfile(s, 'p1', 'p1')).toBeNull()
+  })
+
+  it('remove perfis sem nunca apagar o último e troca o ativo quando preciso', () => {
+    const base = createStore(makeCleanProfile(), { id: 'p1', name: 'A' })
+    let s = addProfile(base, { id: 'p2', name: 'B', profile: makeCleanProfile() })!.store
+    const removedInactive = removeProfile(s, 'p1')
+    expect(removedInactive.activeId).toBe('p2')
+    expect(removedInactive.profiles.map((e) => e.id)).toEqual(['p2'])
+    s = addProfile(s, { id: 'p3', name: 'C', profile: makeCleanProfile() })!.store
+    const removedActive = removeProfile(s, 'p3')
+    expect(removedActive.activeId).toBe('p1')
+    expect(removedActive.profiles.map((e) => e.id)).toEqual(['p1', 'p2'])
+    expect(removeProfile(base, 'p1')).toBe(base)
+    expect(removeProfile(s, 'nope')).toBe(s)
+  })
+
+  it('importa backup como perfil novo já configurado', () => {
+    const store = createStore(makeCleanProfile(), { id: 'p1' })
+    const author = makeAuthorProfile()
+    author.setupDone = false
+    const res = importProfileAsNew(store, author, { id: 'p2' })!
+    expect(res.store.activeId).toBe('p2')
+    const imported = res.store.profiles.find((e) => e.id === 'p2')!
+    expect(imported.name).toBe('Backup recebido')
+    expect(imported.profile.setupDone).toBe(true)
+    expect(imported.profile.steps).toEqual(author.steps)
+    const res2 = importProfileAsNew(res.store, author, { id: 'p3' })!
+    expect(res2.store.profiles.find((e) => e.id === 'p3')?.name).toBe('Backup recebido (2)')
+    expect(importProfileAsNew(store, author, { id: 'p4', name: 'Do celular' })!.store.profiles.find((e) => e.id === 'p4')?.name).toBe('Do celular')
+  })
+
+  it('normaliza container salvo: ids, nomes, perfis inválidos e activeId', () => {
+    expect(normalizeStore(null)).toBeNull()
+    expect(normalizeStore({ version: 2, profiles: [] })).toBeNull()
+    expect(normalizeStore({ version: 1, profiles: 'x' })).toBeNull()
+    expect(normalizeStore({ version: 1, profiles: [] })).toBeNull()
+    expect(normalizeStore({ version: 1, profiles: [{ id: 'p1', profile: { version: 2 } }] })).toBeNull()
+
+    const a = makeCleanProfile()
+    const b = makeAuthorProfile()
+    const raw = {
+      version: 1,
+      activeId: 'missing',
+      profiles: [
+        { id: 'p1', name: '  João  ', createdAt: '2026-12-22T00:00:00.000Z', profile: a },
+        { id: 'p1', name: 'Duplicado', createdAt: 'x', profile: b },
+        { id: 'p2', name: 'João', createdAt: 123, profile: b },
+        { id: 'p3', name: '', createdAt: '', profile: { version: 2 } },
+        { id: 'p4', name: 'x'.repeat(60), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-02T00:00:00.000Z', profile: a },
+      ],
+    }
+    const n = normalizeStore(raw)!
+    expect(n.profiles.map((e) => e.id)).toEqual(['p1', 'p2', 'p4'])
+    expect(n.profiles.map((e) => e.name)).toEqual(['João', 'João (2)', 'x'.repeat(32)])
+    expect(n.activeId).toBe('p1')
+    expect(n.profiles[1].createdAt.length).toBeGreaterThanOrEqual(10)
+    expect(n.profiles[2].updatedAt).toBe('2026-01-02T00:00:00.000Z')
+    expect(normalizeStore({ ...raw, activeId: 'p4' })?.activeId).toBe('p4')
+
+    const many = { version: 1, activeId: 'id-1', profiles: Array.from({ length: 12 }, (_, i) => ({ id: `id-${i + 1}`, name: `Perfil ${i + 1}`, profile: a })) }
+    const capped = normalizeStore(many)!
+    expect(capped.profiles).toHaveLength(MAX_PROFILES)
+    expect(capped.profiles[0].id).toBe('id-1')
+  })
+
+  it('storage: migra o save único antigo, prioriza o container e espelha o ativo', () => {
+    const mem = new Map<string, string>()
+    const fake = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, String(v))
+      },
+    }
+    const g = globalThis as unknown as { window?: unknown }
+    const prev = g.window
+    g.window = { localStorage: fake }
+    try {
+      const fresh = loadStore()
+      expect(fresh.profiles).toHaveLength(1)
+      expect(fresh.profiles[0].name).toBe('Meu save')
+      expect(fresh.profiles[0].profile.setupDone).toBe(false)
+
+      // formato antigo (save único) → migra para "Meu save"
+      mem.set(PROFILE_KEY, JSON.stringify(makeAuthorProfile()))
+      const migrated = loadStore()
+      expect(migrated.profiles).toHaveLength(1)
+      expect(migrated.profiles[0].name).toBe('Meu save')
+      expect(Object.keys(migrated.profiles[0].profile.steps).length).toBeGreaterThan(50)
+
+      // salvar: container + espelho do perfil ativo
+      const added = addProfile(migrated, { id: 'p2', name: 'Outro', profile: makeCleanProfile() })!.store
+      saveStore(added)
+      expect(JSON.parse(mem.get(PROFILES_KEY)!).profiles).toHaveLength(2)
+      expect(JSON.parse(mem.get(PROFILE_KEY)!).origin).toBe('proprio')
+      const loaded = loadStore()
+      expect(loaded.activeId).toBe('p2')
+      expect(loaded.profiles).toHaveLength(2)
+      expect(loadProfile().myCars).toEqual([])
+
+      // espelho corrompido não derruba: container tem prioridade
+      mem.set(PROFILE_KEY, '{lixo')
+      expect(loadStore().profiles).toHaveLength(2)
+      // container inválido cai para o espelho legado
+      mem.set(PROFILES_KEY, '{lixo')
+      mem.set(PROFILE_KEY, JSON.stringify(makeAuthorProfile()))
+      expect(loadStore().profiles[0].profile.origin).toBe('autor')
+    } finally {
+      if (prev === undefined) Reflect.deleteProperty(globalThis, 'window')
+      else g.window = prev
+    }
   })
 })
 

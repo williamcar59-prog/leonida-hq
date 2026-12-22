@@ -48,7 +48,7 @@ export function Dashboard({
   onOpenSetup: () => void
   onOpenSearch: () => void
 }) {
-  const { profile } = useProfile()
+  const { profile, activeProfileName } = useProfile()
   const myCars = resolveMyCars(profile.myCars)
   const overall = countRoadmapSteps(roadmapSteps, profile.steps)
   const garage = garageTotals(myCars, profile.garage)
@@ -87,7 +87,13 @@ export function Dashboard({
         </p>
         <div className="row wrap" style={{ marginTop: 12 }}>
           <span className="pill pill--info">Meu save</span>
-          <span className="pill pill--muted">Salvo neste navegador</span>
+          <a
+            className="pill pill--muted pill--profile"
+            href="#/backup?secao=perfis"
+            title={`Perfil ativo: ${activeProfileName}. Trocar ou gerenciar perfis.`}
+          >
+            👤 {activeProfileName} · trocar
+          </a>
           <button type="button" className="btn btn--sm" onClick={onOpenSetup}>
             ⚙ Configurar meu save
           </button>

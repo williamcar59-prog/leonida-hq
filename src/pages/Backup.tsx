@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { checklistProgress } from '../data/progress100'
 import { parseProfileJson } from '../lib/logic'
+import { MAX_PROFILES } from '../lib/profiles'
 import { packProfile, transferCodeFromHash, transferUrl, unpackProfile } from '../lib/transfer'
 import type { Profile } from '../types'
 import { useProfile } from '../state/ProfileContext'
+import { ProfileManager } from '../components/ProfileManager'
 
 type TransferState =
   | { status: 'loading' }
@@ -17,7 +19,7 @@ function todayStamp(): string {
 }
 
 export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
-  const { profile, replaceProfile, resetClean } = useProfile()
+  const { profile, profiles, activeProfileName, replaceProfile, resetClean, importProfile } = useProfile()
   const [msg, setMsg] = useState<string | null>(null)
   const [transfer, setTransfer] = useState<TransferState | null>(null)
   const [busyLink, setBusyLink] = useState(false)
@@ -65,7 +67,7 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
     if (!transfer || transfer.status !== 'ok') return
     if (
       !window.confirm(
-        'Substituir o progresso atual pelo backup recebido? O que você tem agora neste navegador será trocado.',
+        `Substituir o progresso do perfil ativo “${activeProfileName}” pelo backup recebido? Os outros perfis continuam salvos.`,
       )
     ) {
       return
@@ -73,6 +75,13 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
     replaceProfile({ ...transfer.profile, setupDone: true })
     clearTransferHash()
     flash('Backup recebido importado com sucesso!')
+  }
+
+  const importTransferAsNew = () => {
+    if (!transfer || transfer.status !== 'ok') return
+    importProfile({ ...transfer.profile, setupDone: true }, 'Backup recebido')
+    clearTransferHash()
+    flash('Backup recebido importado como novo perfil!')
   }
 
   const copyTransferLink = async () => {
@@ -195,12 +204,26 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
                   checklist de 100%.
                 </p>
                 <p className="small muted">
-                  Nada foi alterado ainda: o backup só entra neste navegador quando você confirmar. Ao importar, ele
-                  substitui o save atual.
+                  Nada foi alterado ainda: o backup só entra neste navegador quando você confirmar.{' '}
+                  <strong>Importar este backup</strong> substitui o perfil ativo “{activeProfileName}”;{' '}
+                  <strong>Importar como novo perfil</strong> mantém todos os perfis atuais e cria um novo já configurado.
                 </p>
                 <div className="row wrap" style={{ marginTop: 10 }}>
                   <button type="button" className="btn btn--brand" onClick={importTransfer}>
                     Importar este backup
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={importTransferAsNew}
+                    disabled={profiles.length >= MAX_PROFILES}
+                    title={
+                      profiles.length >= MAX_PROFILES
+                        ? `Limite de ${MAX_PROFILES} perfis atingido — exclua um perfil antes`
+                        : 'Mantém os perfis atuais e cria um perfil novo com este backup'
+                    }
+                  >
+                    Importar como novo perfil
                   </button>
                   <button type="button" className="btn btn--sm" onClick={clearTransferHash}>
                     Descartar
@@ -266,19 +289,22 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         <p className="small muted" style={{ marginTop: 6 }}>
           <strong>Link de transferência:</strong> copia uma URL com o save comprimido (gzip + base64url) no trecho
           depois de <code>#</code> — ele não é enviado a servidor nenhum. Abra o link em outro aparelho/navegador para
-          ver o resumo e confirmar a importação. Para guardar uma cópia duradoura, prefira o arquivo{' '}
-          <strong>.json</strong>.
+          ver o resumo e confirmar a importação (trocando o perfil ativo ou criando um novo perfil). Para guardar uma
+          cópia duradoura, prefira o arquivo <strong>.json</strong>.
         </p>
       </section>
+
+      <ProfileManager />
 
       <section className="card">
         <h2 className="h2">Configurar, recomeçar ou trocar de save</h2>
         <p className="small muted">
           Cada pessoa tem o <strong>próprio save</strong> neste navegador — nenhuma informação de outra pessoa aparece
-          aqui. O botão <strong>Configurar meu save</strong> refaz as opções do assistente (capítulo/passo, carros,
-          dinheiro, relação e perfis) sem mexer nas missões, perdíveis, checklist de 100%, no diário de saves nem no
-          mapa. Já <strong>Recomeçar do zero</strong> apaga tudo deste navegador (inclusive checklist e novidades
-          vistas) e abre a configuração de um save novo.
+          aqui. As ações abaixo valem para o <strong>perfil ativo “{activeProfileName}”</strong>. O botão{' '}
+          <strong>Configurar meu save</strong> refaz as opções do assistente (capítulo/passo, carros, dinheiro, relação
+          e perfis) sem mexer nas missões, perdíveis, checklist de 100%, no diário de saves nem no mapa.{' '}
+          <strong>Recomeçar do zero</strong> apaga o progresso só deste perfil ativo (os outros perfis continuam) e
+          abre a configuração de um save novo.
         </p>
         <div className="row wrap" style={{ marginTop: 10 }}>
           <button type="button" className="btn btn--brand" onClick={onOpenSetup}>
@@ -290,15 +316,15 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
             onClick={() => {
               if (
                 window.confirm(
-                  'Recomeçar do zero? Isso apaga TODO o progresso deste navegador (roteiro, garagem, mapa, missões, dinheiro e saves) e abre a configuração de um save novo. Baixe um backup antes se quiser guardar.',
+                  `Recomeçar do zero? Isso apaga TODO o progresso do perfil ativo “${activeProfileName}” (roteiro, garagem, mapa, missões, checklist, dinheiro e saves). Os outros perfis continuam salvos. Baixe um backup antes se quiser guardar.`,
                 )
               ) {
                 resetClean()
-                flash('Tudo zerado! Configure seu novo save na janela que abriu.')
+                flash('Perfil ativo zerado! Configure o novo save na janela que abriu.')
               }
             }}
           >
-            Recomeçar do zero (apagar este save)
+            Recomeçar do zero (apagar este perfil)
           </button>
         </div>
       </section>

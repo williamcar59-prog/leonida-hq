@@ -3,11 +3,30 @@ import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
 import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
-import type { MissedStatus, MissionStatus, Profile } from '../types'
-import { loadProfile, saveProfile } from '../lib/storage'
+import type { MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
+import {
+  activeEntry,
+  addProfile,
+  duplicateProfile as duplicateProfileInStore,
+  importProfileAsNew,
+  newProfileId,
+  removeProfile,
+  renameProfile as renameProfileInStore,
+  switchActive,
+} from '../lib/profiles'
+import { loadStore, saveStore } from '../lib/storage'
 
 interface ProfileContextValue {
   profile: Profile
+  profiles: ProfileEntry[]
+  activeProfileId: string
+  activeProfileName: string
+  switchProfile: (id: string) => void
+  createProfile: (name?: string) => void
+  duplicateProfile: (id: string) => void
+  renameProfile: (id: string, name: string) => void
+  deleteProfile: (id: string) => void
+  importProfile: (profile: Profile, name?: string) => void
   toggleStep: (key: string, done: boolean) => void
   addCar: (id: string) => void
   removeCar: (id: string) => void
@@ -43,11 +62,29 @@ function newId(): string {
 }
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile>(() => loadProfile())
+  const [store, setStore] = useState<ProfileStore>(() => loadStore())
+  const active = activeEntry(store)
+  const profile = active.profile
+  const profiles = store.profiles
 
   useEffect(() => {
-    saveProfile(profile)
-  }, [profile])
+    saveStore(store)
+  }, [store])
+
+  // Atualiza o perfil ativo (mesma assinatura do antigo setState) e marca updatedAt.
+  const setProfile = useCallback((updater: Profile | ((p: Profile) => Profile)) => {
+    setStore((s) => {
+      const idx = s.profiles.findIndex((e) => e.id === s.activeId)
+      if (idx < 0) return s
+      const cur = s.profiles[idx]
+      const next =
+        typeof updater === 'function' ? (updater as (p: Profile) => Profile)(cur.profile) : updater
+      if (next === cur.profile) return s
+      const nextProfiles = s.profiles.slice()
+      nextProfiles[idx] = { ...cur, profile: next, updatedAt: new Date().toISOString() }
+      return { ...s, profiles: nextProfiles }
+    })
+  }, [])
 
   const toggleStep = useCallback((key: string, done: boolean) => {
     setProfile((p) => {
@@ -221,11 +258,56 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const resetClean = useCallback(() => {
     setProfile(makeCleanProfile())
+  }, [setProfile])
+
+  const switchProfile = useCallback((id: string) => {
+    setStore((s) => switchActive(s, id))
+  }, [])
+
+  const createProfile = useCallback((name?: string) => {
+    const id = newProfileId()
+    setStore((s) => {
+      const res = addProfile(s, { id, name, profile: makeCleanProfile() })
+      return res ? res.store : s
+    })
+  }, [])
+
+  const duplicateProfile = useCallback((id: string) => {
+    const newId = newProfileId()
+    setStore((s) => {
+      const res = duplicateProfileInStore(s, id, newId)
+      return res ? res.store : s
+    })
+  }, [])
+
+  const renameProfile = useCallback((id: string, name: string) => {
+    setStore((s) => renameProfileInStore(s, id, name))
+  }, [])
+
+  const deleteProfile = useCallback((id: string) => {
+    setStore((s) => removeProfile(s, id))
+  }, [])
+
+  const importProfile = useCallback((p: Profile, name?: string) => {
+    const id = newProfileId()
+    setStore((s) => {
+      const res = importProfileAsNew(s, p, { id, name })
+      return res ? res.store : s
+    })
   }, [])
 
   const value = useMemo<ProfileContextValue>(
     () => ({
       profile,
+      profiles,
+      activeProfileId: active.id,
+      activeProfileName: active.name,
+      switchProfile,
+      createProfile,
+      duplicateProfile,
+      renameProfile,
+      deleteProfile,
+      importProfile,
       toggleStep,
       addCar,
       removeCar,
@@ -250,6 +332,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }),
     [
       profile,
+      profiles,
+      active,
+      switchProfile,
+      createProfile,
+      duplicateProfile,
+      renameProfile,
+      deleteProfile,
+      importProfile,
+      setProfile,
       toggleStep,
       addCar,
       removeCar,

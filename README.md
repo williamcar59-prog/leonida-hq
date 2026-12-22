@@ -1,6 +1,6 @@
 # Leonida HQ · GTA 6 Companion
 
-App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras), **busca global (Ctrl+K / “/”)**, **transferência do save por link** e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
+App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, **filtros de serviço e links diretos** para lugares, **missões e perdíveis de todos os capítulos** com **dicas de como fazer**, **checklist de 100% interativo**, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final, extras (cofres, senhas e regras), **busca global (Ctrl+K / “/”)**, **transferência do save por link**, **até 8 perfis no mesmo navegador** e **novidades da versão** no Início. Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
 
 > Guia de fã, não oficial; sem vínculo com a Rockstar Games ou a Take-Two Interactive.
 
@@ -11,9 +11,9 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - Funciona no celular e no PC.
 - Pode ser **instalado como app** (PWA) e funciona **offline**.
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
-- Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; e **Backup → Recomeçar do zero** apaga o save deste navegador e reabre o assistente.
+- Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; **Backup → Recomeçar do zero** apaga o save do perfil ativo e reabre o assistente; e **Backup → Perfis neste navegador** guarda até 8 perfis independentes para trocar entre eles.
 
-## O que tem dentro (v0.7.0)
+## O que tem dentro (v0.8.0)
 
 | Aba | O que faz |
 |---|---|
@@ -30,7 +30,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Final** | Nível de relação (meta 4/4 Hot Together), Perfil Criminal de Jason e Lucia, checklist do melhor final |
 | **Saves** | Os 5 saves manuais recomendados + diário dos seus saves |
 | **Extras** | **Cofres, keypads e senhas** com botão copiar (0420, 7700, 6823, 6969, 0300, 1122, 8046, 1965, 9256, **0104 do Donovan Banks & Co.**, 4124, 4444, laptop da Vanessa, 92665, 3718), **perdíveis por capítulo** (1 a 5), **regras de ouro**, **desbloqueios que valem ouro**, fatos de 100% e **pós-jogo** (61 cheats, *A Long Road* e saves) com **Copiar resumo** |
-| **Backup** | Baixar/copiar/importar JSON, **link de transferência** (save compactado em gzip + base64url no hash da URL, com resumo e confirmação antes de importar em outro aparelho), configurar/recarregar o save, instruções de instalação do PWA e fontes |
+| **Backup** | Baixar/copiar/importar JSON, **link de transferência** (save compactado em gzip + base64url no hash da URL, com resumo e confirmação antes de importar em outro aparelho), **perfis neste navegador** (até 8: trocar, criar, renomear, duplicar e excluir), configurar/recarregar o save, instruções de instalação do PWA e fontes |
 
 ### Busca global e links diretos
 - Botão **Buscar** no topo (atalhos **`/`** e **Ctrl/Cmd+K**), além do botão no Início. Procura em **lugares do mapa**, **carros do Randy**, **missões**, **perdíveis**, **passos do roteiro** e **cofres/senhas**, sem acentos e ignorando maiúsculas; navegação por **↑/↓**, **Enter** e **Esc**.
@@ -38,8 +38,15 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 
 ### Link de transferência
 - Em **Backup → Copiar link de transferência**, o save inteiro é compactado (`gzip` + `base64url`) e colocado no trecho depois de `#` (`#/backup?perfil=1.…`). Esse trecho **não é enviado a servidor nenhum**.
-- Ao abrir o link em outro aparelho/navegador, o app mostra o resumo (passos, carros, Randy e % do checklist) e só substitui o save depois de **Importar este backup**. Na primeira visita, o assistente não cobre a tela de importação.
+- Ao abrir o link em outro aparelho/navegador, o app mostra o resumo (passos, carros, Randy e % do checklist) e só altera o save depois de confirmar: **Importar este backup** substitui o perfil ativo; **Importar como novo perfil** mantém os perfis atuais e cria um novo já configurado. Na primeira visita, o assistente não cobre a tela de importação.
 - O link é prático para celular ↔ PC; para guardar uma cópia duradoura, prefira o arquivo `.json`.
+
+### Perfis neste navegador
+- Em **Backup → Perfis neste navegador** dá para guardar **até 8 perfis independentes** no mesmo aparelho. Cada um tem o próprio roteiro, garagem, checklist de 100%, missões/perdíveis, mapa e novidades vistas.
+- O perfil **ativo** aparece no Início como pill **“👤 nome · trocar”** (link para `#/backup?secao=perfis`) e é o que vale em todas as abas, no backup JSON e no “Copiar link de transferência”.
+- **Novo perfil** cria um “Save N” zerado e abre o assistente “Configurar meu save”. Também dá para **renomear** (nomes únicos, até 32 caracteres), **duplicar** (cópia profunda, já ativa — útil para testar finais alternativos) e **excluir** (com confirmação; nunca o último; se excluir o ativo, outro assume).
+- **Recomeçar do zero** e **Importar backup (.json)** agem só no perfil ativo. **Importar como novo perfil** no link de transferência preserva os atuais.
+- Compatibilidade: o save único antigo (`leonida-hq:perfil:v1`) vira automaticamente o perfil **“Meu save”**; a chave antiga continua como espelho do perfil ativo.
 
 ### Como funciona o “Configurar meu save”
 - **Novo jogo (começar do zero):** perfil limpo — roteiro no Capítulo 1, garagem vazia, dinheiro zero.
@@ -52,7 +59,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 61 testes da lógica (vitest)
+npm.cmd test           # 69 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -63,12 +70,12 @@ No build do GitHub Pages o workflow define `BASE_PATH=/leonida-hq/` (o `vite.con
 
 ## Dados e privacidade
 
-- Chave do `localStorage`: `leonida-hq:perfil:v1`.
+- Chaves do `localStorage`: **`leonida-hq:perfis:v1`** (container `{ version: 1, activeId, profiles: [{ id, name, createdAt, updatedAt?, profile }] }` com todos os perfis) e **`leonida-hq:perfil:v1`** (espelho do perfil ativo, mantido por compatibilidade).
 - Nada é enviado para servidor; o app não tem backend.
 - O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `randyDone` (ids dos carros do Randy entregues), `missions`/`missed` (todos os capítulos), `checklist` (contadores `{ counters: { id: valor } }` e marcos `{ checks: [ids] }` do 100%), `seenVersion` (última versão do changelog marcada como vista), `money`, `relationship` e `saves`.
 - **Primeira visita:** nenhum dado de outra pessoa é exibido — o perfil nasce zerado (`setupDone: false`) e o assistente **Configurar meu save** abre por cima. “Começar do zero” mantém tudo limpo e marca `setupDone: true`; “Já estou jogando” marca capítulos/passos, carros, dinheiro, relação e perfis (e as missões principais dos capítulos anteriores como feitas); “Importar backup” restaura um `.json` exportado pelo próprio app.
-- **Reabrir o assistente:** em Início ou Backup (modo edição). Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões, perdíveis, checklist de 100%, diário de saves e mapa ficam como estão.
-- Compatibilidade: perfis antigos (sem `setupDone`/`myCars`/`checklist`) carregam direto, sem assistente, continuam com os 16 carros originais e ganham checklist vazio; missões novas ausentes em perfis antigos são derivadas pelo capítulo do roteiro. A importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
+- **Reabrir o assistente:** em Início ou Backup (modo edição); vale para o perfil ativo. Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões, perdíveis, checklist de 100%, diário de saves e mapa ficam como estão.
+- Compatibilidade: perfis antigos (sem `setupDone`/`myCars`/`checklist`) carregam direto, sem assistente, continuam com os 16 carros originais e ganham checklist vazio; missões novas ausentes em perfis antigos são derivadas pelo capítulo do roteiro. Um save único antigo vira o perfil “Meu save” ao carregar; se o container `perfis:v1` estiver corrompido, o app tenta o espelho `perfil:v1` e, em último caso, começa zerado. A importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
 - Trocar de navegador/aparelho ou limpar os dados do navegador **não** leva o progresso junto — use **Backup → Baixar backup (.json)** e depois **Importar backup**, ou **Copiar link de transferência** e abra o link no outro aparelho (confirme a importação). O link de transferência usa `CompressionStream` (gzip) com fallback sem compressão (`0.`) e valida/saneia o perfil ao abrir.
 
 ## Estrutura
@@ -99,11 +106,12 @@ LEONIDA_HQ/
 │  ├─ lib/setup.ts                # regras do assistente: stepsUpTo, buildSetupProfile, initialSetupFromProfile
 │  ├─ lib/search.ts               # índice e busca global (lugares, missões, perdíveis, roteiro, Randy, cofres)
 │  ├─ lib/transfer.ts             # link de transferência do save (gzip + base64url no hash) + validação
-│  ├─ lib/storage.ts              # load/save do localStorage (sem dado salvo → perfil zerado)
-│  ├─ state/ProfileContext.tsx    # estado único do perfil + ações (inclui checklist e seenVersion)
+│  ├─ lib/profiles.ts             # perfis: normalização, nomes únicos, criar/duplicar/renomear/excluir (puro)
+│  ├─ lib/storage.ts              # load/save do container de perfis + espelho do ativo (migra save antigo)
+│  ├─ state/ProfileContext.tsx    # estado único dos perfis + perfil ativo + ações
 │  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Progress100.tsx, Map.tsx e Extras.tsx)
-│  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch
-├─ tests/logic.test.ts            # 61 testes (vitest)
+│  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch, ProfileManager
+├─ tests/logic.test.ts            # 69 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 
