@@ -49,7 +49,8 @@ export function Missions() {
         </div>
         <p className="small muted">
           Clique no selo de status para alternar: <strong>bloqueada → disponível → feito → bloqueada</strong>{' '}
-          (perdido vira disponível ao clicar).
+          (perdido vira disponível ao clicar). As missões dos Capítulos 1–3 e 5 estão no{' '}
+          <a href="#/roteiro">Roteiro completo</a>.
         </p>
         <div className="chips" style={{ marginTop: 10 }}>
           <span className="chip chip--ok">✓ {counts.done} feitas</span>

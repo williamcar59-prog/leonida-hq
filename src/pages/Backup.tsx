@@ -110,7 +110,8 @@ export function Backup() {
           </div>
         )}
         <p className="small muted" style={{ marginTop: 10 }}>
-          O backup guarda: passos do roteiro, bolsas e valores da garagem, status das missões e perdíveis, dinheiro,
+          O backup guarda: progresso do roteiro dos 5 capítulos, os carros da sua garagem (inclusive os adicionados do
+          catálogo) com bolsas e valores, lugares marcados no mapa, status das missões e perdíveis do Cap. 4, dinheiro,
           relação/perfis e o diário de saves. Tamanho atual: ≈ {(json.length / 1024).toFixed(1)} KB.
         </p>
       </section>
@@ -119,8 +120,9 @@ export function Backup() {
         <h2 className="h2">Começar do zero (para outra pessoa)</h2>
         <p className="small muted">
           Este app é compartilhável: quem abrir o link começa com o <strong>perfil de exemplo do autor</strong>{' '}
-          (útil para ver como funciona). Para usar com o seu próprio save, zere tudo — ou, se você já usava este
-          navegador, continue de onde parou.
+          (Cap. 4 em andamento, 16 carros na garagem, 20 bolsas). Para jogar do zero, use o botão abaixo: o roteiro
+          começa no <strong>Capítulo 1</strong>, a garagem fica vazia (você adiciona seus carros) e o mapa sem marcações.
+          Se já usava este navegador, continue de onde parou.
         </p>
         <div className="row wrap" style={{ marginTop: 10 }}>
           <button
@@ -129,11 +131,11 @@ export function Backup() {
             onClick={() => {
               if (
                 window.confirm(
-                  'Recomeçar do zero? Isso apaga TODO o progresso deste navegador (roteiro, garagem, missões, dinheiro e saves). Baixe um backup antes se quiser guardar.',
+                  'Recomeçar do zero? Isso apaga TODO o progresso deste navegador (roteiro, garagem, mapa, missões, dinheiro e saves). Baixe um backup antes se quiser guardar.',
                 )
               ) {
                 resetClean()
-                flash('Perfil limpo criado. Bom jogo!')
+                flash('Perfil limpo criado: roteiro começa no Capítulo 1 e a garagem está vazia. Bom jogo!')
               }
             }}
           >
@@ -182,10 +184,12 @@ export function Backup() {
         <h2 className="h2">Sobre &amp; fontes</h2>
         <p className="small muted">
           <strong>Leonida HQ</strong> é um guia de fã, não oficial, sem vínculo com a Rockstar Games ou a Take-Two
-          Interactive. Conteúdo do Capítulo 4 (“Vice City, Baby”) baseado em guias de comunidade — PowerPyx,
-          GTABase, ScreenRant, GameRant, The Tab, gta6.house, gta6-game.org, GamePowerUps, ShowGamer, RareThief,
-          GTABoom, games.gg, Eurogamer, VULKK — e nos capítulos do vídeo do canal ClickBait GamePlay. Fotos de
-          veículos © Rockstar Games (via GTABase, GTA Wiki e gta6-life), usadas para referência pessoal.
+          Interactive. Capítulos 1 a 5 baseados em guias de comunidade — PowerPyx, GTABase, gta6-game.org, IGN,
+          ScreenRant, GameRant, The Tab, gta6.house, GamePowerUps, ShowGamer, RareThief, GTABoom, games.gg, Eurogamer,
+          VULKK — e nos capítulos do vídeo do canal ClickBait GamePlay. Catálogo de veículos: GTABase (fotos e campo
+          Storage). Mapa: GTA VI Landmarks Data (CC BY 4.0) — map.gtadb.org e GTA VI Mapping Community, via
+          gta6-game.org; atlas estático do mesmo mapa. Fotos de veículos © Rockstar Games, usadas para referência
+          pessoal.
         </p>
         <p className="small muted" style={{ marginTop: 8 }}>
           Nomes de missões, capacidades de porta-malas e valores podem mudar com atualizações do jogo — em caso de

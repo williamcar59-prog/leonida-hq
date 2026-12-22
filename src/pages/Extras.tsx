@@ -1,0 +1,192 @@
+import { useState } from 'react'
+import { completionFacts, goldenRules, keyUnlocks, missablesByChapter, safeCodes } from '../data/extras'
+
+function CodeRow({ code, label }: { code: string; label: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setCopied(false)
+      window.prompt('Copie o código:', code)
+    }
+  }
+  return (
+    <button type="button" className="code-copy" onClick={copy} aria-label={`Copiar código ${code} de ${label}`}>
+      {copied ? '✓ Copiado' : 'Copiar'}
+    </button>
+  )
+}
+
+function scrollToId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+export function Extras() {
+  return (
+    <div className="stack">
+      <section className="card">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Guia rápido para todos os capítulos</p>
+            <h1 className="h1">Extras: cofres, prazos e dicas</h1>
+          </div>
+          <span className="pill pill--info">{safeCodes.length} códigos</span>
+        </div>
+        <p className="small muted">
+          Um resumo prático para não perder dinheiro nem recompensas: códigos de cofres e senhas, perdíveis de cada
+          capítulo, regras que mudam entre capítulos e os desbloqueios que valem a pena correr atrás.
+        </p>
+        <div className="chips" style={{ marginTop: 10 }}>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-cofres')}>
+            Cofres e senhas
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-perdiveis')}>
+            Perdíveis por capítulo
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-regras')}>
+            Regras de ouro
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-unlocks')}>
+            Desbloqueios
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-100')}>
+            100% e pós-jogo
+          </button>
+        </div>
+      </section>
+
+      <section className="card" id="ex-cofres">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Dinheiro fácil</p>
+            <h2 className="h2">Cofres, keypads e senhas</h2>
+          </div>
+          <span className="pill pill--info">Cap. 1 ao 4</span>
+        </div>
+        <p className="small muted">
+          Toque em <strong>Copiar</strong> para levar o código. Cofres de banco do Cap. 4 (That’s Where the Money Is…)
+          têm recompensas variáveis e não entram nesta lista.
+        </p>
+        <ul className="rows" style={{ marginTop: 10 }}>
+          {safeCodes.map((s) => (
+            <li className="row code-row" key={`${s.chapter}-${s.where}-${s.code}`}>
+              <span className="pill pill--muted">{s.chapter}</span>
+              <div>
+                <div className="row__title">{s.where}</div>
+                {s.note && <div className="row__desc">{s.note}</div>}
+              </div>
+              <div className="code-row__side">
+                <code className="code-pill">{s.code}</code>
+                <CodeRow code={s.code} label={s.where} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card" id="ex-perdiveis">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Prazos</p>
+            <h2 className="h2">Perdíveis por capítulo</h2>
+          </div>
+          <span className="pill pill--warn">5 capítulos</span>
+        </div>
+        <div className="stack">
+          {missablesByChapter.map((g) => (
+            <div className="miss-block" key={g.chapter}>
+              <h3 className="miss-block__title">
+                <span className="pill pill--muted">{g.chapter}</span> {g.title}
+              </h3>
+              <ul className="rows">
+                {g.items.map((it) => (
+                  <li className="row" key={it.name}>
+                    <span className="dot dot--bags" aria-hidden="true" />
+                    <div>
+                      <div className="row__title">{it.name}</div>
+                      <div className="row__desc">
+                        <strong>{it.deadline}</strong> — {it.action}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {g.link && (
+                <div className="row wrap" style={{ marginTop: 8 }}>
+                  <a className="btn btn--sm btn--brand" href={g.link.href}>
+                    {g.link.label}
+                  </a>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card" id="ex-regras">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Antes de avançar</p>
+            <h2 className="h2">Regras de ouro</h2>
+          </div>
+        </div>
+        <ul className="rows">
+          {goldenRules.map((r) => (
+            <li className="row" key={r.title}>
+              <span className="dot dot--save" aria-hidden="true" />
+              <div>
+                <div className="row__title">{r.title}</div>
+                <div className="row__desc">{r.text}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card" id="ex-unlocks">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Ferramentas e sistemas</p>
+            <h2 className="h2">Desbloqueios que valem ouro</h2>
+          </div>
+          <span className="pill pill--info">{keyUnlocks.length} itens</span>
+        </div>
+        <ul className="rows">
+          {keyUnlocks.map((u) => (
+            <li className="row" key={`${u.chapter}-${u.mission}-${u.unlock}`}>
+              <span className="pill pill--muted">{u.chapter}</span>
+              <div>
+                <div className="row__title">
+                  {u.unlock} <span className="muted">· {u.mission}</span>
+                </div>
+                <div className="row__desc">{u.why}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card" id="ex-100">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Longo prazo</p>
+            <h2 className="h2">100% e pós-jogo</h2>
+          </div>
+        </div>
+        <ul className="tips">
+          {completionFacts.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+        <div className="callout" style={{ marginTop: 10 }}>
+          <strong>Dica:</strong> use a aba <a href="#/mapa">Mapa</a> para marcar os lugares que já visitou, a aba{' '}
+          <a href="#/garagem">Garagem</a> para controlar bolsas e valores e a aba <a href="#/backup">Backup</a> para
+          exportar seu progresso em JSON.
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -50,6 +50,10 @@ export function Missables() {
           O que é único, onde fica e até quando dá tempo. Clique no status para alternar:{' '}
           <strong>pendente → feito → perdido → pendente</strong>.
         </p>
+        <p className="small muted" style={{ marginTop: 6 }}>
+          Esta lista cobre o <strong>Capítulo 4</strong>. Para os perdíveis dos Capítulos 1, 2, 3 e 5, veja a aba{' '}
+          <a href="#/extras">Extras</a>.
+        </p>
         <div className="chips" style={{ marginTop: 10 }}>
           <span className="chip chip--warn">◐ {counts.pending} pendentes</span>
           <span className="chip chip--ok">✓ {counts.done} feitos</span>

@@ -30,7 +30,7 @@ export default defineConfig(() => {
           name: 'Leonida HQ — GTA 6 Companion',
           short_name: 'Leonida HQ',
           description:
-            'Painel companheiro do GTA 6: roteiro do Capítulo 4, missões e perdíveis, garagem com bolsas, loot, dinheiro e preparação para o final.',
+            'Guia companheiro do GTA 6: roteiro completo dos Capítulos 1 a 5, mapa interativo de Leonida, missões e perdíveis, garagem com catálogo de carros e bolsas, cofres, dinheiro e preparação para o final.',
           lang: 'pt-BR',
           // start_url/scope OMITIDOS: o plugin aplica o `base` (local '/' ou '/leonida-hq/').
           display: 'standalone',

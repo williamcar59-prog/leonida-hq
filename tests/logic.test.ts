@@ -1,6 +1,24 @@
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { allCars, allCarsById, pickerCars, presetIds, resolveMyCars } from '../src/data/allCars'
+import { catalogCars } from '../src/data/catalog'
 import { cars } from '../src/data/cars'
+import { safeCodes, keyUnlocks, missablesByChapter } from '../src/data/extras'
+import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS } from '../src/data/mapMeta'
 import { missions } from '../src/data/missions'
+import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
+import {
+  countRoadmapSteps,
+  firstOpenRoadmapStep,
+  phasesOfChapter,
+  roadmapChapters,
+  roadmapPhases,
+  roadmapSteps,
+  stepsOfChapter,
+  totalRoadmapSteps,
+} from '../src/data/roadmap'
 import { makeAuthorProfile, makeCleanProfile, seedGarage } from '../src/data/seed'
 import { steps, totalSteps } from '../src/data/steps'
 import {
@@ -161,6 +179,238 @@ describe('dinheiro e final', () => {
 
     p.relationship.jasonProfile = 'Psycho'
     expect(endingReadiness(p).ready).toBe(false)
+  })
+})
+
+const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'public')
+
+describe('roteiro completo (Capítulos 1 a 5)', () => {
+  it('tem os 5 capítulos com passos e fases próprias', () => {
+    expect(roadmapChapters.map((c) => c.n)).toEqual([1, 2, 3, 4, 5])
+    expect(totalRoadmapSteps).toBeGreaterThan(130)
+    expect(roadmapPhases.length).toBeGreaterThan(15)
+    for (const ch of roadmapChapters) {
+      const list = stepsOfChapter(ch.n)
+      const ph = phasesOfChapter(ch.n)
+      expect(list.length, `cap ${ch.n} sem passos`).toBeGreaterThan(10)
+      expect(ph.length, `cap ${ch.n} sem fases`).toBeGreaterThan(1)
+      expect(ch.title.length).toBeGreaterThan(3)
+      expect(ch.warning.text.length).toBeGreaterThan(20)
+      expect(ch.mustKnow.length).toBeGreaterThanOrEqual(4)
+    }
+  })
+
+  it('mantém chaves únicas e a compatibilidade do Capítulo 4 (1..43)', () => {
+    const keys = roadmapSteps.map((s) => s.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const ch4 = stepsOfChapter(4)
+    expect(ch4).toHaveLength(43)
+    expect(ch4.map((s) => s.key)).toEqual(Array.from({ length: 43 }, (_, i) => String(i + 1)))
+    expect(roadmapSteps.filter((s) => s.chapter !== 4).every((s) => /^c[1235]-\d+$/.test(s.key))).toBe(true)
+  })
+
+  it('cada passo referencia uma fase existente do mesmo capítulo e numera 1..N', () => {
+    for (const ch of roadmapChapters) {
+      const list = stepsOfChapter(ch.n)
+      const phaseIds = new Set(phasesOfChapter(ch.n).map((p) => p.id))
+      expect(list.map((s) => s.n)).toEqual(list.map((_, i) => i + 1))
+      for (const s of list) {
+        expect(phaseIds.has(s.phase), `fase ${s.phase} de ${s.key}`).toBe(true)
+        expect(s.title.length).toBeGreaterThan(2)
+        expect(s.detail.length).toBeGreaterThan(5)
+      }
+    }
+    const allPhaseIds = new Set(roadmapPhases.map((p) => p.id))
+    expect(roadmapSteps.every((s) => allPhaseIds.has(s.phase))).toBe(true)
+  })
+
+  it('inclui as missões principais dos outros capítulos', () => {
+    const titles = roadmapSteps.map((s) => s.title)
+    for (const name of [
+      'Gone Fishing',
+      'Tourist Trap',
+      'Discharge Time',
+      'Moses',
+      'Daily Driver',
+      'Coffee Break',
+      'Checking Out',
+      'Welcome to Vice City',
+      'Meet the Heders',
+      "Clonin' Keys, Makin' GS",
+      'The Missing Link',
+      'The Cartel Heist',
+      'Bird in the Hand',
+      'Taking Liberties',
+      'Honest Abe',
+      'The End of the Road',
+    ]) {
+      expect(titles, name).toContain(name)
+    }
+  })
+
+  it('perfil do autor já fechou 1–3 e está no passo 1 do Cap. 4; perfil limpo começa no Cap. 1', () => {
+    const author = makeAuthorProfile()
+    for (const n of [1, 2, 3]) {
+      const ct = countRoadmapSteps(stepsOfChapter(n), author.steps)
+      expect(ct.done).toBe(ct.total)
+    }
+    expect(countRoadmapSteps(stepsOfChapter(4), author.steps).done).toBe(0)
+    const nextAuthor = firstOpenRoadmapStep(author.steps)
+    expect(nextAuthor?.chapter).toBe(4)
+    expect(nextAuthor?.n).toBe(1)
+
+    const clean = makeCleanProfile()
+    expect(clean.steps).toEqual({})
+    const nextClean = firstOpenRoadmapStep(clean.steps)
+    expect(nextClean?.chapter).toBe(1)
+    expect(nextClean?.key).toBe('c1-1')
+    expect(nextClean?.title).toBe('Gone Fishing')
+  })
+
+  it('conta passos do roteiro e retorna null quando tudo está feito', () => {
+    const none = countRoadmapSteps(roadmapSteps, {})
+    expect(none).toEqual({ done: 0, total: totalRoadmapSteps, pct: 0 })
+    const all = Object.fromEntries(roadmapSteps.map((s) => [s.key, true]))
+    expect(countRoadmapSteps(roadmapSteps, all).pct).toBe(100)
+    expect(firstOpenRoadmapStep(all)).toBeNull()
+  })
+})
+
+describe('catálogo de carros e minha garagem', () => {
+  it('preserva os 16 originais e adiciona mais de 100 carros do catálogo', () => {
+    expect(cars).toHaveLength(16)
+    expect(presetIds).toHaveLength(16)
+    expect(catalogCars.length).toBeGreaterThanOrEqual(110)
+    expect(allCars).toHaveLength(16 + catalogCars.length)
+    expect(pickerCars).toHaveLength(allCars.length)
+    expect(new Set(allCars.map((c) => c.id)).size).toBe(allCars.length)
+    expect(Object.keys(allCarsById)).toHaveLength(allCars.length)
+  })
+
+  it('todo carro do catálogo tem foto local, capacidade válida e dados preenchidos', () => {
+    let withTrunk = 0
+    for (const c of catalogCars) {
+      expect(c.id.startsWith('cat-'), c.id).toBe(true)
+      expect(c.catalog).toBe(true)
+      expect([0, 2, 4, 6, 10], `${c.id} cap ${c.capacity}`).toContain(c.capacity)
+      if (c.capacity > 0) withTrunk++
+      expect(c.name.length, c.id).toBeGreaterThan(1)
+      expect(c.official.length, c.id).toBeGreaterThan(1)
+      expect(c.real.length, c.id).toBeGreaterThan(3)
+      expect(c.tags.length, c.id).toBeGreaterThanOrEqual(2)
+      expect(c.note.length, c.id).toBeGreaterThan(10)
+      expect(existsSync(resolve(publicDir, c.image)), c.image).toBe(true)
+      expect(c.id).not.toBe('cat-furia')
+      expect(c.id).not.toBe('cat-contender')
+    }
+    expect(withTrunk).toBeGreaterThan(80)
+  })
+
+  it('resolve os carros da garagem ignorando ids desconhecidos e duplicados', () => {
+    const resolved = resolveMyCars(['cat-hellion', 'speedo', 'nao-existe', 'cat-hellion', 'cat-burrito'])
+    expect(resolved.map((c) => c.id)).toEqual(['cat-hellion', 'speedo', 'cat-burrito'])
+    expect(resolveMyCars([])).toEqual([])
+  })
+
+  it('soma bolsas e transporte usando os carros escolhidos', () => {
+    const my = resolveMyCars(['speedo', 'cat-burrito', 'cat-hellion', 'cat-buccaneer'])
+    const t = garageTotals(my, {
+      speedo: { q: 10, v: 500_000 },
+      'cat-burrito': { q: 10, v: 100_000 },
+      'cat-hellion': { q: 3, v: 60_000 },
+    })
+    expect(t.totalCars).toBe(4)
+    expect(t.carsWithTrunk).toBe(4)
+    expect(t.spaces).toBe(10 + 10 + 6 + 2)
+    expect(t.bags).toBe(23)
+    expect(t.value).toBe(660_000)
+    expect(planTransport(my, 14).perTrip).toBe(14)
+    expect(planTransport(my, 15).trips).toBe(2)
+  })
+
+  it('perfil do autor tem os 16 carros; perfil limpo começa com a garagem vazia', () => {
+    const author = makeAuthorProfile()
+    expect(author.myCars).toEqual(presetIds)
+    expect(garageTotals(resolveMyCars(author.myCars), author.garage).bags).toBe(20)
+
+    const clean = makeCleanProfile()
+    expect(clean.myCars).toEqual([])
+    expect(clean.garage).toEqual({})
+    expect(clean.mapFound).toEqual([])
+  })
+
+  it('valida myCars e mapFound no import/backup e mantém compatibilidade com perfis antigos', () => {
+    const legacy = validateProfile({ version: 1, origin: 'proprio', garage: {}, missions: {} })
+    expect(legacy?.myCars).toEqual(presetIds)
+    expect(legacy?.mapFound).toEqual([])
+
+    const custom = validateProfile({
+      version: 1,
+      origin: 'proprio',
+      myCars: ['cat-hellion', 'cat-hellion', 'nao-existe', 42, 'speedo'],
+      mapFound: ['L16', 'L16', '', 7, 'x'.repeat(40), 'L524'],
+    })
+    expect(custom?.myCars).toEqual(['cat-hellion', 'speedo'])
+    expect(custom?.mapFound).toEqual(['L16', 'L524'])
+
+    const author = makeAuthorProfile()
+    author.myCars = ['speedo', 'cat-buccaneer']
+    author.mapFound = ['L16', 'L304']
+    const round = parseProfileJson(JSON.stringify(author))
+    expect(round?.myCars).toEqual(['speedo', 'cat-buccaneer'])
+    expect(round?.mapFound).toEqual(['L16', 'L304'])
+    expect(round?.steps).toEqual(author.steps)
+  })
+})
+
+describe('mapa interativo', () => {
+  it('tem os 981 lugares com categorias válidas e ids únicos', () => {
+    expect(PLACES).toHaveLength(981)
+    expect(new Set(PLACES.map((p) => p.id)).size).toBe(981)
+    for (const c of PLACE_CATEGORIES) {
+      expect(MAP_CAT_META[c]).toBeDefined()
+      expect(MAP_CAT_ORDER).toContain(c)
+    }
+    expect(MAP_CAT_ORDER).toHaveLength(PLACE_CATEGORIES.length)
+    expect(PLACES.every((p) => MAP_CAT_ORDER.includes(p.c))).toBe(true)
+    expect(PLACES.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.n.length > 0)).toBe(true)
+  })
+
+  it('converte coordenadas do jogo para o atlas e tem a imagem do mapa', () => {
+    expect(placeToAtlas(MAP_ATLAS.minX, MAP_ATLAS.maxY)).toEqual({ u: 0, v: 0 })
+    expect(placeToAtlas(MAP_ATLAS.maxX, MAP_ATLAS.minY)).toEqual({ u: MAP_ATLAS.width, v: MAP_ATLAS.height })
+    const y = placeToAtlas(1958.1, 1590.8) // Y Vice City (Ocean Beach)
+    expect(y.u).toBeGreaterThan(940)
+    expect(y.u).toBeLessThan(1050)
+    expect(y.v).toBeGreaterThan(570)
+    expect(y.v).toBeLessThan(670)
+    expect(existsSync(resolve(publicDir, 'mapa', 'leonida-atlas.webp'))).toBe(true)
+  })
+
+  it('atalhos do guia existem no mapa', () => {
+    const ids = new Set(PLACES.map((p) => p.id))
+    expect(MAP_QUICK_PICKS.length).toBeGreaterThanOrEqual(5)
+    for (const q of MAP_QUICK_PICKS) expect(ids.has(q.id), q.label).toBe(true)
+  })
+})
+
+describe('extras (cofres, perdíveis e desbloqueios)', () => {
+  it('lista códigos de cofre e senhas dos capítulos 1 a 4', () => {
+    expect(safeCodes.length).toBeGreaterThanOrEqual(12)
+    const codes = safeCodes.map((s) => s.code)
+    for (const c of ['0420', '7700', '6823', '6969', '0300', '3718', '92665', 'Muffins – Queen – 15']) {
+      expect(codes, c).toContain(c)
+    }
+    expect(codes.filter((c) => c === '3718')).toHaveLength(1)
+  })
+
+  it('cobre os 5 capítulos nos perdíveis e tem desbloqueios-chave', () => {
+    expect(missablesByChapter.map((g) => g.chapter)).toEqual(['Cap. 1', 'Cap. 2', 'Cap. 3', 'Cap. 4', 'Cap. 5'])
+    expect(missablesByChapter.every((g) => g.items.length > 0)).toBe(true)
+    const unlocks = keyUnlocks.map((u) => `${u.mission} ${u.unlock}`).join(' | ')
+    for (const k of ['Slim Jim', 'Coffee Break', '8 garagens', 'Cut-Off Tool', 'Snap Gun', 'Car Key Cloner']) {
+      expect(unlocks, k).toContain(k)
+    }
   })
 })
 

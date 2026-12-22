@@ -3,11 +3,13 @@ export type TabId =
   | 'roteiro'
   | 'missoes'
   | 'perdiveis'
+  | 'mapa'
   | 'garagem'
   | 'loot'
   | 'dinheiro'
   | 'final'
   | 'saves'
+  | 'extras'
   | 'backup'
 
 export interface TabDef {
@@ -21,11 +23,13 @@ export const TABS: TabDef[] = [
   { id: 'roteiro', label: 'Roteiro', short: 'Roteiro' },
   { id: 'missoes', label: 'Missões', short: 'Missões' },
   { id: 'perdiveis', label: 'Perdíveis', short: 'Perdíveis' },
+  { id: 'mapa', label: 'Mapa', short: 'Mapa' },
   { id: 'garagem', label: 'Garagem', short: 'Garagem' },
   { id: 'loot', label: 'Loot', short: 'Loot' },
   { id: 'dinheiro', label: 'Dinheiro', short: 'Dinheiro' },
   { id: 'final', label: 'Final', short: 'Final' },
   { id: 'saves', label: 'Saves', short: 'Saves' },
+  { id: 'extras', label: 'Extras', short: 'Extras' },
   { id: 'backup', label: 'Backup', short: 'Backup' },
 ]
 

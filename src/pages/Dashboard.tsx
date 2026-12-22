@@ -1,49 +1,59 @@
 import { Rich } from '../components/Rich'
-import { cars } from '../data/cars'
+import { resolveMyCars } from '../data/allCars'
 import { missables } from '../data/missables'
 import { missions } from '../data/missions'
-import { phases, steps, totalSteps } from '../data/steps'
 import {
-  countSteps,
+  countRoadmapSteps,
+  firstOpenRoadmapStep,
+  roadmapChapters,
+  roadmapSteps,
+  stepsOfChapter,
+} from '../data/roadmap'
+import {
   endingReadiness,
-  firstOpenStep,
   fmtUSD,
   garageTotals,
   missionCounts,
   moneyStats,
 } from '../lib/logic'
-import { missedLabel, missionLabel, resolveMissed, resolveMission } from '../lib/view'
+import { missedLabel, resolveMissed, resolveMission } from '../lib/view'
 import { useProfile } from '../state/ProfileContext'
 
 const links: { tab: string; icon: string; title: string; desc: string }[] = [
-  { tab: 'roteiro', icon: '🧭', title: 'Roteiro', desc: 'Os 43 passos do Cap. 4, na ordem, com prazos e saves.' },
-  { tab: 'missoes', icon: '🎯', title: 'Missões', desc: 'Principais, extras, opcionais e strands — com status.' },
-  { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'O que some, onde fica e até quando dá tempo.' },
-  { tab: 'garagem', icon: '🚗', title: 'Garagem', desc: '16 carros com foto, porta-malas, bolsas e valores.' },
+  { tab: 'roteiro', icon: '🧭', title: 'Roteiro', desc: 'Capítulos 1 a 5: o caminho completo, do início ao final.' },
+  { tab: 'missoes', icon: '🎯', title: 'Missões', desc: 'Missões do Cap. 4: principais, extras, opcionais e strands.' },
+  { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'O que some no Cap. 4, onde fica e até quando dá tempo.' },
+  { tab: 'mapa', icon: '🗺️', title: 'Mapa', desc: 'Leonida interativo: 981 lugares, busca e categorias.' },
+  { tab: 'garagem', icon: '🚗', title: 'Garagem', desc: 'Adicione carros do catálogo, veja porta-malas e bolsas.' },
   { tab: 'loot', icon: '💰', title: 'Loot & receptadores', desc: 'Onde estão as bolsas e para quem vender cada tipo.' },
   { tab: 'dinheiro', icon: '🏦', title: 'Dinheiro & BuckMe', desc: 'Carteira, conta e a corrida até os US$ 2 milhões.' },
   { tab: 'final', icon: '♥', title: 'Final', desc: 'Relação, Perfil Criminal e checklist do melhor final.' },
   { tab: 'saves', icon: '💾', title: 'Saves', desc: 'Os 5 saves manuais recomendados e o diário dos seus.' },
+  { tab: 'extras', icon: '🧰', title: 'Extras', desc: 'Cofres e senhas, perdíveis por capítulo e dicas.' },
   { tab: 'backup', icon: '📦', title: 'Backup', desc: 'Exportar, importar, instalar o app e fontes.' },
 ]
 
 export function Dashboard() {
   const { profile } = useProfile()
-  const stepCount = countSteps(totalSteps, profile.steps)
-  const garage = garageTotals(cars, profile.garage)
+  const myCars = resolveMyCars(profile.myCars)
+  const overall = countRoadmapSteps(roadmapSteps, profile.steps)
+  const garage = garageTotals(myCars, profile.garage)
   const money = moneyStats(profile.money)
   const mCounts = missionCounts(
     Object.fromEntries(missions.map((m) => [m.id, resolveMission(profile, m)])),
   )
   const readiness = endingReadiness(profile)
 
-  const nextN = firstOpenStep(totalSteps, profile.steps)
-  const nextStep = steps.find((s) => s.n === nextN)
-  const nextPhase = nextStep ? phases.find((p) => p.id === nextStep.phase) : null
+  const nextStep = firstOpenRoadmapStep(profile.steps)
+  const nextChapter = nextStep
+    ? (roadmapChapters.find((c) => c.n === nextStep.chapter) ?? null)
+    : null
+  const activeChapterN = nextStep?.chapter ?? 5
 
   const pending = missables
     .map((m) => ({ m, status: resolveMissed(profile, m) }))
     .filter((x) => x.status === 'pending')
+  const missedDone = missables.filter((m) => resolveMissed(profile, m) === 'done').length
 
   const doneHighlights = missions
     .filter((m) => resolveMission(profile, m) === 'done')
@@ -54,11 +64,11 @@ export function Dashboard() {
   return (
     <div className="stack">
       <section className="hero">
-        <p className="hero__kicker">Capítulo 4 · Vice City, Baby</p>
+        <p className="hero__kicker">GTA 6 Companion · Capítulos 1 a 5</p>
         <h1 className="hero__title">Seu QG do GTA 6, em um só lugar.</h1>
         <p className="hero__lead">
-          Roteiro, missões, perdíveis, garagem com bolsas, dinheiro e preparação para o final — tudo salvo
-          no seu navegador.
+          Roteiro completo do início ao final, mapa interativo de Leonida, missões e perdíveis, garagem com catálogo de
+          carros e bolsas, dinheiro e preparação para o final — tudo salvo no seu navegador.
         </p>
         <div className="row wrap" style={{ marginTop: 12 }}>
           <span className={`pill ${isAuthor ? 'pill--warn' : 'pill--info'}`}>
@@ -72,7 +82,7 @@ export function Dashboard() {
       <section className="stats" aria-label="Resumo do progresso">
         <div className="stat stat--teal">
           <span className="stat__num">
-            {stepCount.done}/{stepCount.total}
+            {overall.done}/{overall.total}
           </span>
           <span className="stat__lbl">passos do roteiro concluídos</span>
         </div>
@@ -80,7 +90,9 @@ export function Dashboard() {
           <span className="stat__num">
             {garage.bags} {garage.bags === 1 ? 'bolsa' : 'bolsas'}
           </span>
-          <span className="stat__lbl">{fmtUSD(garage.value)} guardados em {garage.carsWithBags} carros</span>
+          <span className="stat__lbl">
+            {fmtUSD(garage.value)} em {garage.carsWithBags} de {garage.totalCars} carros na garagem
+          </span>
         </div>
         <div className="stat stat--purple">
           <span className="stat__num">{money.pct}%</span>
@@ -88,24 +100,63 @@ export function Dashboard() {
         </div>
         <div className="stat stat--warn">
           <span className="stat__num">{mCounts.done}</span>
-          <span className="stat__lbl">missões marcadas como feitas</span>
+          <span className="stat__lbl">missões do Cap. 4 marcadas como feitas</span>
         </div>
       </section>
 
-      {nextStep ? (
+      <section className="card">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Sua jornada</p>
+            <h2 className="h2">Progresso por capítulo</h2>
+          </div>
+          <span className="pill pill--info">{overall.pct}% do jogo</span>
+        </div>
+        <ul className="rows">
+          {roadmapChapters.map((c) => {
+            const ct = countRoadmapSteps(stepsOfChapter(c.n), profile.steps)
+            const complete = ct.total > 0 && ct.done === ct.total
+            const started = ct.done > 0
+            return (
+              <li key={c.n}>
+                <a className="row row--link" href={`#/roteiro?cap=${c.n}`}>
+                  <span className={`chapnum ${complete ? 'is-done' : started ? 'is-progress' : ''}`} aria-hidden="true">
+                    {complete ? '✓' : c.n}
+                  </span>
+                  <div>
+                    <div className="row__title">
+                      Cap. {c.n} · {c.title}
+                    </div>
+                    <div className="row__desc">{c.region}</div>
+                    <div className="minibar" aria-hidden="true">
+                      <span style={{ width: `${ct.pct}%` }} />
+                    </div>
+                  </div>
+                  <span className={`pill ${complete ? 'pill--ok' : started ? 'pill--info' : 'pill--muted'}`}>
+                    {complete ? 'Concluído' : `${ct.done}/${ct.total}`}
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      {nextStep && nextChapter ? (
         <section className="card card--next">
           <div className="sec-head">
             <div>
-              <p className="kicker">Próximo passo do roteiro</p>
+              <p className="kicker">
+                Próximo passo · Capítulo {nextChapter.n} — {nextChapter.title}
+              </p>
               <h2>
                 {nextStep.n}. {nextStep.title}
               </h2>
             </div>
-            <a className="btn btn--brand" href="#/roteiro">
+            <a className="btn btn--brand" href={`#/roteiro?cap=${nextChapter.n}`}>
               Abrir roteiro →
             </a>
           </div>
-          {nextPhase && <p className="small muted">{nextPhase.title}</p>}
           <p className="step-detail">
             <Rich text={nextStep.detail} />
           </p>
@@ -113,64 +164,93 @@ export function Dashboard() {
       ) : (
         <section className="card card--ok">
           <h2>Roteiro completo! 🎉</h2>
-          <p className="muted">Você marcou todos os 43 passos. Boa sorte no Capítulo 5.</p>
+          <p className="muted">Você marcou todos os passos dos cinco capítulos. Aproveite o pós-jogo para fechar 100%.</p>
         </section>
       )}
 
-      <section className="card card--warn">
-        <h2>⚠️ Regra de ouro antes de Sunset</h2>
-        <p className="small">
-          <strong>Não pegue a carta da recepção do Y Hotel</strong> antes de fechar as pendências e salvar
-          manualmente. A carta inicia Sunset → 6–7 missões emendadas até o Capítulo 5, sem free roam.
-        </p>
-        <div className="row wrap" style={{ marginTop: 8 }}>
-          <a className="btn btn--sm" href="#/roteiro">
-            Ver passos finais
-          </a>
-          <a className="btn btn--sm" href="#/backup">
-            Exportar backup
-          </a>
-        </div>
-      </section>
+      {nextChapter && (
+        <section className="card card--warn">
+          <h2>⚠️ {nextChapter.warning.title}</h2>
+          <p className="small">{nextChapter.warning.text}</p>
+          <div className="row wrap" style={{ marginTop: 8 }}>
+            <a className="btn btn--sm" href={`#/roteiro?cap=${nextChapter.n}`}>
+              Ver passos do Cap. {nextChapter.n}
+            </a>
+            <a className="btn btn--sm" href="#/extras">
+              Cofres e dicas
+            </a>
+            <a className="btn btn--sm" href="#/backup">
+              Exportar backup
+            </a>
+          </div>
+        </section>
+      )}
 
-      <section className="card">
-        <div className="sec-head">
-          <h2>Prazos abertos</h2>
-          <span className="pill pill--warn">{pending.length} pendentes</span>
-        </div>
-        {pending.length === 0 ? (
-          <p className="muted small">Nenhum perdível pendente. 👏</p>
-        ) : (
-          <ul className="rows">
-            {pending.slice(0, 6).map(({ m }) => (
-              <li className="row" key={m.id}>
-                <span className={`dot dot--${m.seedStatus}`} aria-hidden="true" />
-                <div>
-                  <div className="row__title">{m.name}</div>
-                  <div className="row__desc">
-                    {m.where} · <strong>{m.deadline}</strong>
+      {activeChapterN >= 4 ? (
+        <section className="card">
+          <div className="sec-head">
+            <div>
+              <p className="kicker">Capítulo 4 · prazos</p>
+              <h2 className="h2">Perdíveis abertos</h2>
+            </div>
+            <span className="pill pill--warn">{pending.length} pendentes</span>
+          </div>
+          {pending.length === 0 ? (
+            <p className="muted small">Nenhum perdível do Cap. 4 pendente. 👏</p>
+          ) : (
+            <ul className="rows">
+              {pending.slice(0, 6).map(({ m }) => (
+                <li className="row" key={m.id}>
+                  <span className={`dot dot--${m.seedStatus}`} aria-hidden="true" />
+                  <div>
+                    <div className="row__title">{m.name}</div>
+                    <div className="row__desc">
+                      {m.where} · <strong>{m.deadline}</strong>
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {pending.length > 6 && (
-          <p className="small muted" style={{ marginTop: 8 }}>
-            + {pending.length - 6} outros —{' '}
-            <a href="#/perdiveis">ver todos os perdíveis</a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {pending.length > 6 && (
+            <p className="small muted" style={{ marginTop: 8 }}>
+              + {pending.length - 6} outros — <a href="#/perdiveis">ver todos os perdíveis</a>
+            </p>
+          )}
+        </section>
+      ) : (
+        <section className="card">
+          <div className="sec-head">
+            <div>
+              <p className="kicker">Capítulo {activeChapterN} · prazos</p>
+              <h2 className="h2">Perdíveis e prazos</h2>
+            </div>
+            <span className="pill pill--info">Cap. {activeChapterN}</span>
+          </div>
+          <p className="small muted">
+            Os prazos que importam agora estão no roteiro do capítulo. Na aba Extras você encontra os perdíveis de todos
+            os capítulos e os cofres com códigos.
           </p>
-        )}
-      </section>
+          <div className="row wrap" style={{ marginTop: 8 }}>
+            <a className="btn btn--sm btn--brand" href={`#/roteiro?cap=${activeChapterN}`}>
+              Abrir roteiro do Cap. {activeChapterN}
+            </a>
+            <a className="btn btn--sm" href="#/extras">
+              Perdíveis e cofres
+            </a>
+          </div>
+        </section>
+      )}
 
-      <section className="card">
-        <div className="sec-head">
-          <h2>Concluído</h2>
-          <span className="pill pill--ok">{doneHighlights.length} itens</span>
-        </div>
-        {doneHighlights.length === 0 ? (
-          <p className="muted small">Nada marcado como feito ainda.</p>
-        ) : (
+      {doneHighlights.length > 0 && (
+        <section className="card">
+          <div className="sec-head">
+            <div>
+              <p className="kicker">Capítulo 4</p>
+              <h2 className="h2">Missões já feitas</h2>
+            </div>
+            <span className="pill pill--ok">{doneHighlights.length} itens</span>
+          </div>
           <ul className="chips">
             {doneHighlights.map((name) => (
               <li className="chip chip--ok" key={name}>
@@ -178,17 +258,18 @@ export function Dashboard() {
               </li>
             ))}
           </ul>
-        )}
-        <p className="small muted" style={{ marginTop: 10 }}>
-          Feito até aqui no exemplo: {missionLabel.done.toLowerCase()} ·{' '}
-          {missables.filter((m) => resolveMissed(profile, m) === 'done').length} perdíveis resolvidos ·{' '}
-          {missedLabel.pending.toLowerCase()} {pending.length}
-        </p>
-      </section>
+          <p className="small muted" style={{ marginTop: 10 }}>
+            {missedDone} perdíveis do Cap. 4 resolvidos · {missedLabel.pending.toLowerCase()} {pending.length}.
+          </p>
+        </section>
+      )}
 
       <section className="card card--ok">
         <div className="sec-head">
-          <h2>Preparação para o melhor final</h2>
+          <div>
+            <p className="kicker">Capítulo 5 · melhor final</p>
+            <h2 className="h2">Preparação para o final</h2>
+          </div>
           <span className={`pill ${readiness.ready ? 'pill--ok' : 'pill--warn'}`}>
             {readiness.ready ? 'Pronto ✓' : 'Faltam itens'}
           </span>
@@ -220,6 +301,14 @@ export function Dashboard() {
             </div>
           </li>
         </ul>
+        <div className="row wrap" style={{ marginTop: 10 }}>
+          <a className="btn btn--sm" href="#/final">
+            Abrir checklist do final
+          </a>
+          <a className="btn btn--sm" href="#/mapa">
+            Explorar o mapa
+          </a>
+        </div>
       </section>
 
       <section>

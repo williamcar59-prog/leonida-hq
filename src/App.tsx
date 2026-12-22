@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 import { ProfileProvider, useProfile } from './state/ProfileContext'
 import { TABS, tabFromHash } from './tabs'
 import type { TabId } from './tabs'
-import { countSteps } from './lib/logic'
-import { totalSteps } from './data/steps'
+import { countRoadmapSteps, roadmapSteps } from './data/roadmap'
 import { Dashboard } from './pages/Dashboard'
 import { Roadmap } from './pages/Roadmap'
 import { Missions } from './pages/Missions'
@@ -14,7 +13,11 @@ import { Loot } from './pages/Loot'
 import { Money } from './pages/Money'
 import { FinalPrep } from './pages/FinalPrep'
 import { Saves } from './pages/Saves'
+import { Extras } from './pages/Extras'
 import { Backup } from './pages/Backup'
+
+// O mapa carrega sob demanda: os 981 lugares + lógica de pan/zoom ficam num chunk separado.
+const MapPage = lazy(() => import('./pages/Map').then((m) => ({ default: m.MapPage })))
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -87,7 +90,7 @@ function Shell() {
     setCanInstall(false)
   }
 
-  const steps = countSteps(totalSteps, profile.steps)
+  const steps = countRoadmapSteps(roadmapSteps, profile.steps)
 
   return (
     <div className="app">
@@ -99,11 +102,11 @@ function Shell() {
             </span>
             <span className="brand__txt">
               <span className="brand__title">Leonida HQ</span>
-              <span className="brand__sub">GTA 6 · Capítulo 4 — Vice City, Baby</span>
+              <span className="brand__sub">GTA 6 · guia completo · Capítulos 1 a 5</span>
             </span>
           </a>
           <div className="top__right">
-            <span className="top__pill" title="Passos do roteiro concluídos">
+            <span className="top__pill" title="Passos do roteiro concluídos (Capítulos 1 a 5)">
               {steps.done}/{steps.total}
             </span>
             {canInstall && (
@@ -132,11 +135,23 @@ function Shell() {
         {tab === 'roteiro' && <Roadmap />}
         {tab === 'missoes' && <Missions />}
         {tab === 'perdiveis' && <Missables />}
+        {tab === 'mapa' && (
+          <Suspense
+            fallback={
+              <section className="card">
+                <p className="muted">Carregando mapa de Leonida…</p>
+              </section>
+            }
+          >
+            <MapPage />
+          </Suspense>
+        )}
         {tab === 'garagem' && <Garage />}
         {tab === 'loot' && <Loot />}
         {tab === 'dinheiro' && <Money />}
         {tab === 'final' && <FinalPrep />}
         {tab === 'saves' && <Saves />}
+        {tab === 'extras' && <Extras />}
         {tab === 'backup' && <Backup />}
       </main>
 

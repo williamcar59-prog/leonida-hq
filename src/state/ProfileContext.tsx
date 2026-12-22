@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { carsById } from '../data/cars'
+import { allCarsById, isKnownCarId } from '../data/allCars'
 import { makeAuthorProfile, makeCleanProfile } from '../data/seed'
 import type { MissedStatus, MissionStatus, Profile } from '../types'
 import { loadProfile, saveProfile } from '../lib/storage'
 
 interface ProfileContextValue {
   profile: Profile
-  toggleStep: (n: number, done: boolean) => void
+  toggleStep: (key: string, done: boolean) => void
+  addCar: (id: string) => void
+  removeCar: (id: string) => void
   setBag: (carId: string, q: number) => void
   setBagValue: (carId: string, v: number) => void
   clearBag: (carId: string) => void
@@ -18,6 +20,8 @@ interface ProfileContextValue {
   setRelationship: (patch: Partial<Profile['relationship']>) => void
   addSave: (slot: string, note: string) => void
   removeSave: (id: string) => void
+  setMapFound: (placeId: string, found: boolean) => void
+  clearMapFound: () => void
   replaceProfile: (p: Profile) => void
   resetClean: () => void
   resetAuthor: () => void
@@ -41,17 +45,34 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     saveProfile(profile)
   }, [profile])
 
-  const toggleStep = useCallback((n: number, done: boolean) => {
+  const toggleStep = useCallback((key: string, done: boolean) => {
     setProfile((p) => {
       const steps = { ...p.steps }
-      if (done) steps[String(n)] = true
-      else delete steps[String(n)]
+      if (done) steps[key] = true
+      else delete steps[key]
       return { ...p, origin: 'proprio', steps }
     })
   }, [])
 
+  const addCar = useCallback((id: string) => {
+    if (!isKnownCarId(id)) return
+    setProfile((p) => {
+      if (p.myCars.includes(id)) return p
+      return { ...p, origin: 'proprio', myCars: [...p.myCars, id] }
+    })
+  }, [])
+
+  const removeCar = useCallback((id: string) => {
+    setProfile((p) => {
+      if (!p.myCars.includes(id) && !p.garage[id]) return p
+      const garage = { ...p.garage }
+      delete garage[id]
+      return { ...p, origin: 'proprio', myCars: p.myCars.filter((c) => c !== id), garage }
+    })
+  }, [])
+
   const setBag = useCallback((carId: string, q: number) => {
-    const cap = carsById[carId]?.capacity ?? 0
+    const cap = allCarsById[carId]?.capacity ?? 0
     if (cap <= 0) return
     setProfile((p) => {
       const next = Math.max(0, Math.min(cap, Math.floor(q)))
@@ -131,6 +152,22 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((p) => ({ ...p, origin: 'proprio', saves: p.saves.filter((s) => s.id !== id) }))
   }, [])
 
+  const setMapFound = useCallback((placeId: string, found: boolean) => {
+    setProfile((p) => {
+      const has = p.mapFound.includes(placeId)
+      if (found === has) return p
+      return {
+        ...p,
+        origin: 'proprio',
+        mapFound: found ? [...p.mapFound, placeId] : p.mapFound.filter((id) => id !== placeId),
+      }
+    })
+  }, [])
+
+  const clearMapFound = useCallback(() => {
+    setProfile((p) => (p.mapFound.length === 0 ? p : { ...p, origin: 'proprio', mapFound: [] }))
+  }, [])
+
   const replaceProfile = useCallback((p: Profile) => {
     setProfile(p)
   }, [])
@@ -147,6 +184,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     () => ({
       profile,
       toggleStep,
+      addCar,
+      removeCar,
       setBag,
       setBagValue,
       clearBag,
@@ -157,6 +196,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRelationship,
       addSave,
       removeSave,
+      setMapFound,
+      clearMapFound,
       replaceProfile,
       resetClean,
       resetAuthor,
@@ -164,6 +205,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     [
       profile,
       toggleStep,
+      addCar,
+      removeCar,
       setBag,
       setBagValue,
       clearBag,
@@ -174,6 +217,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRelationship,
       addSave,
       removeSave,
+      setMapFound,
+      clearMapFound,
       replaceProfile,
       resetClean,
       resetAuthor,

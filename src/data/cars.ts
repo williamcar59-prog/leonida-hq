@@ -13,6 +13,14 @@ export interface Car {
   image: string
   /** true quando o carro não aceita bolsas apesar de alguma fonte listar capacidade. */
   noTrunk?: boolean
+  /** Slug no GTABase (somente catálogo extra). */
+  slug?: string
+  /** true para carros do catálogo extra adicionável na garagem. */
+  catalog?: boolean
+  /** Classe do veículo (somente catálogo extra). */
+  cls?: string
+  /** Edição especial / livery "Standout" do jogo. */
+  special?: boolean
 }
 
 export const cars: Car[] = [

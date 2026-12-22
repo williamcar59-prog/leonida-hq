@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { CarPicker } from '../components/CarPicker'
 import { MoneyInput } from '../components/MoneyInput'
-import { cars } from '../data/cars'
+import { resolveMyCars } from '../data/allCars'
 import type { Car } from '../data/cars'
 import { fmtUSD, garageTotals, parseDigits, planTransport } from '../lib/logic'
 import { useProfile } from '../state/ProfileContext'
@@ -26,7 +27,7 @@ function BagIcon({ on }: { on: boolean }) {
 }
 
 function CarCard({ car }: { car: Car }) {
-  const { profile, setBag, setBagValue, clearBag } = useProfile()
+  const { profile, setBag, setBagValue, clearBag, removeCar } = useProfile()
   const entry = profile.garage[car.id]
   const qty = Math.max(0, Math.min(car.capacity, entry?.q ?? 0))
   const value = qty > 0 ? (entry?.v ?? 0) : 0
@@ -34,12 +35,21 @@ function CarCard({ car }: { car: Car }) {
   const slots = Math.max(6, car.capacity)
   const imgSrc = `${import.meta.env.BASE_URL}${car.image}`
 
+  const handleRemove = () => {
+    const msg = has
+      ? `Remover ${car.name} da garagem? As ${qty} bolsa${qty > 1 ? 's' : ''} marcada${qty > 1 ? 's' : ''} nele também serão removidas.`
+      : `Remover ${car.name} da sua garagem?`
+    if (window.confirm(msg)) removeCar(car.id)
+  }
+
   return (
     <article className={`car ${has ? 'has-bags' : ''}`} data-bags={car.capacity}>
       <div className="car__media">
-        <span className="car__idx" aria-hidden="true">
-          {String(car.order).padStart(2, '0')}
-        </span>
+        {!car.catalog && (
+          <span className="car__idx" aria-hidden="true">
+            {String(car.order).padStart(2, '0')}
+          </span>
+        )}
         <img src={imgSrc} alt={`${car.official}: ${car.identify}`} loading="lazy" decoding="async" />
         <span className={`badge badge--${car.capacity}`}>
           <svg className="bag-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -67,18 +77,21 @@ function CarCard({ car }: { car: Car }) {
             <h3 className="car__name">{car.name}</h3>
             <p className="car__official">{car.official}</p>
           </div>
-          <span className="car__year">{car.year}</span>
+          <span className="car__year">{car.year > 0 ? car.year : '—'}</span>
         </div>
         <ul className="tags">
           {car.tags.map((t) => (
             <li key={t}>{t}</li>
           ))}
+          {car.special && !car.tags.includes('Edição especial') && <li className="tag-special">Edição especial</li>}
         </ul>
-        <p className="car__id">
-          <strong>Como identificar:</strong> {car.identify}
-        </p>
+        {!car.catalog && (
+          <p className="car__id">
+            <strong>Como identificar:</strong> {car.identify}
+          </p>
+        )}
         <p className="car__real">
-          <strong>Inspiração real:</strong> {car.real}
+          <strong>{car.catalog ? 'Baseado em:' : 'Inspiração real:'}</strong> {car.real}
         </p>
         <div className="storage">
           <div className="storage__top">
@@ -150,6 +163,16 @@ function CarCard({ car }: { car: Car }) {
               </div>
             </div>
           )}
+          <div className="car__foot">
+            <button
+              type="button"
+              className="linkbtn linkbtn--danger"
+              onClick={handleRemove}
+              aria-label={`Remover ${car.name} da garagem`}
+            >
+              Remover carro
+            </button>
+          </div>
         </div>
       </div>
     </article>
@@ -161,60 +184,73 @@ export function Garage() {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortMode>('ordem')
   const [amount, setAmount] = useState('')
+  const [pickerOpen, setPickerOpen] = useState(false)
 
-  const totals = garageTotals(cars, profile.garage)
+  const myCars = useMemo(() => resolveMyCars(profile.myCars), [profile.myCars])
+  const totals = garageTotals(myCars, profile.garage)
   const bagsInTrunk = totals.bags
   const amountNum = parseDigits(amount, 999)
-  const plan = planTransport(cars, amountNum)
+  const plan = planTransport(myCars, amountNum)
 
   const sorted = useMemo(() => {
     const q = normalize(query.trim())
-    const list = cars.filter((c) => {
+    const list = myCars.filter((c) => {
       if (!q) return true
-      return normalize([c.name, c.official, c.tags.join(' '), c.identify].join(' ')).includes(q)
+      return normalize([c.name, c.official, c.tags.join(' '), c.identify, c.real, c.cls ?? ''].join(' ')).includes(q)
     })
     const qtyOf = (id: string) => profile.garage[id]?.q ?? 0
+    const rank = (c: Car) => (c.catalog ? 1000 : c.order)
+    const byName = (a: Car, b: Car) => a.name.localeCompare(b.name, 'pt-BR')
     const copy = [...list]
     switch (sort) {
       case 'combolsa':
-        copy.sort((a, b) => Number(qtyOf(b.id) > 0) - Number(qtyOf(a.id) > 0) || a.order - b.order)
+        copy.sort((a, b) => Number(qtyOf(b.id) > 0) - Number(qtyOf(a.id) > 0) || rank(a) - rank(b) || byName(a, b))
         break
       case 'capacidade':
-        copy.sort((a, b) => b.capacity - a.capacity || a.order - b.order)
+        copy.sort((a, b) => b.capacity - a.capacity || rank(a) - rank(b) || byName(a, b))
         break
       case 'ano':
-        copy.sort((a, b) => a.year - b.year || a.order - b.order)
+        copy.sort((a, b) => (a.year || 9999) - (b.year || 9999) || byName(a, b))
         break
       case 'nome':
-        copy.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        copy.sort(byName)
         break
       default:
-        copy.sort((a, b) => a.order - b.order)
+        copy.sort((a, b) => rank(a) - rank(b) || byName(a, b))
     }
     return copy
-  }, [profile.garage, query, sort])
+  }, [myCars, profile.garage, query, sort])
+
+  const addBtn = (
+    <button type="button" className="btn btn--sm btn--brand" onClick={() => setPickerOpen(true)}>
+      ＋ Adicionar carro
+    </button>
+  )
 
   return (
     <div className="stack">
-      <section className="card card--warn">
+      <section className={`card ${bagsInTrunk > 0 ? 'card--warn' : ''}`}>
         <div className="sec-head">
           <div>
-            <p className="kicker">Controle de bolsas</p>
+            <p className="kicker">Minha garagem · bolsas de saque</p>
             <h1 className="h1">Painel de bolsas</h1>
           </div>
-          {bagsInTrunk > 0 && (
-            <button
-              type="button"
-              className="btn btn--sm btn--danger"
-              onClick={() => {
-                if (window.confirm('Limpar todas as marcações de bolsas? Isso zera quantidades e valores de todos os carros.')) {
-                  clearAllBags()
-                }
-              }}
-            >
-              Limpar bolsas
-            </button>
-          )}
+          <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
+            {addBtn}
+            {bagsInTrunk > 0 && (
+              <button
+                type="button"
+                className="btn btn--sm btn--danger"
+                onClick={() => {
+                  if (window.confirm('Limpar todas as marcações de bolsas? Isso zera quantidades e valores de todos os carros.')) {
+                    clearAllBags()
+                  }
+                }}
+              >
+                Limpar bolsas
+              </button>
+            )}
+          </div>
         </div>
         <div className="stats stats--3">
           <div className="stat stat--warn">
@@ -233,102 +269,137 @@ export function Garage() {
           </div>
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>
-          “Malas” aqui são as <strong>bolsas de saque</strong> do jogo: o número é o campo <strong>Storage</strong>{' '}
-          do veículo. Cada bolsa ocupa 1 espaço. O progresso fica salvo neste navegador.
+          Sua garagem tem <strong>{totals.totalCars}</strong> carro{totals.totalCars === 1 ? '' : 's'} — cada um com foto,
+          porta-malas e controle de bolsas. Use <strong>Adicionar carro</strong> para incluir qualquer veículo do
+          catálogo (os 16 originais e mais de 110 carros com capacidade de porta-malas do GTABase). O progresso fica
+          salvo neste navegador.
         </p>
       </section>
 
-      <section className="card">
-        <h2 className="h2">Calculadora de transporte</h2>
-        <p className="small muted">
-          Quantas bolsas você precisa levar? O app escolhe o carro com maior porta-malas da sua garagem e soma as{' '}
-          <strong>4 bolsas</strong> que Jason e Lucia carregam juntos.
-        </p>
-        <div className="row wrap" style={{ marginTop: 10 }}>
-          <label className="field-inline">
-            <span>Bolsas para transportar</span>
-            <input
-              className="search"
-              style={{ maxWidth: 120 }}
-              type="text"
-              inputMode="numeric"
-              placeholder="ex.: 12"
-              aria-label="Quantidade de bolsas para transportar"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/\D+/g, '').slice(0, 3))}
-            />
-          </label>
-        </div>
-        {amountNum > 0 && plan.car && (
-          <div className="callout callout--ok" style={{ marginTop: 10 }}>
-            <strong>{plan.car.name}</strong> ({plan.capacity} no porta-malas + {plan.carried} na mão = {plan.perTrip}{' '}
-            por viagem):{' '}
-            {plan.trips === 1 ? (
-              <>cabe em <strong>1 viagem</strong>. ✓</>
-            ) : (
-              <>
-                são <strong>{plan.trips} viagens</strong>.
-              </>
-            )}
-            {bagsInTrunk > 0 && (
-              <span className="small muted">
-                {' '}
-                Você já tem {bagsInTrunk} bolsa{bagsInTrunk > 1 ? 's' : ''} marcada{bagsInTrunk > 1 ? 's' : ''} no
-                porta-malas.
-              </span>
-            )}
+      {myCars.length === 0 ? (
+        <section className="card garage-empty">
+          <div className="garage-empty__icon" aria-hidden="true">
+            🚗
           </div>
-        )}
-        {amountNum > 0 && !plan.car && (
-          <p className="small muted" style={{ marginTop: 10 }}>
-            Nenhum carro da garagem tem porta-malas.
+          <h2 className="h2">Sua garagem está vazia</h2>
+          <p className="small muted">
+            Adicione os carros que você tem no jogo. Cada carro entra com <strong>foto</strong>, classe, ano e a{' '}
+            <strong>capacidade de porta-malas</strong> já preenchida — depois é só marcar quantas bolsas de saque estão
+            nele e quanto valem.
           </p>
-        )}
-      </section>
-
-      <div className="toolbar">
-        <input
-          className="search"
-          type="search"
-          placeholder="Buscar carro (nome, marca, categoria)…"
-          aria-label="Buscar carro"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <label className="field-inline">
-          <span>Ordenar</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)} aria-label="Ordenar carros">
-            <option value="ordem">Ordem da lista</option>
-            <option value="combolsa">Com bolsa primeiro</option>
-            <option value="capacidade">Mais porta-malas</option>
-            <option value="ano">Mais antigo primeiro</option>
-            <option value="nome">Nome (A–Z)</option>
-          </select>
-        </label>
-      </div>
-
-      {sorted.length === 0 ? (
-        <section className="card">
-          <p className="muted">Nenhum carro encontrado para “{query}”.</p>
+          <div className="row wrap" style={{ marginTop: 10, justifyContent: 'center' }}>
+            <button type="button" className="btn btn--brand" onClick={() => setPickerOpen(true)}>
+              ＋ Adicionar meu primeiro carro
+            </button>
+          </div>
         </section>
       ) : (
-        <div className="garage-grid">
-          {sorted.map((car) => (
-            <CarCard car={car} key={car.id} />
-          ))}
-        </div>
+        <>
+          <section className="card">
+            <h2 className="h2">Calculadora de transporte</h2>
+            <p className="small muted">
+              Quantas bolsas você precisa levar? O app escolhe o carro com maior porta-malas da sua garagem e soma as{' '}
+              <strong>4 bolsas</strong> que Jason e Lucia carregam juntos.
+            </p>
+            <div className="row wrap" style={{ marginTop: 10 }}>
+              <label className="field-inline">
+                <span>Bolsas para transportar</span>
+                <input
+                  className="search"
+                  style={{ maxWidth: 120 }}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="ex.: 12"
+                  aria-label="Quantidade de bolsas para transportar"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/\D+/g, '').slice(0, 3))}
+                />
+              </label>
+            </div>
+            {amountNum > 0 && plan.car && (
+              <div className="callout callout--ok" style={{ marginTop: 10 }}>
+                <strong>{plan.car.name}</strong> ({plan.capacity} no porta-malas + {plan.carried} na mão = {plan.perTrip}{' '}
+                por viagem):{' '}
+                {plan.trips === 1 ? (
+                  <>
+                    cabe em <strong>1 viagem</strong>. ✓
+                  </>
+                ) : (
+                  <>
+                    são <strong>{plan.trips} viagens</strong>.
+                  </>
+                )}
+                {bagsInTrunk > 0 && (
+                  <span className="small muted">
+                    {' '}
+                    Você já tem {bagsInTrunk} bolsa{bagsInTrunk > 1 ? 's' : ''} marcada{bagsInTrunk > 1 ? 's' : ''} no
+                    porta-malas.
+                  </span>
+                )}
+              </div>
+            )}
+            {amountNum > 0 && !plan.car && (
+              <p className="small muted" style={{ marginTop: 10 }}>
+                Nenhum carro da sua garagem tem porta-malas — adicione um carro com capacidade (ou moto) para transportar
+                bolsas.
+              </p>
+            )}
+          </section>
+
+          <div className="toolbar">
+            <input
+              className="search"
+              type="search"
+              placeholder="Buscar na minha garagem (nome, marca, categoria)…"
+              aria-label="Buscar carro"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <label className="field-inline">
+              <span>Ordenar</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)} aria-label="Ordenar carros">
+                <option value="ordem">Ordem da lista</option>
+                <option value="combolsa">Com bolsa primeiro</option>
+                <option value="capacidade">Mais porta-malas</option>
+                <option value="ano">Mais antigo primeiro</option>
+                <option value="nome">Nome (A–Z)</option>
+              </select>
+            </label>
+          </div>
+
+          {sorted.length === 0 ? (
+            <section className="card">
+              <p className="muted">Nenhum carro da sua garagem encontrado para “{query}”.</p>
+              <div className="row wrap" style={{ marginTop: 8 }}>
+                <button type="button" className="btn btn--sm" onClick={() => setQuery('')}>
+                  Limpar busca
+                </button>
+                {addBtn}
+              </div>
+            </section>
+          ) : (
+            <div className="garage-grid">
+              {sorted.map((car) => (
+                <CarCard car={car} key={car.id} />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <section className="card">
         <h2 className="h2">Legenda</h2>
         <p className="small muted">
           <strong>Com bolsa</strong> = o carro está com bolsas no porta-malas (cartão em destaque e selo na foto).{' '}
-          <strong>Sem porta-malas</strong> = motos, hypercarros sem compartimento e o Dominator Buggy (que não aceita
-          bolsas apesar de alguma fonte listar capacidade). Para guardar loot, priorize <strong>Speedo (10)</strong>,{' '}
-          <strong>Contender</strong> ou <strong>Kamacho (6)</strong>, <strong>Tulip 1972</strong> ou{' '}
-          <strong>Elegy Venturas Blvd (4)</strong>. Fotos © Rockstar Games (via GTABase, GTA Wiki e gta6-life).
+          <strong>Sem porta-malas</strong> = motos, hypercarros sem compartimento e o Dominator Buggy. Para guardar loot,
+          priorize <strong>carros com 10 malas</strong> (Speedo, Burrito, Boxville, Rumpo, Journey…), depois os de{' '}
+          <strong>6</strong> (Contender, Kamacho, Hellion…) e os de <strong>4</strong>. O número de “malas” é o campo{' '}
+          <strong>Storage</strong> do veículo. Fotos © Rockstar Games (via GTABase, GTA Wiki e gta6-life); capacidades do
+          catálogo extra conforme o GTABase.
         </p>
       </section>
+
+      {pickerOpen && <CarPicker onClose={() => setPickerOpen(false)} />}
     </div>
   )
 }

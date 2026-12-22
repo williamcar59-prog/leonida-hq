@@ -1,3 +1,4 @@
+import { isKnownCarId, presetIds } from '../data/allCars'
 import type { Car } from '../data/cars'
 import type {
   BagEntry,
@@ -203,6 +204,31 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // myCars: perfis antigos (sem o campo) continuam com os 16 carros originais na garagem.
+  let myCars: string[]
+  if (Array.isArray(raw.myCars)) {
+    const seen = new Set<string>()
+    myCars = []
+    for (const id of raw.myCars.slice(0, 500)) {
+      if (typeof id !== 'string' || seen.has(id) || !isKnownCarId(id)) continue
+      seen.add(id)
+      myCars.push(id)
+    }
+  } else {
+    myCars = [...presetIds]
+  }
+
+  // mapFound: ids de lugares marcados no mapa (validados em detalhe pela própria página do mapa).
+  const mapFound: string[] = []
+  if (Array.isArray(raw.mapFound)) {
+    const seen = new Set<string>()
+    for (const id of raw.mapFound.slice(0, 2000)) {
+      if (typeof id !== 'string' || id.length === 0 || id.length > 24 || seen.has(id)) continue
+      seen.add(id)
+      mapFound.push(id)
+    }
+  }
+
   const missions: Record<string, MissionStatus> = {}
   if (isObj(raw.missions)) {
     for (const [k, v] of Object.entries(raw.missions)) {
@@ -266,6 +292,8 @@ export function validateProfile(raw: unknown): Profile | null {
     origin: raw.origin === 'autor' ? 'autor' : 'proprio',
     steps,
     garage,
+    myCars,
+    mapFound,
     missions,
     missed,
     money,

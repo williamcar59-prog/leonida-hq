@@ -36,6 +36,10 @@ export interface Profile {
   origin: Origin
   steps: Record<string, boolean>
   garage: Record<string, BagEntry>
+  /** Ids dos carros na garagem do jogador (os 16 originais + catálogo extra). */
+  myCars: string[]
+  /** Ids dos lugares do mapa marcados como encontrados/visitados. */
+  mapFound: string[]
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState
