@@ -409,19 +409,19 @@ describe('mapa interativo', () => {
   })
 
   it('converte coordenadas do jogo para o mapa em alta resolução (master limpo)', () => {
-    expect(MAP_ATLAS.width).toBe(4000)
-    expect(MAP_ATLAS.height).toBe(5581)
+    expect(MAP_ATLAS.width).toBe(5374)
+    expect(MAP_ATLAS.height).toBe(7498)
     // Y Vice City (Ocean Beach) e Starlet Motel (Kelly County) caem onde aparecem no mapa
     const y = placeToAtlas(1958.1, 1590.8)
-    expect(y.u).toBeGreaterThan(3600)
-    expect(y.u).toBeLessThan(3770)
-    expect(y.v).toBeGreaterThan(2410)
-    expect(y.v).toBeLessThan(2570)
+    expect(y.u).toBeGreaterThan(4900)
+    expect(y.u).toBeLessThan(5000)
+    expect(y.v).toBeGreaterThan(3300)
+    expect(y.v).toBeLessThan(3380)
     const s = placeToAtlas(-5365.9, 3476.4)
-    expect(s.u).toBeGreaterThan(1370)
-    expect(s.u).toBeLessThan(1520)
-    expect(s.v).toBeGreaterThan(1840)
-    expect(s.v).toBeLessThan(1980)
+    expect(s.u).toBeGreaterThan(1900)
+    expect(s.u).toBeLessThan(1980)
+    expect(s.v).toBeGreaterThan(2520)
+    expect(s.v).toBeLessThan(2610)
     // x cresce para a direita; y (norte) cresce para cima
     const o = placeToAtlas(0, 0)
     const e = placeToAtlas(1000, 0)
@@ -439,6 +439,28 @@ describe('mapa interativo', () => {
     expect(existsSync(resolve(publicDir, 'mapa', 'leonida-mapa.webp'))).toBe(true)
     expect(existsSync(resolve(publicDir, 'mapa', 'leonida-poster.webp'))).toBe(false)
     expect(existsSync(resolve(publicDir, 'mapa', 'leonida-atlas.webp'))).toBe(false)
+    // a imagem de base está na resolução nativa do master (5374×7498)
+    const head = readFileSync(resolve(publicDir, 'mapa', 'leonida-mapa.webp')).subarray(0, 30)
+    expect(head.subarray(0, 4).toString('ascii')).toBe('RIFF')
+    expect(head.subarray(8, 12).toString('ascii')).toBe('WEBP')
+    // dimensões do WebP: chunk VP8X (24 bits LE) ou VP8 lossy simples (14 bits LE após o start code 9d 01 2a)
+    const chunk = head.subarray(12, 16).toString('ascii')
+    let dims: { w: number; h: number } | null = null
+    if (chunk === 'VP8X') {
+      dims = {
+        w: 1 + (head[24] | (head[25] << 8) | (head[26] << 16)),
+        h: 1 + (head[27] | (head[28] << 8) | (head[29] << 16)),
+      }
+    } else if (chunk === 'VP8 ') {
+      expect(head.subarray(23, 26).toString('hex')).toBe('9d012a')
+      dims = {
+        w: head[26] | ((head[27] & 0x3f) << 8),
+        h: head[28] | ((head[29] & 0x3f) << 8),
+      }
+    }
+    expect(dims, 'cabeçalho WebP reconhecido').not.toBeNull()
+    expect(dims?.w, 'largura do webp').toBe(5374)
+    expect(dims?.h, 'altura do webp').toBe(7498)
   })
 
   it('atalhos do guia existem no mapa', () => {
@@ -774,7 +796,7 @@ describe('changelog e filtros de serviço do mapa', () => {
       expect(r.title.length, r.version).toBeGreaterThan(5)
       expect(r.items.length, r.version).toBeGreaterThanOrEqual(2)
     }
-    expect(CHANGELOG[5].version).toBe('0.1.0')
+    expect(CHANGELOG[CHANGELOG.length - 1].version).toBe('0.1.0')
   })
 
   it('filtros de serviço têm correspondência real nos 981 lugares', () => {

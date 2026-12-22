@@ -13,10 +13,12 @@ import { useProfile } from '../state/ProfileContext'
 
 const W = MAP_ATLAS.width
 const H = MAP_ATLAS.height
-// Escala máxima em pixels da imagem por pixel CSS (a imagem tem 4000 px de largura).
-const MAX_SCALE = 1.55
+// Escala máxima em pixels da imagem por pixel CSS (a imagem tem 5374 px de largura, na
+// resolução nativa do master: até 120% mantém o mapa nítido em telas 1×, ~6449 px de mundo).
+const MAX_SCALE = 1.2
 // Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
-const SELECT_ZOOM = 0.28
+// 0.21 × 5374 ≈ 1129 px de mundo — mesmo enquadramento dos 0.28 × 4000 anteriores.
+const SELECT_ZOOM = 0.21
 
 interface View {
   scale: number
@@ -782,7 +784,8 @@ export function MapPage() {
 
         <div className="map-attrib small muted">
           Imagem de base: mapa de Leonida em alta resolução (pôster <strong>“The Great State of Leonida”</strong>,
-          tratado: moldura, grade, legenda, selo, título e bússola removidos; 4000×5581). Pontos e coordenadas:{' '}
+          tratado: moldura, grade, legenda, selo, título e bússola removidos; 5374×7498, resolução nativa do master).
+          Pontos e coordenadas:{' '}
           <strong>GTA VI Landmarks Data (CC BY 4.0)</strong> —{' '}
           <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">
             map.gtadb.org

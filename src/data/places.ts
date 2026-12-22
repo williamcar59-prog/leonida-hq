@@ -1,6 +1,6 @@
 // Mapa: GTA VI Landmarks Data (CC BY 4.0) — https://map.gtadb.org, por gtadb.org e a GTA VI Mapping Community;
 // recorte e categorias por gta6-game.org; nomes em português e campos reduzidos pelo Leonida HQ.
-// Imagem de base: public/mapa/leonida-atlas.webp (versão estática do mapa de gta6-game.org, CC BY 4.0).
+// Imagem de base: public/mapa/leonida-mapa.webp (pôster “The Great State of Leonida” tratado, na resolução do master 5374×7498).
 
 export type PlaceCategory = 'hotel' | 'safehouse' | 'business' | 'other' | 'landmark' | 'shop' | 'transport' | 'leisure' | 'home' | 'public' | 'food'
 
@@ -1003,7 +1003,8 @@ export const PLACES: Place[] = [
 ]
 
 /**
- * Imagem de base: mapa de Leonida em alta resolução (4000×5581, public/mapa/leonida-mapa.webp).
+ * Imagem de base: mapa de Leonida em alta resolução (5374×7498, public/mapa/leonida-mapa.webp),
+ * na resolução nativa do master limpo — o mesmo usado na pirâmide de tiles de `GTA 6/mapa`.
  * É o pôster “The Great State of Leonida” (original 5775×7900) tratado pelo script
  * `ferramentas-mapa/preparar-master.mjs`: recorte da moldura (left 200 / top 200, 5374×7498),
  * remoção das linhas de grade e dos elementos de pôster (legenda, selo, título e bússola).
@@ -1016,8 +1017,8 @@ export const PLACES: Place[] = [
  * recorte do master (200, 200) e normalizamos para os pixels da imagem final.
  */
 export const MAP_ATLAS = {
-  width: 4000,
-  height: 5581,
+  width: 5374,
+  height: 7498,
   minX: -9800,
   maxX: 3200,
   minY: -8000,

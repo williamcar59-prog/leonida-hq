@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.6.1',
+    date: '22/12/2026',
+    title: 'Mapa na resolução nativa do master (5374×7498) e zoom mais nítido',
+    items: [
+      'A imagem de base do mapa foi regenerada do master limpo em 5374×7498 (antes 4000×5581): 34% mais resolução linear, com rótulos, estradas e contornos mais nítidos no zoom máximo.',
+      'Coordenadas dos 981 lugares e dos 22 carros do Randy recalculadas para a nova resolução (mesmo alinhamento do pôster).',
+      'Zoom máximo ajustado para 120% da imagem (mantém o mapa nítido em vez de esticar a imagem) e o zoom de foco ao escolher um lugar mantém o mesmo enquadramento.',
+      'Arquivo único de ~2,6 MB continua funcionando offline; a pirâmide de tiles/Leaflet do projeto irmão não foi incorporada (pesaria ~7,1 MB no precache).',
+    ],
+  },
+  {
     version: '0.6.0',
     date: '22/12/2026',
     title: 'Missões e perdíveis de todos os capítulos, checklist de 100% e mapa com filtros',
