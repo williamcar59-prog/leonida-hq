@@ -17,7 +17,7 @@ import {
   safeCodes,
 } from '../src/data/extras'
 import { choiceSummary, isChoiceId, isChoiceSide, STORY_CHOICES } from '../src/data/choices'
-import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../src/data/mapMeta'
+import { MAP_CAR_ICON, MAP_CAT_ICONS, MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../src/data/mapMeta'
 import { allMissables } from '../src/data/missables'
 import { allMissions, missions } from '../src/data/missions'
 import {
@@ -500,6 +500,17 @@ describe('mapa interativo', () => {
     const ids = new Set(PLACES.map((p) => p.id))
     expect(MAP_QUICK_PICKS.length).toBeGreaterThanOrEqual(5)
     for (const q of MAP_QUICK_PICKS) expect(ids.has(q.id), q.label).toBe(true)
+  })
+
+  it('tem ícone SVG para cada categoria e para os carros do Randy', () => {
+    for (const c of PLACE_CATEGORIES) {
+      expect(MAP_CAT_ICONS[c], c).toBeDefined()
+      expect(MAP_CAT_ICONS[c].length, c).toBeGreaterThan(15)
+      expect(MAP_CAT_ICONS[c].startsWith('M'), c).toBe(true)
+    }
+    expect(Object.keys(MAP_CAT_ICONS).sort()).toEqual([...PLACE_CATEGORIES].sort())
+    expect(MAP_CAR_ICON.length).toBeGreaterThan(50)
+    expect(MAP_CAR_ICON.startsWith('M')).toBe(true)
   })
 })
 

@@ -1,10 +1,18 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
+  CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { Rich } from '../components/Rich'
-import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../data/mapMeta'
+import {
+  MAP_CAR_ICON,
+  MAP_CAT_ICONS,
+  MAP_CAT_META,
+  MAP_CAT_ORDER,
+  MAP_QUICK_PICKS,
+  MAP_SERVICE_FILTERS,
+} from '../data/mapMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../data/places'
 import type { Place, PlaceCategory } from '../data/places'
 import { RANDY_CARS, randyById, randyKindLabel } from '../data/randy'
@@ -19,6 +27,19 @@ const MAX_SCALE = 1.2
 // Zoom aplicado ao escolher um lugar pela busca/atalho (antes de multiplicar pelo fit).
 // 0.21 × 5374 ≈ 1129 px de mundo — mesmo enquadramento dos 0.28 × 4000 anteriores.
 const SELECT_ZOOM = 0.21
+
+// Pinos com ícone da categoria (18–21 px): aparecem quando a lista visível é pequena
+// (filtro de categoria/serviço/Randy) ou a partir deste zoom; antes disso ficam pontos
+// coloridos compactos para não amontoar os 981 lugares no mapa inteiro.
+const ICON_ZOOM = 0.42
+const ICON_MAX_PLACES = 260
+const RANDY_ICON_ZOOM = 0.3
+const PLACE_DOT_R = 3.2
+const PLACE_ICON_R = 8.6
+const PLACE_ICON_SEL_R = 10.6
+const RANDY_DOT_R = 4.4
+const RANDY_ICON_R = 7.0
+const RANDY_ICON_SEL_R = 8.2
 
 interface View {
   scale: number
@@ -75,12 +96,12 @@ interface MarkerLayerProps {
   found: Set<string>
   selectedId: string | null
   scale: number
+  showIcons: boolean
 }
 
-const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale }: MarkerLayerProps) {
+const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale, showIcons }: MarkerLayerProps) {
   // O clique é tratado no próprio SVG por delegação (data-id), então o componente não precisa de callbacks novos.
-  const baseHit = 11 / scale
-  const baseR = 3.1 / scale
+  const px = (v: number) => v / scale
   return (
     <svg
       className="map-svg"
@@ -96,29 +117,56 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
         const isSel = p.id === selectedId
         const isFound = found.has(p.id)
         const color = MAP_CAT_META[p.c].color
-        const r = isSel ? (baseR * 2.05) : baseR
+        const withIcon = showIcons || isSel
+        const r = px(
+          isSel
+            ? withIcon
+              ? PLACE_ICON_SEL_R
+              : PLACE_DOT_R * 2.05
+            : withIcon
+              ? PLACE_ICON_R
+              : PLACE_DOT_R,
+        )
+        const hit = px(withIcon ? 13 : 11)
+        const iconBox = r * 1.56
         return (
-          <g key={p.id} transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}>
-            <circle className="map-hit" data-place-id={p.id} r={baseHit} fill="transparent" />
+          <g
+            key={p.id}
+            className={`map-marker ${withIcon ? 'map-marker--icon' : ''}`}
+            data-cat={p.c}
+            transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}
+          >
+            <circle className="map-hit" data-place-id={p.id} r={hit} fill="transparent" />
             <circle
               r={r}
               fill={color}
-              fillOpacity={isFound && !isSel ? 0.32 : 0.95}
-              stroke={isSel ? '#ffffff' : 'rgba(8, 6, 15, 0.82)'}
-              strokeWidth={(isSel ? 2.2 : 0.9) / scale}
+              fillOpacity={isFound && !isSel ? 0.36 : 0.96}
+              stroke={isSel ? '#ffffff' : 'rgba(8, 6, 15, 0.86)'}
+              strokeWidth={px(isSel ? 2.2 : withIcon ? 1.15 : 0.9)}
               pointerEvents="none"
             />
+            {withIcon && (
+              <g
+                transform={`translate(${-iconBox / 2} ${-iconBox / 2}) scale(${iconBox / 24})`}
+                opacity={isFound && !isSel ? 0.55 : 1}
+                pointerEvents="none"
+              >
+                <path d={MAP_CAT_ICONS[p.c]} fill="#0b1220" />
+              </g>
+            )}
+            {!withIcon && isFound && !isSel && (
+              <circle r={r * 0.42} fill="#08120f" pointerEvents="none" />
+            )}
             {isSel && (
               <circle
-                r={baseR * 2.05 + 4.5 / scale}
+                r={r + px(4.5)}
                 fill="none"
                 stroke="#ffffff"
-                strokeOpacity={0.75}
-                strokeWidth={1.4 / scale}
+                strokeOpacity={0.78}
+                strokeWidth={px(1.4)}
                 pointerEvents="none"
               />
             )}
-            {isFound && !isSel && <circle r={r * 0.42} fill="#08120f" pointerEvents="none" />}
           </g>
         )
       })}
@@ -129,12 +177,16 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
 interface RandyMarkerLayerProps {
   selectedRandyId: string | null
   scale: number
+  showIcons: boolean
 }
 
 /** Pinos dourados dos 22 carros do Randy (losangos; tracejado = local aproximado). */
-const RandyMarkerLayer = memo(function RandyMarkerLayer({ selectedRandyId, scale }: RandyMarkerLayerProps) {
-  const hitR = 13 / scale
-  const baseR = 4.4 / scale
+const RandyMarkerLayer = memo(function RandyMarkerLayer({
+  selectedRandyId,
+  scale,
+  showIcons,
+}: RandyMarkerLayerProps) {
+  const px = (v: number) => v / scale
   return (
     <svg
       className="map-svg map-svg--randy"
@@ -148,17 +200,32 @@ const RandyMarkerLayer = memo(function RandyMarkerLayer({ selectedRandyId, scale
         const pos = randyAtlas.get(c.id)
         if (!pos) return null
         const isSel = c.id === selectedRandyId
-        const r = isSel ? baseR * 1.3 : baseR
+        const withIcon = showIcons || isSel
+        const r = px(
+          isSel
+            ? withIcon
+              ? RANDY_ICON_SEL_R
+              : RANDY_DOT_R * 1.3
+            : withIcon
+              ? RANDY_ICON_R
+              : RANDY_DOT_R,
+        )
+        const hit = px(withIcon ? 13 : 11)
+        const iconBox = r * 1.42
         return (
-          <g key={c.id} transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}>
-            <circle className="randy-hit" data-randy-id={c.id} r={hitR} fill="transparent" />
+          <g
+            key={c.id}
+            className={`map-marker map-marker--randy ${withIcon ? 'map-marker--icon' : ''}`}
+            transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}
+          >
+            <circle className="randy-hit" data-randy-id={c.id} r={hit} fill="transparent" />
             {isSel && (
               <circle
-                r={r * 1.75 + 3.5 / scale}
+                r={r * 1.7 + px(3.5)}
                 fill="none"
                 stroke="#ffffff"
                 strokeOpacity={0.9}
-                strokeWidth={1.5 / scale}
+                strokeWidth={px(1.5)}
                 pointerEvents="none"
               />
             )}
@@ -167,15 +234,24 @@ const RandyMarkerLayer = memo(function RandyMarkerLayer({ selectedRandyId, scale
               y={-r}
               width={r * 2}
               height={r * 2}
-              rx={r * 0.32}
+              rx={r * 0.3}
               transform="rotate(45)"
               fill="#ffd166"
               stroke={isSel ? '#ffffff' : '#201503'}
-              strokeWidth={(isSel ? 1.5 : 1.1) / scale}
-              strokeDasharray={c.approx && !isSel ? `${2.4 / scale} ${1.8 / scale}` : undefined}
+              strokeWidth={px(isSel ? 1.5 : 1.15)}
+              strokeDasharray={c.approx && !isSel ? `${px(2.4)} ${px(1.8)}` : undefined}
               pointerEvents="none"
             />
-            <circle r={r * 0.26} fill="#201503" pointerEvents="none" />
+            {withIcon ? (
+              <g
+                transform={`translate(${-iconBox / 2} ${-iconBox / 2}) scale(${iconBox / 24})`}
+                pointerEvents="none"
+              >
+                <path d={MAP_CAR_ICON} fill="#201503" />
+              </g>
+            ) : (
+              <circle r={r * 0.28} fill="#201503" pointerEvents="none" />
+            )}
           </g>
         )
       })}
@@ -244,6 +320,9 @@ export function MapPage() {
   }, [cat, randyOnly, service])
 
   const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
+  // Ícones dentro dos pinos: sempre com filtro ativo/lista pequena; no modo "Todos" só a partir do zoom.
+  const showPlaceIcons = visiblePlaces.length <= ICON_MAX_PLACES || view.scale >= ICON_ZOOM
+  const showRandyIcons = randyOnly || view.scale >= RANDY_ICON_ZOOM
 
   useEffect(() => {
     setCopiedLink(false)
@@ -299,7 +378,7 @@ export function MapPage() {
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     const target = e.target as Element | null
-    if (target && target.closest && target.closest('.map-ctrl')) return
+    if (target && target.closest && target.closest('.map-ctrl, .map-popup')) return
     const el = e.currentTarget
     rectRef.current = el.getBoundingClientRect()
     // O toque num marcador é resolvido no pointerup (com captura de ponteiro o evento
@@ -557,6 +636,34 @@ export function MapPage() {
     (qp): qp is { id: string; label: string; place: Place } => !!qp.place,
   )
 
+  const scrollToDetail = useCallback(() => {
+    document.querySelector('.map-detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [])
+
+  // Balão ancorado no pino selecionado (acompanha pan/zoom; reposiciona para baixo se faltar espaço no topo).
+  const popupAnchor = selected ? selectedPos : selectedRandy ? selectedRandyPos : null
+  const popup = (() => {
+    if (!popupAnchor) return null
+    const { w, h } = sizeRef.current
+    if (w < 40 || h < 40) return null
+    const x = view.tx + popupAnchor.u * view.scale
+    const y = view.ty + popupAnchor.v * view.scale
+    if (x < -8 || x > w + 8 || y < -8 || y > h + 8) return null
+    const width = Math.min(252, w - 16)
+    const left = Math.max(width / 2 + 8, Math.min(w - width / 2 - 8, x))
+    const below = y < 175
+    const arrowX = Math.max(16, Math.min(width - 16, x - (left - width / 2)))
+    return {
+      below,
+      style: {
+        left: `${left}px`,
+        top: `${below ? y + 13 : y - 13}px`,
+        width: `${width}px`,
+        '--arrow-x': `${arrowX}px`,
+      } as CSSProperties,
+    }
+  })()
+
   return (
     <div className="stack">
       <section className="card">
@@ -569,10 +676,12 @@ export function MapPage() {
         </div>
         <p className="small muted">
           Explore Leonida: arraste para mover, use a roda do mouse, os botões <strong>+ / −</strong> ou o gesto de pinça
-          para dar zoom. Toque em um ponto para ver o nome, a região e marcar como encontrado. Busque pelo nome, filtre
-          por categoria ou por <strong>serviço</strong> (oficinas, armas, bancos, garagens…) e use{' '}
+          para dar zoom. Toque em um ponto para abrir o <strong>balão</strong> com o que é o pino e marcar como
+          encontrado. Aproxime o zoom — ou filtre por categoria/serviço — para os pinos mostrarem o <strong>ícone</strong>{' '}
+          da categoria (cama = hotel, carrinho = loja, ônibus = transporte, estrela = ponto turístico…); no mapa inteiro
+          eles ficam como pontos coloridos. Busque pelo nome, filtre por <strong>serviço</strong> e use{' '}
           <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
-          {RANDY_CARS.length} carros do Randy — toque neles para ver onde ficam e abrir as dicas de roubo.
+          {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo.
         </p>
 
         <div className="map-search">
@@ -727,6 +836,7 @@ export function MapPage() {
             onPointerCancel={(e) => endPointer(e, false)}
             onLostPointerCapture={(e) => endPointer(e, false)}
             onDoubleClick={(e) => {
+              if ((e.target as Element | null)?.closest?.('.map-popup')) return
               const rect = viewportRef.current?.getBoundingClientRect()
               if (!rect) return
               const { w, h } = sizeRef.current
@@ -758,10 +868,116 @@ export function MapPage() {
                   found={foundSet}
                   selectedId={selectedId}
                   scale={view.scale}
+                  showIcons={showPlaceIcons}
                 />
-                <RandyMarkerLayer selectedRandyId={selectedRandyId} scale={view.scale} />
+                <RandyMarkerLayer
+                  selectedRandyId={selectedRandyId}
+                  scale={view.scale}
+                  showIcons={showRandyIcons}
+                />
               </div>
             </div>
+
+            {popup && (selected || selectedRandy) && (
+              <div
+                className={`map-popup ${popup.below ? 'map-popup--below' : ''}`}
+                style={popup.style}
+                role="dialog"
+                aria-label={
+                  selected ? `Informações de ${selected.n}` : `Informações de ${selectedRandy?.name ?? 'carro do Randy'}`
+                }
+                data-popup-for={selected ? selected.id : selectedRandy?.id}
+              >
+                {selected ? (
+                  <>
+                    <div className="map-popup__head">
+                      <span
+                        className="map-popup__icon"
+                        style={{ background: MAP_CAT_META[selected.c].color }}
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 24 24" focusable="false">
+                          <path d={MAP_CAT_ICONS[selected.c]} fill="currentColor" />
+                        </svg>
+                      </span>
+                      <div className="map-popup__body">
+                        <strong className="map-popup__title">{selected.n}</strong>
+                        <span className="map-popup__meta">
+                          {MAP_CAT_META[selected.c].label}
+                          {selected.s ? ` · ${selected.s}` : ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="map-popup__close"
+                        onClick={() => setSelectedId(null)}
+                        aria-label="Fechar balão do lugar"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <p className="map-popup__where">
+                      {[selected.a, selected.l].filter(Boolean).join(' · ') || 'Leonida'}
+                      {selected.f?.includes('u') ? ' · nome não confirmado' : ''}
+                      {selectedFound ? ' · ✓ encontrado' : ''}
+                    </p>
+                    <div className="map-popup__actions">
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${selectedFound ? 'btn--ok' : 'btn--brand'}`}
+                        onClick={() => setMapFound(selected.id, !selectedFound)}
+                      >
+                        {selectedFound ? '✓ Encontrado' : 'Marcar encontrado'}
+                      </button>
+                      <button type="button" className="btn btn--sm" onClick={scrollToDetail}>
+                        Detalhes ↓
+                      </button>
+                    </div>
+                  </>
+                ) : selectedRandy ? (
+                  <>
+                    <div className="map-popup__head">
+                      <span className="map-popup__icon map-popup__icon--randy" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                          <path d={MAP_CAR_ICON} fill="currentColor" />
+                        </svg>
+                      </span>
+                      <div className="map-popup__body">
+                        <strong className="map-popup__title">{selectedRandy.name}</strong>
+                        <span className="map-popup__meta">
+                          Carro do Randy · {randyKindLabel[selectedRandy.kind]}
+                          {selectedRandy.approx ? ' · pino aproximado' : ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="map-popup__close"
+                        onClick={() => setSelectedRandyId(null)}
+                        aria-label="Fechar balão do carro do Randy"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <p className="map-popup__where">💰 {selectedRandy.reward}</p>
+                    <div className="map-popup__actions">
+                      <a className="btn btn--sm btn--brand" href={`#/randy?car=${selectedRandy.id}`}>
+                        Ver dicas
+                      </a>
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${selectedRandyFound ? 'btn--ok' : ''}`}
+                        onClick={() => setRandyDone(selectedRandy.id, !selectedRandyFound)}
+                      >
+                        {selectedRandyFound ? '✓ Entregue' : 'Marcar entregue'}
+                      </button>
+                      <button type="button" className="btn btn--sm" onClick={scrollToDetail}>
+                        Detalhes ↓
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            )}
           </div>
           <div className="map-ctrls" role="group" aria-label="Controles do mapa">
             <button type="button" className="map-ctrl" onClick={() => zoomBy(1.6)} aria-label="Aumentar zoom">
@@ -934,21 +1150,32 @@ export function MapPage() {
         <h2 className="h2">Legenda do mapa</h2>
         <ul className="legend">
           <li>
-            <span className="randy-pin-dot" aria-hidden="true" />
+            <span className="legend__pin legend__pin--randy" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_CAR_ICON} fill="currentColor" />
+              </svg>
+            </span>
             Carros do Randy <span className="muted">({RANDY_CARS.length})</span>
           </li>
           {MAP_CAT_ORDER.map((c) => (
             <li key={c}>
-              <span className="suggest__dot" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true" />
+              <span className="legend__pin" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d={MAP_CAT_ICONS[c]} fill="currentColor" />
+                </svg>
+              </span>
               {MAP_CAT_META[c].label} <span className="muted">({catCounts[c] ?? 0})</span>
             </li>
           ))}
         </ul>
         <p className="small muted" style={{ marginTop: 10 }}>
-          Pontos apagados com um centro escuro são os que você já marcou como encontrados. O ponto branco maior é o lugar
-          selecionado. <strong>Losangos dourados</strong> são os carros do Randy — tracejado quando o pino é uma região
-          aproximada. O mapa serve para localizar bairros, safehouses, hotéis, lojas e serviços; coordenadas e nomes vêm
-          da comunidade de mapeamento e podem mudar com atualizações do jogo.
+          Os <strong>pinos com ícone</strong> mostram o símbolo da categoria (os mesmos da legenda) quando você aproxima o
+          zoom ou filtra uma categoria/serviço; no mapa inteiro ficam como pontos coloridos para não amontoar. Tocar em um
+          pino abre o <strong>balão</strong> com nome, categoria/serviço e região; pontos apagados são os já marcados
+          como encontrados e o anel branco é o lugar selecionado. <strong>Losangos dourados</strong> são os carros do
+          Randy (com ícone de carro ao aproximar; tracejado = pino aproximado). O mapa serve para localizar bairros,
+          safehouses, hotéis, lojas e serviços; coordenadas e nomes vêm da comunidade de mapeamento e podem mudar com
+          atualizações do jogo.
         </p>
       </section>
     </div>

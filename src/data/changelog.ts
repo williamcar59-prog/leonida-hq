@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.11.0',
+    date: '22/12/2026',
+    title: 'Pinos do mapa com ícone da categoria e balão de informações ao clicar',
+    items: [
+      'Mapa: os pinos agora mostram o ícone da categoria (cama = hotéis, carrinho = lojas/serviços, ônibus = transporte, estrela = pontos turísticos, mala = comércios, prédio = serviços públicos, casa = safehouses, restaurante = comida, bandeira = lazer, prédio residencial = residências) quando você aproxima o zoom ou filtra categoria/serviço; no mapa inteiro ficam pontos coloridos compactos. O losango do Randy ganha ícone de carro.',
+      'Clicar/tocar em um pino abre um balão ancorado nele com nome, categoria/serviço, região e status (encontrado); nos carros do Randy mostra o tipo e o pagamento. O balão traz ações rápidas (Marcar encontrado/Entregue, Ver dicas, Detalhes), acompanha pan/zoom e vira para baixo perto do topo.',
+      'Legenda do mapa refeita com os mesmos ícones das categorias (inclusive o carro do Randy) e texto de ajuda explicando quando os ícones aparecem.',
+      'Testes: unidade para todos os ícones/legenda e QA cobrindo ícones com filtro e zoom, balão de lugar e do Randy (posição, ações, fechar, pan/zoom, mobile).',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '22/12/2026',
     title: 'Mapa recalibrado pelo site de origem, escolhas na busca e compartilhar link',

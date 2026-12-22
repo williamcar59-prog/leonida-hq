@@ -13,7 +13,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
 - Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; **Backup → Recomeçar do zero** apaga o save do perfil ativo e reabre o assistente; e **Backup → Perfis neste navegador** guarda até 8 perfis independentes para trocar entre eles.
 
-## O que tem dentro (v0.10.0)
+## O que tem dentro (v0.11.0)
 
 | Aba | O que faz |
 |---|---|
@@ -23,7 +23,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Perdíveis** | **28 prazos dos Capítulos 1, 3 e 4** (Cap. 2 e 5 explicam que nada é perdível), filtro por capítulo, status clicável (pendente → feito → perdido) e link direto `#/perdiveis?item=<id>` |
 | **100%** | **Checklist de 100% interativo**: 8 contadores (WAiNK 200, 100 espécies, 18 meditações, 30 legíveis, 8 garagens, 15 caçadas do Bret, 8 strands e 8 cofres de banco) + 4 marcos manuais de pós-jogo (zerar o Cap. 5, 61 cheats, *A Long Road*, platina), com percentual proporcional e tudo salvo no perfil; resumo automático dos carros do Randy, missões principais e passos do roteiro |
 | **Randy** | **Carros do Randy**: os **22 veículos** da cadeia (Zorrusso, 18 da Wish List/board e as chamadas especiais Coquette D10, Mamba GT e Thrax), **todos com foto local**, além de **onde encontrar**, **pino no mapa** (22 pinos dourados), **pagamento**, **dicas de roubo** passo a passo e botão “Marcar como entregue” (progresso salvo, filtros Todos/Pendentes/Entregues). Inclui as regras da cadeia (Key Cloner, WAiNK, rastreador avançado, Leonida Auto World, áreas de caça, spawns) e as recompensas (Supply & Demand, Capital Offense, Domestic Timbers, Rastreador Avançado) |
-| **Mapa** | **Mapa interativo de Leonida** sobre o **mapa limpo em alta resolução** (5374×7498, na resolução nativa do master: pôster “The Great State of Leonida” sem moldura, grade, legenda, selo, título e bússola) com os **981 lugares** (dados CC BY 4.0 do gtadb.org via gta6-game.org) e os **22 carros do Randy** como losangos dourados (tracejado = pino aproximado): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias + **8 filtros de serviço** (oficinas/Pay ’n’ Spray, armas, bancos/BuckMe, garagens, roupas/barbearia, polícia, hospitais, receptadores) + chip “Carros do Randy”, atalhos do guia, detalhe do lugar/carro, **Copiar link** e links diretos (`#/mapa?place=L16`, `#/mapa?pin=randy-thrax`, `#/mapa?randy=1`) |
+| **Mapa** | **Mapa interativo de Leonida** sobre o **mapa limpo em alta resolução** (5374×7498, na resolução nativa do master: pôster “The Great State of Leonida” sem moldura, grade, legenda, selo, título e bússola) com os **981 lugares** (dados CC BY 4.0 do gtadb.org via gta6-game.org) e os **22 carros do Randy** como losangos dourados (tracejado = pino aproximado): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias + **8 filtros de serviço** (oficinas/Pay ’n’ Spray, armas, bancos/BuckMe, garagens, roupas/barbearia, polícia, hospitais, receptadores) + chip “Carros do Randy”, atalhos do guia, detalhe do lugar/carro, **Copiar link** e links diretos (`#/mapa?place=L16`, `#/mapa?pin=randy-thrax`, `#/mapa?randy=1`). Quando você aproxima o zoom ou filtra uma categoria/serviço, os pinos mostram o **ícone da categoria** (cama, carrinho, ônibus, estrela…) e o losango do Randy ganha um carro; clicar em um pino abre um **balão ancorado** com nome, categoria, região e ações rápidas |
 | **Garagem** | Botão **＋ Adicionar carro** abre o catálogo com **132 veículos** (os 16 originais + 116 do catálogo extra) com foto local, ano, classe e **porta-malas já preenchido** (campo Storage do GTABase); cada carro vira o cartão completo com controle de bolsas (− / + e valor), remoção, totais, ordenação, busca e calculadora de transporte (maior porta-malas + 4 na mão). A garagem começa vazia: cada um adiciona os carros que tem |
 | **Loot** | Onde estão as bolsas, para quem vender (Tyrone × Yasmani), dicas e avisos de bolsa mista |
 | **Dinheiro** | Carteira, conta corrente e Family Savings com barra até US$ 2.000.000; taxas do Abe (75k do Cap. 4 e reserva de 150k do Cap. 5) |
@@ -48,6 +48,12 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Recomeçar do zero** e **Importar backup (.json)** agem só no perfil ativo. **Importar como novo perfil** no link de transferência preserva os atuais.
 - Compatibilidade: o save único antigo (`leonida-hq:perfil:v1`) vira automaticamente o perfil **“Meu save”**; a chave antiga continua como espelho do perfil ativo.
 
+### Pinos com ícone e balão no mapa
+- **Pinos:** cada lugar é um ponto colorido pela categoria. Quando a lista visível tem até **260 lugares** (filtro de categoria, serviço ou “Carros do Randy”) **ou** o zoom passa de **42%**, os pinos crescem e mostram o **ícone da categoria** (cama = hotéis, carrinho = lojas/serviços, ônibus = transporte, estrela = pontos turísticos, mala = comércios, prédio = serviços públicos, casa = safehouses, restaurante = comida, bandeira = lazer, prédio residencial = residências, círculo = outros). No mapa inteiro os 981 ficam compactos para não amontoar. O lugar selecionado sempre mostra o ícone.
+- **Carros do Randy:** losangos dourados (tracejado = pino aproximado); ganham o **ícone de carro** no modo “Carros do Randy” ou a partir de **30%** de zoom. Tocar abre o balão com nome, tipo e pagamento.
+- **Balão do pino:** ao clicar/tocar em um pino, aparece um balão ancorado nele com nome, categoria/serviço, região e status; nos carros do Randy mostra tipo e recompensa. Ações rápidas: **Marcar encontrado / Encontrado** (ou **Marcar entregue / Entregue**), **Ver dicas** (Randy), **Detalhes ↓** (rola até o cartão completo) e **✕** para fechar e limpar a seleção. O balão acompanha pan/zoom, fica dentro do mapa (preso às bordas quando preciso) e vira para baixo perto do topo.
+- **Legenda:** refeita com os mesmos ícones coloridos das categorias (inclusive o carro do Randy).
+
 ### Verificador de escolhas e finais
 - Na aba **Final**, a seção **“Decisões que pesam no Perfil Criminal”** cataloga **7 escolhas**: 6 de Perfil (`Hey Arnold!`, `Bad Driver!`, `Close Surveillance`, `Delivery Method`, `Power Play` e `VCIA Takedown`) + 1 de história (a estátua do Halifax em `Dubious Provenance`).
 - Cada decisão tem duas opções (**limpa** ou **dura**, com o efeito descrito) e um botão **Limpar**; clicar de novo na opção ativa também limpa. O botão **Ver missão** abre a missão destacada.
@@ -65,7 +71,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 72 testes da lógica (vitest)
+npm.cmd test           # 73 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -106,7 +112,7 @@ LEONIDA_HQ/
 │  │  ├─ choices.ts                          # verificador de escolhas/finais: 7 decisões + resumo/veredito
 │  │  ├─ changelog.ts                        # histórico de versões exibido no cartão “Novidades”
 │  │  ├─ randy.ts                            # 22 carros do Randy: localização, pino, pagamento e dicas de roubo
-│  │  ├─ places.ts / mapMeta.ts              # 981 lugares, coordenadas calibradas pelos tiles do site, categorias e filtros de serviço
+│  │  ├─ places.ts / mapMeta.ts              # 981 lugares, coordenadas calibradas, categorias, ícones SVG dos pinos e filtros de serviço
 │  │  ├─ extras.ts / fences.ts / savePoints.ts
 │  │  └─ seed.ts                             # perfil zerado (novo jogador) + perfil do autor (só testes/legado)
 │  ├─ lib/logic.ts                # funções puras (testadas): totais, transporte, dinheiro, validação
@@ -118,7 +124,7 @@ LEONIDA_HQ/
 │  ├─ state/ProfileContext.tsx    # estado único dos perfis + perfil ativo + ações
 │  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Progress100.tsx, Map.tsx e Extras.tsx)
 │  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard, ChangelogCard, GlobalSearch, ProfileManager
-├─ tests/logic.test.ts            # 72 testes (vitest)
+├─ tests/logic.test.ts            # 73 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 

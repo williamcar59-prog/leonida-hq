@@ -3405,6 +3405,165 @@ html {
   scroll-margin-top: 140px;
 }
 
+/* ---------- Balão do pino (mapa) ---------- */
+.map-popup {
+  position: absolute;
+  z-index: 8;
+  transform: translate(-50%, -100%);
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 9, 26, 0.96);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  text-align: left;
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+.map-popup--below {
+  transform: translate(-50%, 0);
+}
+.map-popup::after {
+  content: '';
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(12, 9, 26, 0.96);
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+.map-popup--below::after {
+  bottom: auto;
+  top: -6px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+.map-popup__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.map-popup__icon {
+  flex: 0 0 auto;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #0b1220;
+  border: 1px solid rgba(8, 6, 15, 0.5);
+}
+.map-popup__icon svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+.map-popup__icon--randy {
+  background: #ffd166;
+  color: #201503;
+}
+.map-popup__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.map-popup__title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 780;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.map-popup__meta {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.map-popup__close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.map-popup__close:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.14);
+}
+.map-popup__where {
+  margin: 7px 0 0;
+  font-size: 0.73rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.map-popup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.map-popup__actions .btn {
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 0.74rem;
+  border-radius: 10px;
+}
+
+/* ---------- Legenda com ícones ---------- */
+.legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.legend__pin {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: #0b1220;
+  border: 1px solid rgba(8, 6, 15, 0.75);
+}
+.legend__pin svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+.legend__pin--randy {
+  background: #ffd166;
+  color: #201503;
+  border-radius: 6px;
+  transform: rotate(45deg) scale(0.88);
+}
+.legend__pin--randy svg {
+  transform: rotate(-45deg);
+}
+
 /* ---------- Perfis neste navegador ---------- */
 a.pill {
   text-decoration: none;
