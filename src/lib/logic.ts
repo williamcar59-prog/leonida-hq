@@ -1,4 +1,5 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
+import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
 import type {
   BagEntry,
@@ -229,6 +230,17 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // randyDone: ids de carros do Randy já entregues (somente ids conhecidos).
+  const randyDone: string[] = []
+  if (Array.isArray(raw.randyDone)) {
+    const seen = new Set<string>()
+    for (const id of raw.randyDone.slice(0, 100)) {
+      if (typeof id !== 'string' || seen.has(id) || !isRandyCarId(id)) continue
+      seen.add(id)
+      randyDone.push(id)
+    }
+  }
+
   const missions: Record<string, MissionStatus> = {}
   if (isObj(raw.missions)) {
     for (const [k, v] of Object.entries(raw.missions)) {
@@ -296,6 +308,7 @@ export function validateProfile(raw: unknown): Profile | null {
     garage,
     myCars,
     mapFound,
+    randyDone,
     missions,
     missed,
     money,

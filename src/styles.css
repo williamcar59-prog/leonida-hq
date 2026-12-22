@@ -2728,6 +2728,15 @@ html {
   line-height: 1.35;
 }
 
+/* No desktop a barra de abas (13 abas) quebra em duas linhas em vez de esconder “Backup”. */
+@media (min-width: 760px) {
+  .nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 6px;
+  }
+}
+
 /* ---------- Dicas “Como fazer” nas missões ---------- */
 .mission-guide {
   margin-top: 8px;
@@ -2798,4 +2807,154 @@ html {
   .missable > .status {
     margin-left: 38px;
   }
+}
+
+/* ---------- Carros do Randy (aba + pinos no mapa) ---------- */
+.randy-pin-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #ffd166;
+  border: 1.5px solid #201503;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.chip .randy-pin-dot {
+  width: 8px;
+  height: 8px;
+}
+.randy-chip.is-active .randy-pin-dot {
+  border-color: #14081c;
+}
+.map-svg--randy {
+  pointer-events: none;
+}
+.map-svg--randy .randy-hit {
+  pointer-events: all;
+  cursor: pointer;
+}
+.randy-card {
+  scroll-margin-top: 170px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.randy-card.is-done {
+  border-color: rgba(67, 224, 160, 0.28);
+  background: linear-gradient(180deg, rgba(67, 224, 160, 0.05), transparent 46%), var(--surface);
+}
+.randy-card.is-highlight {
+  border-color: #ffd166;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35), 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+.randy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+.randy-thumb {
+  width: 132px;
+  height: 74px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #0c0917;
+  flex: 0 0 auto;
+}
+.randy-thumb--ph {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.16), rgba(255, 79, 184, 0.1));
+  border: 1px solid var(--line);
+}
+.randy-info {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.randy-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.randy-num {
+  font-size: 0.74rem;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.randy-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 820;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.randy-official {
+  margin: 1px 0 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.randy-reward {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+.randy-reward strong {
+  color: #ffd166;
+  font-weight: 700;
+}
+.randy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-items: center;
+}
+@media (max-width: 620px) {
+  .randy-actions {
+    width: 100%;
+  }
+  .randy-actions .btn {
+    flex: 1 1 140px;
+  }
+  .randy-thumb {
+    width: 104px;
+    height: 59px;
+  }
+}
+.randy-where {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  line-height: 1.55;
+}
+.randy-where strong {
+  color: var(--teal);
+}
+.randy-tips {
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(37, 230, 207, 0.22);
+  background: rgba(37, 230, 207, 0.045);
+  overflow: hidden;
+}
+.randy-tips__title {
+  padding: 8px 12px 0;
+  font-size: 0.8rem;
+  font-weight: 760;
+  color: var(--teal);
+}
+.randy-tips .guide-steps {
+  padding-top: 8px;
+}
+.randy-tips .guide-steps strong {
+  color: var(--text);
+}
+.randy-tips .guide-steps li::marker {
+  color: #ffd166;
 }

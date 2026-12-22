@@ -7,6 +7,7 @@ import { catalogCars } from '../src/data/catalog'
 import { cars } from '../src/data/cars'
 import { safeCodes, keyUnlocks, missablesByChapter } from '../src/data/extras'
 import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS } from '../src/data/mapMeta'
+import { RANDY_CARS, isRandyCarId, randyAfter, randyById, randyRules } from '../src/data/randy'
 import { missionTips } from '../src/data/missionTips'
 import { missions } from '../src/data/missions'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
@@ -435,6 +436,85 @@ describe('dicas “como fazer” das missões', () => {
     expect(missionTips['vcia-takedown'].join(' ')).toMatch(/LMG-6/)
     expect(missionTips['shayna'].join(' ')).toMatch(/ampulheta|cronômetro/i)
     expect(missionTips['headliners'].join(' ')).toMatch(/K17/)
+  })
+})
+
+describe('carros do Randy (Wish List + chamadas especiais)', () => {
+  it('lista os 22 carros com id único, ordem 1..22, localização e dicas', () => {
+    expect(RANDY_CARS).toHaveLength(22)
+    expect(RANDY_CARS.map((c) => c.n)).toEqual(Array.from({ length: 22 }, (_, i) => i + 1))
+    expect(new Set(RANDY_CARS.map((c) => c.id)).size).toBe(22)
+    for (const c of RANDY_CARS) {
+      expect(c.id.startsWith('randy-'), c.id).toBe(true)
+      expect(isRandyCarId(c.id), c.id).toBe(true)
+      expect(randyById[c.id].name, c.id).toBe(c.name)
+      expect(c.name.length, c.id).toBeGreaterThan(3)
+      expect(c.official.length, c.id).toBeGreaterThan(3)
+      expect(c.where.length, c.id).toBeGreaterThan(25)
+      expect(c.reward.length, c.id).toBeGreaterThan(5)
+      expect(c.tips.length, `${c.id} dicas`).toBeGreaterThanOrEqual(2)
+      for (const t of c.tips) expect(t.length, c.id).toBeGreaterThan(15)
+      if (c.image) expect(existsSync(resolve(publicDir, c.image)), c.image).toBe(true)
+      // o pino cai dentro do pôster
+      const pos = placeToAtlas(c.x, c.y)
+      expect(pos.u, c.id).toBeGreaterThan(0)
+      expect(pos.u, c.id).toBeLessThan(MAP_ATLAS.width)
+      expect(pos.v, c.id).toBeGreaterThan(0)
+      expect(pos.v, c.id).toBeLessThan(MAP_ATLAS.height)
+    }
+    expect(isRandyCarId('randy-nao-existe')).toBe(false)
+    expect(isRandyCarId('randy-thrax')).toBe(true)
+  })
+
+  it('inclui os carros-chave da cadeia e as regras/recompensas', () => {
+    const ids = RANDY_CARS.map((c) => c.id)
+    for (const id of [
+      'randy-zorrusso',
+      'randy-vitello',
+      'randy-infernus',
+      'randy-coquette-d10',
+      'randy-mamba-gt',
+      'randy-thrax',
+      'randy-banshee',
+      'randy-furia',
+      'randy-hellfire',
+      'randy-neon',
+      'randy-carbonizzare',
+      'randy-cypher',
+    ]) {
+      expect(ids, id).toContain(id)
+    }
+    const byId = Object.fromEntries(RANDY_CARS.map((c) => [c.id, c]))
+    expect(byId['randy-zorrusso'].tips.join(' ')).toMatch(/Key Cloner/)
+    expect(byId['randy-infernus'].where).toMatch(/Crosstown/i)
+    expect(byId['randy-mamba-gt'].tips.join(' ')).toMatch(/Pay ’n’ Spray/)
+    expect(byId['randy-thrax'].tips.join(' ')).toMatch(/balsa/i)
+    // pinos aproximados ficam sinalizados
+    expect(RANDY_CARS.filter((c) => c.approx).length).toBeLessThanOrEqual(6)
+    expect(byId['randy-vitello'].approx).toBeUndefined()
+    expect(byId['randy-neon'].approx).toBe(true)
+    expect(randyRules.length).toBeGreaterThanOrEqual(5)
+    expect(randyAfter.length).toBeGreaterThanOrEqual(3)
+    expect(randyAfter.map((r) => `${r.title} ${r.text}`).join(' ')).toMatch(/Supply & Demand|Domestic Timbers/)
+  })
+
+  it('randyDone é validado no perfil e preservado no backup e no assistente', () => {
+    const clean = makeCleanProfile()
+    expect(clean.randyDone).toEqual([])
+    const base = makeAuthorProfile()
+    base.randyDone = ['randy-zorrusso', 'randy-vitello']
+    const round = parseProfileJson(JSON.stringify(base))
+    expect(round?.randyDone).toEqual(['randy-zorrusso', 'randy-vitello'])
+
+    const dirty = validateProfile({
+      version: 1,
+      randyDone: ['randy-thrax', 'randy-thrax', 'randy-invalido', 42, 'randy-neon'],
+    })
+    expect(dirty?.randyDone).toEqual(['randy-thrax', 'randy-neon'])
+    expect(validateProfile({ version: 1 })?.randyDone).toEqual([])
+
+    const kept = buildSetupProfile(base, { ...initialSetupFromProfile(base), myCars: [] })
+    expect(kept.randyDone).toEqual(['randy-zorrusso', 'randy-vitello'])
   })
 })
 

@@ -1,6 +1,6 @@
 # Leonida HQ · GTA 6 Companion
 
-App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida**, missões com **dicas de como fazer** e perdíveis, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final e extras (cofres, senhas e regras). Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
+App companheiro (PWA) para **GTA 6**: roteiro completo do **Capítulo 1 ao 5**, **mapa interativo de Leonida** com os **carros do Randy**, missões com **dicas de como fazer** e perdíveis, **garagem com catálogo de veículos** e bolsas de saque, loot, dinheiro, preparação para o final e extras (cofres, senhas e regras). Tudo salvo **no navegador de cada pessoa** (sem login, sem servidor, sem banco).
 
 > Guia de fã, não oficial; sem vínculo com a Rockstar Games ou a Take-Two Interactive.
 
@@ -13,7 +13,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 - **Cada pessoa começa zerada.** Nenhuma informação de outra pessoa aparece no app: na primeira visita, um assistente (**Configurar meu save**) pergunta se a pessoa quer começar um jogo novo do zero, configurar o save em que já está (capítulo/passo do roteiro, carros, dinheiro, relação e perfis) ou importar um backup `.json`.
 - Depois dá para refazer essa configuração a qualquer momento em **Início → ⚙ Configurar meu save** ou **Backup**; e **Backup → Recomeçar do zero** apaga o save deste navegador e reabre o assistente.
 
-## O que tem dentro (v0.3.0)
+## O que tem dentro (v0.4.0)
 
 | Aba | O que faz |
 |---|---|
@@ -21,7 +21,8 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 | **Roteiro** | **147 passos em 5 capítulos**: Cap. 1 *Just Like Paradise* (37), Cap. 2 *Paradise Lost* (18), Cap. 3 *T.A.D.M.* (33), Cap. 4 *Vice City, Baby* (43) e Cap. 5 *Top of the World, Ma* (16), com fases, prazos, códigos, saves e filtro “só pendentes” |
 | **Missões** | Missões do **Capítulo 4** (26 principais + extras + opcionais/perdíveis + strands) com busca, filtro, status clicável e **“💡 Como fazer”**: uma mini-ordem recomendada por missão (dá para seguir só se quiser) |
 | **Perdíveis** | Prazos do **Capítulo 4** com status clicável (pendente → feito → perdido) |
-| **Mapa** | **Mapa interativo de Leonida** com os **981 lugares** (base e dados CC BY 4.0 do gtadb.org / GTA VI Mapping Community via gta6-game.org): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias com filtro, atalhos do guia, detalhes do lugar e marcação de “encontrado” |
+| **Randy** | **Carros do Randy**: os **22 veículos** da cadeia (Zorrusso, 18 da Wish List/board e as chamadas especiais Coquette D10, Mamba GT e Thrax), cada um com **onde encontrar**, **pino no mapa** (22 pinos dourados), **pagamento**, **dicas de roubo** passo a passo e botão “Marcar como entregue” (progresso salvo, filtros Todos/Pendentes/Entregues). Inclui as regras da cadeia (Key Cloner, WAiNK, rastreador avançado, Leonida Auto World, áreas de caça, spawns) e as recompensas (Supply & Demand, Capital Offense, Domestic Timbers, Rastreador Avançado) |
+| **Mapa** | **Mapa interativo de Leonida** sobre o pôster em alta resolução **“The Great State of Leonida”** (2600×3557) com os **981 lugares** (dados CC BY 4.0 do gtadb.org via gta6-game.org) e os **22 carros do Randy** como losangos dourados (tracejado = pino aproximado): arrastar, pinça/roda/botões de zoom, busca com sugestões, 11 categorias + chip “Carros do Randy”, atalhos do guia, detalhe do lugar/carro e links diretos (`#/mapa?pin=randy-thrax`, `#/mapa?randy=1`) |
 | **Garagem** | Botão **＋ Adicionar carro** abre o catálogo com **132 veículos** (os 16 originais + 116 do catálogo extra) com foto local, ano, classe e **porta-malas já preenchido** (campo Storage do GTABase); cada carro vira o cartão completo com controle de bolsas (− / + e valor), remoção, totais, ordenação, busca e calculadora de transporte (maior porta-malas + 4 na mão). A garagem começa vazia: cada um adiciona os carros que tem |
 | **Loot** | Onde estão as bolsas, para quem vender (Tyrone × Yasmani), dicas e avisos de bolsa mista |
 | **Dinheiro** | Carteira, conta corrente e Family Savings com barra até US$ 2.000.000; taxas do Abe (75k do Cap. 4 e reserva de 150k do Cap. 5) |
@@ -41,7 +42,7 @@ Publicado no GitHub Pages: **https://williamcar59-prog.github.io/leonida-hq/**
 ```powershell
 npm.cmd install
 npm.cmd run dev        # http://localhost:5183
-npm.cmd test           # 39 testes da lógica (vitest)
+npm.cmd test           # 42 testes da lógica (vitest)
 npm.cmd run build      # gera dist/
 npm.cmd run preview    # http://localhost:4182
 ```
@@ -54,7 +55,7 @@ No build do GitHub Pages o workflow define `BASE_PATH=/leonida-hq/` (o `vite.con
 
 - Chave do `localStorage`: `leonida-hq:perfil:v1`.
 - Nada é enviado para servidor; o app não tem backend.
-- O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `missions`/`missed` (Cap. 4), `money`, `relationship` e `saves`.
+- O perfil guarda: `setupDone` (se o assistente de configuração já foi concluído/pulado), `steps` (roteiro dos 5 capítulos; o Cap. 4 mantém as chaves antigas `"1".."43"`), `garage` (bolsas/valores por carro), `myCars` (carros da garagem, inclusive os do catálogo), `mapFound` (lugares marcados no mapa), `randyDone` (ids dos carros do Randy entregues), `missions`/`missed` (Cap. 4), `money`, `relationship` e `saves`.
 - **Primeira visita:** nenhum dado de outra pessoa é exibido — o perfil nasce zerado (`setupDone: false`) e o assistente **Configurar meu save** abre por cima. “Começar do zero” mantém tudo limpo e marca `setupDone: true`; “Já estou jogando” marca capítulos/passos, carros, dinheiro, relação e perfis; “Importar backup” restaura um `.json` exportado pelo próprio app.
 - **Reabrir o assistente:** em Início ou Backup (modo edição). Ele recria roteiro, garagem (mantendo bolsas dos carros mantidos), dinheiro e final; missões e perdíveis do Cap. 4, diário de saves e mapa ficam como estão.
 - Compatibilidade: perfis antigos (sem `setupDone`/`myCars`) carregam direto, sem assistente, e continuam com os 16 carros originais; a importação é validada e saneada (`validateProfile` em `src/lib/logic.ts`).
@@ -75,6 +76,7 @@ LEONIDA_HQ/
 │  │  ├─ cars.ts / catalog.ts / allCars.ts   # 16 originais + 116 do catálogo + resolução
 │  │  ├─ steps.ts / roadmap.ts               # Cap. 4 (43 passos) + roteiro 1–5 (147)
 │  │  ├─ missionTips.ts                      # dicas “Como fazer” de cada missão do Cap. 4
+│  │  ├─ randy.ts                            # 22 carros do Randy: localização, pino, pagamento e dicas de roubo
 │  │  ├─ places.ts / mapMeta.ts              # 981 lugares, coordenadas alinhadas ao pôster e categorias
 │  │  ├─ extras.ts                           # cofres, perdíveis por capítulo, regras, unlocks
 │  │  ├─ missions.ts / missables.ts / fences.ts / savePoints.ts
@@ -83,9 +85,9 @@ LEONIDA_HQ/
 │  ├─ lib/setup.ts                # regras do assistente: stepsUpTo, buildSetupProfile, initialSetupFromProfile
 │  ├─ lib/storage.ts              # load/save do localStorage (sem dado salvo → perfil zerado)
 │  ├─ state/ProfileContext.tsx    # estado único do perfil + ações
-│  ├─ pages/                      # uma página por aba (inclui Map.tsx e Extras.tsx)
+│  ├─ pages/                      # uma página por aba (inclui Randy.tsx, Map.tsx e Extras.tsx)
 │  └─ components/                 # Rich, MoneyInput, CarPicker, SetupWizard
-├─ tests/logic.test.ts            # 39 testes (vitest)
+├─ tests/logic.test.ts            # 42 testes (vitest)
 └─ scripts/gen-icons.ps1          # gera os ícones do PWA sem dependências
 ```
 
@@ -94,6 +96,7 @@ LEONIDA_HQ/
 - **Roteiro e guias**: PowerPyx, GTABase, gta6-game.org (Capítulos 1, 2, 3, 4, 5), IGN, Dexerto, ClickBait GamePlay, entre outros guias de comunidade citados na aba Backup.
 - **Catálogo de veículos**: GTABase (`https://www.gtabase.com/gta-6/vehicles/`, páginas de cada veículo, campo **Storage** para porta-malas) — 116 veículos terrestres com capacidade listada, incluindo edições especiais (“Standouts”). Fotos © Rockstar Games, redimensionadas para 640×360 webp e usadas para referência pessoal. Veículos sem o campo Storage no GTABase não entraram no catálogo extra.
 - **Mapa**: a **imagem de base** é o pôster “The Great State of Leonida” em alta resolução (arquivo `Leonida_Map_Poster_Printable.jpg`, 5775×7900, fornecido pelo autor do projeto na pasta `GTA 6`), convertido para `public/mapa/leonida-poster.webp` (2600×3557). Os **981 lugares e coordenadas** são do **GTA VI Landmarks Data (CC BY 4.0)** — https://map.gtadb.org, por gtadb.org e a GTA VI Mapping Community, via gta6-game.org; recorte, categorias em português e nomes de exibição foram modificados, e as coordenadas foram alinhadas ao pôster por registro de bordas (Sobel + escala/translação: `x = 0.926·u + 60,05`, `y = 0.93075·v + 94,66` no preview 1100×1506). A atribuição aparece no rodapé do mapa e na aba Backup. O mapa do MapGenie não foi usado porque o site bloqueia acesso automatizado (Client Challenge) e o conteúdo não tem licença aberta.
+- **Carros do Randy**: localizações e dicas compiladas de gta.guide (“Randy’s wish list: all car locations”), Polygon, Guias GTA 6, Lootmapped, Complete GTA 6 (citando Push Square, VGC, PC Gamer e PowerPyx), GameRant e do checklist do Cap. 4 já usado no app. Coordenadas dos pinos: marcadores “Randy’s request” do maps.gta.guide (GTABase) para 19 carros; para Toros, Baller ST-D e os 4 carros sem marcador (Growler, Neon, Carbonizzare, Cypher), coordenadas de lugares do gtadb ou pontos aproximados sinalizados com “pino aproximado”. O jogo tem várias versões de localização conforme o guia — por isso cada cartão lista pistas alternativas.
 - **Cofres e senhas**: compilados dos guias do gta6-game.org para os Capítulos 1–3 e do checklist do Cap. 4 já usado no app.
 
 Nomes de missões, capacidades e valores podem mudar com atualizações do jogo — em caso de divergência, vale o que aparece na tela (WAiNK, lista de História, mapas).

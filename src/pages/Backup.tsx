@@ -109,8 +109,9 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         )}
         <p className="small muted" style={{ marginTop: 10 }}>
           O backup guarda: progresso do roteiro dos 5 capítulos, os carros da sua garagem (inclusive os adicionados do
-          catálogo) com bolsas e valores, lugares marcados no mapa, status das missões e perdíveis do Cap. 4, dinheiro,
-          relação/perfis e o diário de saves. Tamanho atual: ≈ {(json.length / 1024).toFixed(1)} KB.
+          catálogo) com bolsas e valores, lugares marcados no mapa, carros do Randy entregues, status das missões e
+          perdíveis do Cap. 4, dinheiro, relação/perfis e o diário de saves. Tamanho atual: ≈{' '}
+          {(json.length / 1024).toFixed(1)} KB.
         </p>
       </section>
 
@@ -178,8 +179,9 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
           VULKK — e nos capítulos do vídeo do canal ClickBait GamePlay. Catálogo de veículos: GTABase (fotos e campo
           Storage). Mapa: imagem de base é o pôster “The Great State of Leonida” em alta resolução (arquivo fornecido
           pelo autor do projeto); os 981 lugares vêm do GTA VI Landmarks Data (CC BY 4.0) — map.gtadb.org e GTA VI
-          Mapping Community, via gta6-game.org, com coordenadas alinhadas ao pôster e categorias em português. Fotos de
-          veículos © Rockstar Games, usadas para referência pessoal.
+          Mapping Community, via gta6-game.org, com coordenadas alinhadas ao pôster e categorias em português. Carros
+          do Randy: gta.guide, Polygon, Guias GTA 6, Lootmapped, Complete GTA 6, GameRant e os marcadores “Randy’s
+          request” do maps.gta.guide (GTABase). Fotos de veículos © Rockstar Games, usadas para referência pessoal.
         </p>
         <p className="small muted" style={{ marginTop: 8 }}>
           Nomes de missões, capacidades de porta-malas e valores podem mudar com atualizações do jogo — em caso de

@@ -22,6 +22,7 @@ interface ProfileContextValue {
   removeSave: (id: string) => void
   setMapFound: (placeId: string, found: boolean) => void
   clearMapFound: () => void
+  setRandyDone: (id: string, done: boolean) => void
   replaceProfile: (p: Profile) => void
   resetClean: () => void
 }
@@ -167,6 +168,18 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((p) => (p.mapFound.length === 0 ? p : { ...p, origin: 'proprio', mapFound: [] }))
   }, [])
 
+  const setRandyDone = useCallback((id: string, done: boolean) => {
+    setProfile((p) => {
+      const has = p.randyDone.includes(id)
+      if (done === has) return p
+      return {
+        ...p,
+        origin: 'proprio',
+        randyDone: done ? [...p.randyDone, id] : p.randyDone.filter((x) => x !== id),
+      }
+    })
+  }, [])
+
   const replaceProfile = useCallback((p: Profile) => {
     setProfile(p)
   }, [])
@@ -193,6 +206,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       removeSave,
       setMapFound,
       clearMapFound,
+      setRandyDone,
       replaceProfile,
       resetClean,
     }),
@@ -213,6 +227,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       removeSave,
       setMapFound,
       clearMapFound,
+      setRandyDone,
       replaceProfile,
       resetClean,
     ],

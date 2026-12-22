@@ -43,6 +43,8 @@ export interface Profile {
   myCars: string[]
   /** Ids dos lugares do mapa marcados como encontrados/visitados. */
   mapFound: string[]
+  /** Ids dos carros do Randy já entregues (prefixo randy-). */
+  randyDone: string[]
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState
