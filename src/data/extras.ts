@@ -26,6 +26,12 @@ export const safeCodes: SafeCode[] = [
     code: '9256',
     note: 'Segundo o guia, também rende o GRX 556 e o Kamacho.',
   },
+  {
+    chapter: 'Cap. 3',
+    where: 'Donovan Banks & Co. — Peacock Bay, Vice City',
+    code: '0104',
+    note: 'Cofre na sala dos fundos (job de joias do Yasmani, depois de Boobie Time). Digite com o zero à esquerda; o Snap Gun abre a porta cinza silenciosamente.',
+  },
   { chapter: 'Cap. 3', where: 'Cofre fixo de Vice City', code: '4124' },
   { chapter: 'Cap. 3', where: 'Cofre fixo de Vice City', code: '4444' },
   { chapter: 'Cap. 3', where: 'Senha do laptop da Vanessa (Bayside)', code: 'Muffins – Queen – 15', note: 'Revela o código 92665 da garagem em La Perle.' },
@@ -140,7 +146,7 @@ export const missablesByChapter: MissableGroup[] = [
         action: 'Cada item tem onde fica, prazo e status clicável (pendente → feito → perdido).',
       },
     ],
-    link: { href: '#/perdiveis', label: 'Abrir checklist de perdíveis do Cap. 4' },
+    link: { href: '#/perdiveis', label: 'Abrir checklist de perdíveis' },
   },
   {
     chapter: 'Cap. 5',
@@ -260,3 +266,30 @@ export const completionFacts: string[] = [
   'Daily Driver libera 8 garagens compráveis por US$ 160 mil no total (troféu Little Boxes) — não existe garagem de 100 carros.',
   'Depois de zerar o Capítulo 5: todos os 61 cheats (Progresso → Cheats) e o checklist de 100% “A Long Road” (Progresso → Stats) são liberados, e o jogo volta para antes do ponto sem volta.',
 ]
+
+export interface PostGameFact {
+  title: string
+  text: string
+}
+
+/** O que abre depois dos créditos do Capítulo 5 (The End of the Road). */
+export const postGameUnlocks: PostGameFact[] = [
+  {
+    title: '61 cheats liberados',
+    text: 'Todos os 61 cheats do jogo aparecem no menu Progresso → Cheats. Os códigos ficam no próprio jogo — não há lista oficial fora dele.',
+  },
+  {
+    title: 'Checklist de 100% “A Long Road”',
+    text: 'Em Progresso → Stats a lista completa de 100% fica visível, com os contadores e colecionáveis que a aba 100% do app acompanha.',
+  },
+  {
+    title: 'Free roam antes do ponto sem volta',
+    text: 'O jogo volta para o momento anterior ao final, com Jason e Lucia jogáveis e todo o mapa aberto para fechar o que faltou.',
+  },
+  {
+    title: 'Dois saves manuais estratégicos',
+    text: 'Guarde um slot antes de Protective Custody e outro antes de The End of the Road para testar finais alternativos sem replay de missão.',
+  },
+]
+
+export const postGameSummary = postGameUnlocks.map((p) => `${p.title}: ${p.text}`).join('\n')

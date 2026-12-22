@@ -1,4 +1,5 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
+import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
 import type {
@@ -283,6 +284,26 @@ export function validateProfile(raw: unknown): Profile | null {
     luciaProfile: lp,
   }
 
+  // checklist de 100%: contadores limitados ao alvo e checks conhecidos.
+  const checklistRaw = isObj(raw.checklist) ? raw.checklist : {}
+  const checklistCounters: Record<string, number> = {}
+  if (isObj(checklistRaw.counters)) {
+    for (const [k, v] of Object.entries(checklistRaw.counters)) {
+      if (!isCounterId(k)) continue
+      const n = clampCounter(k, typeof v === 'number' ? v : Number(v))
+      if (n > 0) checklistCounters[k] = n
+    }
+  }
+  const checklistChecks: string[] = []
+  if (Array.isArray(checklistRaw.checks)) {
+    const seenChecks = new Set<string>()
+    for (const id of checklistRaw.checks.slice(0, 100)) {
+      if (typeof id !== 'string' || seenChecks.has(id) || !isCheckId(id)) continue
+      seenChecks.add(id)
+      checklistChecks.push(id)
+    }
+  }
+
   const saves: Profile['saves'] = []
   if (Array.isArray(raw.saves)) {
     for (const s of raw.saves.slice(0, 100)) {
@@ -314,6 +335,10 @@ export function validateProfile(raw: unknown): Profile | null {
     money,
     relationship,
     saves,
+    checklist: { counters: checklistCounters, checks: checklistChecks },
+    ...(typeof raw.seenVersion === 'string' && raw.seenVersion.length <= 20
+      ? { seenVersion: raw.seenVersion }
+      : {}),
   }
 }
 

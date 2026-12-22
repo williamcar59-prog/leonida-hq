@@ -1,7 +1,7 @@
 import type { BagEntry, MissedStatus, MissionStatus, Profile } from '../types'
 import { presetIds } from './allCars'
-import { missions } from './missions'
-import { missables } from './missables'
+import { allMissables } from './missables'
+import { allMissions } from './missions'
 import { roadmapSteps } from './roadmap'
 
 /** Marcações recuperadas do navegador do autor em 21/12/2026. */
@@ -20,11 +20,11 @@ function authorSteps(): Record<string, boolean> {
 }
 
 function authorMissions(): Record<string, MissionStatus> {
-  return Object.fromEntries(missions.map((m) => [m.id, m.defaultStatus]))
+  return Object.fromEntries(allMissions.map((m) => [m.id, m.defaultStatus]))
 }
 
 function authorMissed(): Record<string, MissedStatus> {
-  return Object.fromEntries(missables.map((m) => [m.id, m.seedStatus]))
+  return Object.fromEntries(allMissables.map((m) => [m.id, m.seedStatus]))
 }
 
 /**
@@ -52,19 +52,19 @@ export function makeAuthorProfile(): Profile {
       luciaProfile: 'Professional',
     },
     saves: [],
+    checklist: { counters: {}, checks: [] },
   }
 }
 
 /**
  * Perfil zerado: é o que toda pessoa nova recebe ao abrir o app pela primeira vez.
  * `setupDone: false` faz o assistente “Configurar meu save” aparecer na primeira visita.
+ * Todas as missões começam bloqueadas, exceto a primeira do Capítulo 1.
  */
 export function makeCleanProfile(): Profile {
-  const miss: Record<string, MissionStatus> = {}
-  missions.forEach((m) => {
-    miss[m.id] = 'locked'
-  })
-  miss['ocean-beach'] = 'open'
+  const missions: Record<string, MissionStatus> = {}
+  for (const m of allMissions) missions[m.id] = 'locked'
+  missions['c1-gone-fishing'] = 'open'
 
   return {
     version: 1,
@@ -75,7 +75,7 @@ export function makeCleanProfile(): Profile {
     myCars: [],
     mapFound: [],
     randyDone: [],
-    missions: miss,
+    missions,
     missed: {},
     money: { cash: 0, checking: 0, savings: 0, fee75Paid: false, reserve150: false },
     relationship: {
@@ -86,5 +86,6 @@ export function makeCleanProfile(): Profile {
       luciaProfile: 'Professional',
     },
     saves: [],
+    checklist: { counters: {}, checks: [] },
   }
 }

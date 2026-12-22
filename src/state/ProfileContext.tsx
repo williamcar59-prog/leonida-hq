@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
+import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
 import type { MissedStatus, MissionStatus, Profile } from '../types'
 import { loadProfile, saveProfile } from '../lib/storage'
@@ -23,6 +24,9 @@ interface ProfileContextValue {
   setMapFound: (placeId: string, found: boolean) => void
   clearMapFound: () => void
   setRandyDone: (id: string, done: boolean) => void
+  setChecklistCounter: (id: string, value: number) => void
+  setChecklistCheck: (id: string, done: boolean) => void
+  setSeenVersion: (version: string) => void
   replaceProfile: (p: Profile) => void
   resetClean: () => void
 }
@@ -180,6 +184,37 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const setChecklistCounter = useCallback((id: string, value: number) => {
+    setProfile((p) => {
+      const next = clampCounter(id, value)
+      const prev = p.checklist.counters[id] ?? 0
+      if (next === prev) return p
+      const counters = { ...p.checklist.counters }
+      if (next <= 0) delete counters[id]
+      else counters[id] = next
+      return { ...p, origin: 'proprio', checklist: { ...p.checklist, counters } }
+    })
+  }, [])
+
+  const setChecklistCheck = useCallback((id: string, done: boolean) => {
+    setProfile((p) => {
+      const has = p.checklist.checks.includes(id)
+      if (done === has) return p
+      return {
+        ...p,
+        origin: 'proprio',
+        checklist: {
+          ...p.checklist,
+          checks: done ? [...p.checklist.checks, id] : p.checklist.checks.filter((x) => x !== id),
+        },
+      }
+    })
+  }, [])
+
+  const setSeenVersion = useCallback((version: string) => {
+    setProfile((p) => (p.seenVersion === version ? p : { ...p, seenVersion: version }))
+  }, [])
+
   const replaceProfile = useCallback((p: Profile) => {
     setProfile(p)
   }, [])
@@ -207,6 +242,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setMapFound,
       clearMapFound,
       setRandyDone,
+      setChecklistCounter,
+      setChecklistCheck,
+      setSeenVersion,
       replaceProfile,
       resetClean,
     }),
@@ -228,6 +266,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setMapFound,
       clearMapFound,
       setRandyDone,
+      setChecklistCounter,
+      setChecklistCheck,
+      setSeenVersion,
       replaceProfile,
       resetClean,
     ],

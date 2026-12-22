@@ -244,8 +244,8 @@ export function SetupWizard({ firstRun, onClose }: SetupWizardProps) {
               {!firstRun && (
                 <div className="callout callout--warn" style={{ marginBottom: 10 }}>
                   Configurar o save <strong>recria</strong> o roteiro, a garagem (mantendo as bolsas dos carros que
-                  ficarem), o dinheiro e o final a partir das opções abaixo. Missões e perdíveis do Cap. 4, diário de
-                  saves e marcações do mapa continuam como estão.
+                  ficarem), o dinheiro e o final a partir das opções abaixo. Missões, perdíveis, checklist de 100%,
+                  diário de saves e marcações do mapa continuam como estão.
                 </div>
               )}
 

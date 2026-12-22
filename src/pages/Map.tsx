@@ -4,7 +4,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { Rich } from '../components/Rich'
-import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS } from '../data/mapMeta'
+import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../data/mapMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../data/places'
 import type { Place, PlaceCategory } from '../data/places'
 import { RANDY_CARS, randyById, randyKindLabel } from '../data/randy'
@@ -190,6 +190,8 @@ export function MapPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedRandyId, setSelectedRandyId] = useState<string | null>(null)
   const [randyOnly, setRandyOnly] = useState(false)
+  const [service, setService] = useState<string | null>(null)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef(view)
@@ -223,10 +225,27 @@ export function MapPage() {
 
   const randyFound = useMemo(() => new Set(profile.randyDone), [profile.randyDone])
 
-  const visiblePlaces = useMemo(
-    () => (randyOnly ? [] : cat === 'all' ? PLACES : PLACES.filter((p) => p.c === cat)),
-    [cat, randyOnly],
-  )
+  const serviceCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const f of MAP_SERVICE_FILTERS) counts[f.id] = PLACES.filter(f.match).length
+    return counts
+  }, [])
+
+  const visiblePlaces = useMemo(() => {
+    if (randyOnly) return []
+    let list = cat === 'all' ? PLACES : PLACES.filter((p) => p.c === cat)
+    if (service) {
+      const f = MAP_SERVICE_FILTERS.find((x) => x.id === service)
+      if (f) list = list.filter(f.match)
+    }
+    return list
+  }, [cat, randyOnly, service])
+
+  const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
+
+  useEffect(() => {
+    setCopiedLink(false)
+  }, [selectedId, selectedRandyId])
 
   // Dimensiona o mapa ao viewport e reage a redimensionamentos.
   useEffect(() => {
@@ -437,9 +456,9 @@ export function MapPage() {
     }
   }
 
-  // Links diretos: #/mapa?pin=randy-thrax (abre e centraliza o carro do Randy)
-  // e #/mapa?randy=1 (mostra só os carros do Randy). Reage também a mudanças de hash
-  // enquanto o mapa já está aberto.
+  // Links diretos: #/mapa?pin=randy-thrax (abre e centraliza o carro do Randy),
+  // #/mapa?place=L16 (abre um lugar pelo id) e #/mapa?randy=1 (mostra só os carros
+  // do Randy). Reage também a mudanças de hash enquanto o mapa já está aberto.
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash
@@ -449,12 +468,24 @@ export function MapPage() {
         selectRandy(pin, true)
         return
       }
+      const placeMatch = /[?&]place=([^&]+)/.exec(h)
+      const placeId = placeMatch ? decodeURIComponent(placeMatch[1]) : null
+      const place = placeId ? placeById.get(placeId) : null
+      if (place) {
+        setRandyOnly(false)
+        setService(null)
+        setCat((prev) => (prev !== 'all' && place.c !== prev ? 'all' : prev))
+        selectAndCenter(place, true)
+        return
+      }
       if (/[?&]randy=1/.test(h)) {
         setRandyOnly(true)
+        setService(null)
         return
       }
       // Link “Mapa” comum (sem filtro na URL): volta a mostrar todos os lugares.
       setRandyOnly(false)
+      setService(null)
     }
     // Na montagem, espera o layout/ResizeObserver para ter o tamanho do viewport.
     const t = window.setTimeout(applyHash, 350)
@@ -463,7 +494,7 @@ export function MapPage() {
       window.clearTimeout(t)
       window.removeEventListener('hashchange', applyHash)
     }
-  }, [selectRandy])
+  }, [selectAndCenter, selectRandy])
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const { w, h } = sizeRef.current
@@ -495,10 +526,22 @@ export function MapPage() {
 
   const chooseSuggestion = (p: Place) => {
     if (randyOnly) setRandyOnly(false)
+    if (service) setService(null)
     if (cat !== 'all' && p.c !== cat) setCat('all')
     setSearchOpen(false)
     setQuery('')
     selectAndCenter(p, true)
+  }
+
+  const copyMapLink = async (param: string) => {
+    const url = `${window.location.origin}${window.location.pathname}#/mapa?${param}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1600)
+    } catch {
+      window.prompt('Copie o link:', url)
+    }
   }
 
   const selected = selectedId ? (placeById.get(selectedId) ?? null) : null
@@ -524,9 +567,10 @@ export function MapPage() {
         </div>
         <p className="small muted">
           Explore Leonida: arraste para mover, use a roda do mouse, os botões <strong>+ / −</strong> ou o gesto de pinça
-          para dar zoom. Toque em um ponto para ver o nome, a região e marcar como encontrado. Busque pelo nome ou filtre
-          por categoria. Os <strong>losangos dourados</strong> são os {RANDY_CARS.length} carros do Randy — toque neles
-          para ver onde ficam e abrir as dicas de roubo.
+          para dar zoom. Toque em um ponto para ver o nome, a região e marcar como encontrado. Busque pelo nome, filtre
+          por categoria ou por <strong>serviço</strong> (oficinas, armas, bancos, garagens…) e use{' '}
+          <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
+          {RANDY_CARS.length} carros do Randy — toque neles para ver onde ficam e abrir as dicas de roubo.
         </p>
 
         <div className="map-search">
@@ -585,12 +629,13 @@ export function MapPage() {
         <div className="chips chips--scroll" style={{ marginTop: 10 }} role="group" aria-label="Filtrar lugares por categoria">
           <button
             type="button"
-            className={`chip chip--btn ${cat === 'all' && !randyOnly ? 'is-active' : ''}`}
+            className={`chip chip--btn ${cat === 'all' && !randyOnly && !service ? 'is-active' : ''}`}
             onClick={() => {
               setCat('all')
               setRandyOnly(false)
+              setService(null)
             }}
-            aria-pressed={cat === 'all' && !randyOnly}
+            aria-pressed={cat === 'all' && !randyOnly && !service}
           >
             Todos ({PLACES.length})
           </button>
@@ -600,6 +645,7 @@ export function MapPage() {
             onClick={() => {
               setRandyOnly(true)
               setCat('all')
+              setService(null)
               setSelectedId(null)
             }}
             aria-pressed={randyOnly}
@@ -611,15 +657,36 @@ export function MapPage() {
             <button
               type="button"
               key={c}
-              className={`chip chip--btn ${!randyOnly && cat === c ? 'is-active' : ''}`}
+              className={`chip chip--btn ${!randyOnly && !service && cat === c ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
+                setService(null)
                 setCat(c)
               }}
-              aria-pressed={!randyOnly && cat === c}
+              aria-pressed={!randyOnly && !service && cat === c}
             >
               <span className="suggest__dot" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true" />
               {MAP_CAT_META[c].label} ({catCounts[c] ?? 0})
+            </button>
+          ))}
+        </div>
+
+        <div className="chips chips--scroll" style={{ marginTop: 8 }} role="group" aria-label="Filtrar lugares por serviço">
+          <span className="small chips__label">Serviços:</span>
+          {MAP_SERVICE_FILTERS.map((f) => (
+            <button
+              type="button"
+              key={f.id}
+              className={`chip chip--btn ${service === f.id ? 'is-active' : ''}`}
+              onClick={() => {
+                setRandyOnly(false)
+                setCat('all')
+                setService(service === f.id ? null : f.id)
+              }}
+              aria-pressed={service === f.id}
+              title={`${serviceCounts[f.id]} lugares com esse serviço`}
+            >
+              {f.label} ({serviceCounts[f.id]})
             </button>
           ))}
         </div>
@@ -633,6 +700,7 @@ export function MapPage() {
               className="chip chip--btn"
               onClick={() => {
                 setRandyOnly(false)
+                setService(null)
                 if (cat !== 'all' && qp.place.c !== cat) setCat('all')
                 selectAndCenter(qp.place, true)
               }}
@@ -705,7 +773,9 @@ export function MapPage() {
             </button>
           </div>
           <div className="map-hint" aria-hidden="true">
-            {randyOnly ? `${RANDY_CARS.length} carros do Randy` : `${visiblePlaces.length} pontos + ${RANDY_CARS.length} carros do Randy`}{' '}
+            {randyOnly
+              ? `${RANDY_CARS.length} carros do Randy`
+              : `${visiblePlaces.length} pontos${serviceLabel ? ` · ${serviceLabel}` : ''} + ${RANDY_CARS.length} carros do Randy`}{' '}
             · {Math.round(view.scale * 100)}% de zoom
           </div>
         </div>
@@ -768,6 +838,14 @@ export function MapPage() {
               <button type="button" className="btn btn--sm" onClick={() => selectRandy(selectedRandy.id)}>
                 Centralizar
               </button>
+              <button
+                type="button"
+                className={`btn btn--sm ${copiedLink ? 'btn--ok' : ''}`}
+                onClick={() => copyMapLink(`pin=${selectedRandy.id}`)}
+                aria-label={`Copiar link do carro ${selectedRandy.name} no mapa`}
+              >
+                {copiedLink ? '✓ Link copiado' : '🔗 Copiar link'}
+              </button>
             </div>
           </>
         ) : selected ? (
@@ -810,6 +888,14 @@ export function MapPage() {
               </button>
               <button type="button" className="btn btn--sm" onClick={() => selectAndCenter(selected)}>
                 Centralizar
+              </button>
+              <button
+                type="button"
+                className={`btn btn--sm ${copiedLink ? 'btn--ok' : ''}`}
+                onClick={() => copyMapLink(`place=${selected.id}`)}
+                aria-label={`Copiar link do lugar ${selected.n} no mapa`}
+              >
+                {copiedLink ? '✓ Link copiado' : '🔗 Copiar link'}
               </button>
               {selectedFound && (
                 <span className="pill pill--ok">Marcado no seu mapa</span>

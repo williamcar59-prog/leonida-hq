@@ -1,15 +1,20 @@
 import type { MissionStatus } from '../types'
+import { otherChapterMissions } from './missionsChapters'
 
 export type MissionKind = 'main' | 'extra' | 'optional' | 'strand'
 
 export interface Mission {
   id: string
+  /** Capítulo (1 a 5). Quando omitido, vale 4 (dados originais do Capítulo 4). */
+  chapter?: number
   kind: MissionKind
   n?: string
   name: string
   who?: string
   detail?: string
   note?: string
+  /** Dicas “Como fazer” (para capítulos diferentes do 4; o Cap. 4 usa missionTips.ts). */
+  tips?: string[]
   defaultStatus: MissionStatus
 }
 
@@ -516,3 +521,9 @@ export const missions: Mission[] = [
     defaultStatus: 'done',
   },
 ]
+
+/** Capítulo 4 com o campo chapter preenchido. */
+export const chapter4Missions: Mission[] = missions.map((m) => ({ ...m, chapter: 4 }))
+
+/** Todas as missões do jogo: Capítulos 1 a 5 (Cap. 4 + dados de missionsChapters.ts). */
+export const allMissions: Mission[] = [...chapter4Missions, ...otherChapterMissions]

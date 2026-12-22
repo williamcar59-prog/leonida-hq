@@ -9,6 +9,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Roadmap } from './pages/Roadmap'
 import { Missions } from './pages/Missions'
 import { Missables } from './pages/Missables'
+import { Progress100 } from './pages/Progress100'
 import { Randy } from './pages/Randy'
 import { Garage } from './pages/Garage'
 import { Loot } from './pages/Loot'
@@ -142,6 +143,7 @@ function Shell() {
         {tab === 'roteiro' && <Roadmap />}
         {tab === 'missoes' && <Missions />}
         {tab === 'perdiveis' && <Missables />}
+        {tab === 'cem' && <Progress100 />}
         {tab === 'randy' && <Randy />}
         {tab === 'mapa' && (
           <Suspense

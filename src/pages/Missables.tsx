@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { missables } from '../data/missables'
+import { allMissables } from '../data/missables'
+import { firstOpenRoadmapStep, roadmapChapters } from '../data/roadmap'
 import { cycleMissed } from '../lib/logic'
 import { missedLabel, resolveMissed } from '../lib/view'
 import type { MissedStatus } from '../types'
@@ -20,90 +21,166 @@ const filters: { id: MissedStatus | 'all'; label: string }[] = [
   { id: 'lost', label: 'Perdidos' },
 ]
 
+const CHAPTERS = [1, 2, 3, 4, 5]
+
+const emptyChapterNote: Record<number, string> = {
+  2: 'O Capítulo 2 não tem perdíveis de troféu ou 100%: as cartas do Starlet Motel (#1 Vicki e #2 Victor Maravilla) e os cofres Kolt (6823, 6969 e 0300) são oportunidades recomendadas antes de ir para Vice City — veja na aba Extras.',
+  5: 'Nada no Capítulo 5 é perdível: depois dos créditos o jogo volta para antes do ponto sem volta e tudo continua aberto no pós-jogo. Só não esqueça os dois saves manuais: antes de Protective Custody e antes de The End of the Road.',
+}
+
+function chapterTitle(ch: number): string {
+  return roadmapChapters.find((c) => c.n === ch)?.title ?? ''
+}
+
 export function Missables() {
   const { profile, setMissed } = useProfile()
   const [filter, setFilter] = useState<MissedStatus | 'all'>('all')
+  // Abre no capítulo atual da pessoa (perfil limpo → Cap. 1; autor → Cap. 4).
+  const [chapter, setChapter] = useState<number | 'all'>(() => firstOpenRoadmapStep(profile.steps)?.chapter ?? 5)
 
   const items = useMemo(
-    () =>
-      missables.map((m) => ({ m, status: resolveMissed(profile, m) })),
+    () => allMissables.map((m) => ({ m, status: resolveMissed(profile, m) })),
     [profile],
   )
+
+  const chapterCounts = useMemo(() => {
+    const counts: Record<number, number> = {}
+    for (const ch of CHAPTERS) counts[ch] = allMissables.filter((m) => (m.chapter ?? 4) === ch).length
+    return counts
+  }, [])
+
+  const scoped = useMemo(
+    () => (chapter === 'all' ? items : items.filter((i) => (i.m.chapter ?? 4) === chapter)),
+    [chapter, items],
+  )
+
   const counts: Record<MissedStatus, number> = { pending: 0, done: 0, lost: 0 }
-  items.forEach((i) => {
+  scoped.forEach((i) => {
     counts[i.status]++
   })
 
-  const visible = items.filter((i) => filter === 'all' || i.status === filter)
+  const visible = scoped.filter((i) => filter === 'all' || i.status === filter)
+  const emptyChapter = chapter !== 'all' && chapterCounts[chapter] === 0
 
   return (
     <div className="stack">
       <section className="card">
         <div className="sec-head">
           <div>
-            <p className="kicker">Checklist de prazos</p>
+            <p className="kicker">Checklist de prazos · Capítulos 1 a 5</p>
             <h1 className="h1">Perdíveis</h1>
           </div>
-          <span className="pill pill--info">{missables.length} itens</span>
+          <span className="pill pill--info">{allMissables.length} itens</span>
         </div>
         <p className="small muted">
           O que é único, onde fica e até quando dá tempo. Clique no status para alternar:{' '}
           <strong>pendente → feito → perdido → pendente</strong>.
         </p>
         <p className="small muted" style={{ marginTop: 6 }}>
-          Esta lista cobre o <strong>Capítulo 4</strong>. Para os perdíveis dos Capítulos 1, 2, 3 e 5, veja a aba{' '}
-          <a href="#/extras">Extras</a>.
+          O <strong>Capítulo 4</strong> é o que tem mais prazos; os Capítulos <strong>1</strong> e <strong>3</strong>{' '}
+          têm itens que fecham em pontos específicos, e os Capítulos <strong>2</strong> e <strong>5</strong> não têm
+          perdíveis de troféu/100%. Dicas extras (cofres, regras) ficam na aba <a href="#/extras">Extras</a>.
         </p>
+
+        <div className="chips chips--scroll" style={{ marginTop: 12 }} role="group" aria-label="Filtrar perdíveis por capítulo">
+          <button
+            type="button"
+            className={`chip chip--btn ${chapter === 'all' ? 'is-active' : ''}`}
+            onClick={() => setChapter('all')}
+            aria-pressed={chapter === 'all'}
+          >
+            Todos os capítulos ({allMissables.length})
+          </button>
+          {CHAPTERS.map((ch) => (
+            <button
+              type="button"
+              key={ch}
+              className={`chip chip--btn ${chapter === ch ? 'is-active' : ''}`}
+              onClick={() => setChapter(ch)}
+              aria-pressed={chapter === ch}
+              title={`Cap. ${ch} — ${chapterTitle(ch)}`}
+            >
+              Cap. {ch} · {chapterTitle(ch)} ({chapterCounts[ch]})
+            </button>
+          ))}
+        </div>
+
         <div className="chips" style={{ marginTop: 10 }}>
           <span className="chip chip--warn">◐ {counts.pending} pendentes</span>
           <span className="chip chip--ok">✓ {counts.done} feitos</span>
           <span className="chip chip--danger">✕ {counts.lost} perdidos</span>
         </div>
-        <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Filtrar perdíveis">
-          {filters.map((f) => (
-            <button
-              type="button"
-              key={f.id}
-              className={`chip chip--btn ${filter === f.id ? 'is-active' : ''}`}
-              onClick={() => setFilter(f.id)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </section>
 
-      <section className="card">
-        {visible.length === 0 ? (
-          <p className="muted">Nada com esse filtro.</p>
-        ) : (
-          <ul className="rows">
-            {visible.map(({ m, status }) => (
-              <li className={`missable ${status === 'done' ? 'is-done' : ''}`} key={m.id}>
-                <span className="missable__icon" aria-hidden="true">
-                  {kindIcon[m.kind] ?? '•'}
-                </span>
-                <div className="missable__body">
-                  <div className="missable__title">{m.name}</div>
-                  <p className="missable__where">{m.where}</p>
-                  <p className="missable__deadline">
-                    <strong>Prazo:</strong> {m.deadline}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={`status status--${status === 'done' ? 'done' : status === 'pending' ? 'open' : 'lost'}`}
-                  onClick={() => setMissed(m.id, cycleMissed(status))}
-                  title="Clique para mudar o status"
-                  aria-label={`Status de ${m.name}: ${missedLabel[status]}. Clique para alternar.`}
-                >
-                  {missedLabel[status]}
-                </button>
-              </li>
+        {!emptyChapter && (
+          <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Filtrar perdíveis por status">
+            {filters.map((f) => (
+              <button
+                type="button"
+                key={f.id}
+                className={`chip chip--btn ${filter === f.id ? 'is-active' : ''}`}
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+              >
+                {f.label}
+              </button>
             ))}
-          </ul>
+          </div>
         )}
       </section>
+
+      {emptyChapter ? (
+        <section className="card card--ok">
+          <h2 className="h2">
+            Cap. {chapter} · {chapterTitle(chapter)} — nada é perdível
+          </h2>
+          <p className="small muted">{emptyChapterNote[chapter]}</p>
+          <div className="row wrap" style={{ marginTop: 10 }}>
+            <a className="btn btn--sm" href={`#/roteiro?cap=${chapter}`}>
+              Ver roteiro do Cap. {chapter}
+            </a>
+            <a className="btn btn--sm" href="#/extras">
+              Cofres e dicas
+            </a>
+          </div>
+        </section>
+      ) : (
+        <section className="card">
+          {visible.length === 0 ? (
+            <p className="muted">Nada com esse filtro.</p>
+          ) : (
+            <ul className="rows">
+              {visible.map(({ m, status }) => {
+                const ch = m.chapter ?? 4
+                return (
+                  <li className={`missable ${status === 'done' ? 'is-done' : ''}`} key={m.id}>
+                    <span className="missable__icon" aria-hidden="true">
+                      {kindIcon[m.kind] ?? '•'}
+                    </span>
+                    <div className="missable__body">
+                      <div className="missable__title">
+                        {chapter === 'all' && <span className="kind kind--cap">Cap. {ch}</span>} {m.name}
+                      </div>
+                      <p className="missable__where">{m.where}</p>
+                      <p className="missable__deadline">
+                        <strong>Prazo:</strong> {m.deadline}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={`status status--${status === 'done' ? 'done' : status === 'pending' ? 'open' : 'lost'}`}
+                      onClick={() => setMissed(m.id, cycleMissed(status))}
+                      title="Clique para mudar o status"
+                      aria-label={`Status de ${m.name}: ${missedLabel[status]}. Clique para alternar.`}
+                    >
+                      {missedLabel[status]}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }

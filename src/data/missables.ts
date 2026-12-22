@@ -1,7 +1,10 @@
 import type { MissedStatus } from '../types'
+import { otherChapterMissables } from './missablesChapters'
 
 export interface Missable {
   id: string
+  /** Capítulo (1 a 5). Quando omitido, vale 4 (dados originais do Capítulo 4). */
+  chapter?: number
   name: string
   kind: 'missao' | 'item' | 'veiculo' | 'arma' | 'encontro'
   where: string
@@ -155,3 +158,9 @@ export const missables: Missable[] = [
     seedStatus: 'pending',
   },
 ]
+
+/** Capítulo 4 com o campo chapter preenchido. */
+export const chapter4Missables: Missable[] = missables.map((m) => ({ ...m, chapter: 4 }))
+
+/** Todos os perdíveis dos Capítulos 1 a 5 (Cap. 2 e 5 não têm itens). */
+export const allMissables: Missable[] = [...chapter4Missables, ...otherChapterMissables]

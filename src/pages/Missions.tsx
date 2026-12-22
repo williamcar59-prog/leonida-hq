@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
 import { missionTips } from '../data/missionTips'
-import { missionKindLabels, missions } from '../data/missions'
+import { allMissions, missionKindLabels } from '../data/missions'
 import type { MissionKind } from '../data/missions'
+import { firstOpenRoadmapStep, roadmapChapters } from '../data/roadmap'
 import { cycleMission, missionCounts } from '../lib/logic'
 import { missionLabel, resolveMission } from '../lib/view'
 import { useProfile } from '../state/ProfileContext'
 
 const kinds: MissionKind[] = ['main', 'extra', 'optional', 'strand']
+const CHAPTERS = [1, 2, 3, 4, 5]
 
 function normalize(s: string): string {
   return s
@@ -16,66 +18,117 @@ function normalize(s: string): string {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
+function chapterTitle(ch: number): string {
+  return roadmapChapters.find((c) => c.n === ch)?.title ?? ''
+}
+
 export function Missions() {
   const { profile, setMission } = useProfile()
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<MissionKind | 'all'>('all')
+  // Abre no capítulo em que a pessoa está (perfil limpo → Cap. 1; autor → Cap. 4).
+  const [chapter, setChapter] = useState<number | 'all'>(() => firstOpenRoadmapStep(profile.steps)?.chapter ?? 5)
 
   const statuses = useMemo(
-    () => Object.fromEntries(missions.map((m) => [m.id, resolveMission(profile, m)])),
+    () => Object.fromEntries(allMissions.map((m) => [m.id, resolveMission(profile, m)])),
     [profile],
   )
-  const counts = missionCounts(statuses)
+
+  const chapterCounts = useMemo(() => {
+    const counts: Record<number, number> = {}
+    for (const ch of CHAPTERS) counts[ch] = allMissions.filter((m) => (m.chapter ?? 4) === ch).length
+    return counts
+  }, [])
+
+  // Contadores de status refletem o capítulo selecionado (ou todos).
+  const counts = useMemo(() => {
+    const scoped = chapter === 'all' ? allMissions : allMissions.filter((m) => (m.chapter ?? 4) === chapter)
+    return missionCounts(Object.fromEntries(scoped.map((m) => [m.id, statuses[m.id]])))
+  }, [chapter, statuses])
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim())
-    return missions.filter((m) => {
+    return allMissions.filter((m) => {
+      const ch = m.chapter ?? 4
+      if (chapter !== 'all' && ch !== chapter) return false
       if (kind !== 'all' && m.kind !== kind) return false
       if (!q) return true
+      const tips = m.tips ?? missionTips[m.id] ?? []
       const hay = normalize(
         [
           m.name,
           m.who ?? '',
           m.detail ?? '',
           m.note ?? '',
-          (missionTips[m.id] ?? []).join(' '),
+          `capítulo ${ch} cap ${ch} ${chapterTitle(ch)}`,
+          tips.join(' '),
           missionLabel[statuses[m.id]],
         ].join(' '),
       )
       return hay.includes(q)
     })
-  }, [kind, query, statuses])
+  }, [chapter, kind, query, statuses])
+
+  const clearFilters = () => {
+    setQuery('')
+    setKind('all')
+    setChapter('all')
+  }
 
   return (
     <div className="stack">
       <section className="card">
         <div className="sec-head">
           <div>
-            <p className="kicker">Capítulo 4 · Vice City, Baby</p>
+            <p className="kicker">História completa · Capítulos 1 a 5</p>
             <h1 className="h1">Missões</h1>
           </div>
-          <span className="pill pill--info">{missions.length} entradas</span>
+          <span className="pill pill--info">{allMissions.length} entradas</span>
         </div>
         <p className="small muted">
           Clique no selo de status para alternar: <strong>bloqueada → disponível → feito → bloqueada</strong>{' '}
-          (perdido vira disponível ao clicar). As missões dos Capítulos 1–3 e 5 estão no{' '}
-          <a href="#/roteiro">Roteiro completo</a>.
+          (perdido vira disponível ao clicar). Filtre por <strong>capítulo</strong> e por tipo; em cada missão, abra{' '}
+          <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir só se você quiser.
         </p>
-        <p className="small muted" style={{ marginTop: 6 }}>
-          Em cada missão, abra <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir
-          só se você quiser.
-        </p>
+
         <div className="chips" style={{ marginTop: 10 }}>
           <span className="chip chip--ok">✓ {counts.done} feitas</span>
           <span className="chip chip--warn">◐ {counts.open} disponíveis</span>
           <span className="chip">🔒 {counts.locked} bloqueadas</span>
           {counts.lost > 0 && <span className="chip chip--danger">✕ {counts.lost} perdidas</span>}
+          <span className="chip chip--muted">
+            {chapter === 'all' ? 'Todos os capítulos' : `Cap. ${chapter} · ${chapterTitle(chapter)}`}
+          </span>
         </div>
+
+        <div className="chips chips--scroll" style={{ marginTop: 12 }} role="group" aria-label="Filtrar por capítulo">
+          <button
+            type="button"
+            className={`chip chip--btn ${chapter === 'all' ? 'is-active' : ''}`}
+            onClick={() => setChapter('all')}
+            aria-pressed={chapter === 'all'}
+          >
+            Todos os capítulos ({allMissions.length})
+          </button>
+          {CHAPTERS.map((ch) => (
+            <button
+              type="button"
+              key={ch}
+              className={`chip chip--btn ${chapter === ch ? 'is-active' : ''}`}
+              onClick={() => setChapter(ch)}
+              aria-pressed={chapter === ch}
+              title={`Cap. ${ch} — ${chapterTitle(ch)}`}
+            >
+              Cap. {ch} · {chapterTitle(ch)} ({chapterCounts[ch]})
+            </button>
+          ))}
+        </div>
+
         <div className="row wrap" style={{ marginTop: 12 }}>
           <input
             className="search"
             type="search"
-            placeholder="Buscar missão, personagem, nota…"
+            placeholder="Buscar missão, personagem, capítulo, dica…"
             aria-label="Buscar missão"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -105,13 +158,22 @@ export function Missions() {
       {filtered.length === 0 ? (
         <section className="card">
           <p className="muted">Nenhuma missão encontrada com esses filtros.</p>
+          <div className="row wrap" style={{ marginTop: 8 }}>
+            <button type="button" className="btn btn--sm" onClick={clearFilters}>
+              Limpar filtros
+            </button>
+          </div>
         </section>
       ) : (
         <section className="card">
+          <p className="small muted" style={{ marginBottom: 8 }}>
+            Mostrando <strong>{filtered.length}</strong> de {allMissions.length} missões.
+          </p>
           <ul className="rows">
             {filtered.map((m) => {
               const st = statuses[m.id]
-              const tips = missionTips[m.id]
+              const tips = m.tips ?? missionTips[m.id]
+              const ch = m.chapter ?? 4
               return (
                 <li className="missao" key={m.id}>
                   {m.n && <span className="missao__n">{m.n}</span>}
@@ -119,6 +181,7 @@ export function Missions() {
                     <div className="missao__title">
                       <span>{m.name}</span>
                       <span className={`kind kind--${m.kind}`}>{missionKindLabels[m.kind]}</span>
+                      {chapter === 'all' && <span className="kind kind--cap">Cap. {ch}</span>}
                     </div>
                     {m.who && <div className="missao__who">{m.who}</div>}
                     {m.detail && <p className="missao__detail">{m.detail}</p>}

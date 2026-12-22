@@ -1,15 +1,35 @@
 import { existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { allCars, allCarsById, pickerCars, presetIds, resolveMyCars } from '../src/data/allCars'
 import { catalogCars } from '../src/data/catalog'
 import { cars } from '../src/data/cars'
-import { safeCodes, keyUnlocks, missablesByChapter } from '../src/data/extras'
-import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS } from '../src/data/mapMeta'
+import { CHANGELOG, CURRENT_RELEASE } from '../src/data/changelog'
+import {
+  completionFacts,
+  goldenRules,
+  keyUnlocks,
+  missablesByChapter,
+  postGameSummary,
+  postGameUnlocks,
+  safeCodes,
+} from '../src/data/extras'
+import { MAP_CAT_META, MAP_CAT_ORDER, MAP_QUICK_PICKS, MAP_SERVICE_FILTERS } from '../src/data/mapMeta'
+import { allMissables } from '../src/data/missables'
+import { allMissions, missions } from '../src/data/missions'
+import {
+  checks100,
+  checklistProgress,
+  clampCounter,
+  counterTarget,
+  counters100,
+  isCheckId,
+  isCounterId,
+} from '../src/data/progress100'
 import { RANDY_CARS, isRandyCarId, randyAfter, randyById, randyRules } from '../src/data/randy'
 import { missionTips } from '../src/data/missionTips'
-import { missions } from '../src/data/missions'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
   countRoadmapSteps,
@@ -40,6 +60,7 @@ import {
   validateProfile,
 } from '../src/lib/logic'
 import { buildSetupProfile, initialSetupFromProfile, stepsUpTo } from '../src/lib/setup'
+import { resolveMissed, resolveMission } from '../src/lib/view'
 
 describe('números', () => {
   it('formata dólares em pt-BR', () => {
@@ -149,8 +170,11 @@ describe('missões e perdíveis', () => {
     const p = makeCleanProfile()
     expect(p.origin).toBe('proprio')
     expect(Object.keys(p.garage)).toHaveLength(0)
-    expect(p.missions['ocean-beach']).toBe('open')
+    expect(p.missions['c1-gone-fishing']).toBe('open')
+    expect(p.missions['ocean-beach']).toBe('locked')
     expect(p.missions['party-hard']).toBe('locked')
+    expect(p.checklist).toEqual({ counters: {}, checks: [] })
+    expect(p.seenVersion).toBeUndefined()
   })
 })
 
@@ -525,10 +549,14 @@ describe('extras (cofres, perdíveis e desbloqueios)', () => {
   it('lista códigos de cofre e senhas dos capítulos 1 a 4', () => {
     expect(safeCodes.length).toBeGreaterThanOrEqual(12)
     const codes = safeCodes.map((s) => s.code)
-    for (const c of ['0420', '7700', '6823', '6969', '0300', '3718', '92665', 'Muffins – Queen – 15']) {
+    for (const c of ['0420', '7700', '6823', '6969', '0300', '3718', '92665', '0104', 'Muffins – Queen – 15']) {
       expect(codes, c).toContain(c)
     }
     expect(codes.filter((c) => c === '3718')).toHaveLength(1)
+    expect(codes.filter((c) => c === '0104')).toHaveLength(1)
+    const donovan = safeCodes.find((s) => s.code === '0104')
+    expect(donovan?.where).toMatch(/Donovan Banks/)
+    expect(donovan?.note).toMatch(/zero à esquerda/)
   })
 
   it('cobre os 5 capítulos nos perdíveis e tem desbloqueios-chave', () => {
@@ -538,6 +566,235 @@ describe('extras (cofres, perdíveis e desbloqueios)', () => {
     for (const k of ['Slim Jim', 'Coffee Break', '8 garagens', 'Cut-Off Tool', 'Snap Gun', 'Car Key Cloner']) {
       expect(unlocks, k).toContain(k)
     }
+    expect(goldenRules.length).toBeGreaterThanOrEqual(5)
+    expect(completionFacts.join(' ')).toMatch(/61 cheats/)
+  })
+
+  it('lista o que abre no pós-jogo e permite copiar o resumo', () => {
+    expect(postGameUnlocks).toHaveLength(4)
+    expect(postGameUnlocks.map((p) => p.title).join(' | ')).toMatch(/61 cheats/)
+    expect(postGameSummary).toMatch(/61 cheats/)
+    expect(postGameSummary).toMatch(/A Long Road/)
+  })
+})
+
+describe('missões e perdíveis dos Capítulos 1 a 5', () => {
+  it('reúne missões dos 5 capítulos com ids únicos e principais em todos', () => {
+    expect(allMissions.length).toBeGreaterThanOrEqual(100)
+    expect(new Set(allMissions.map((m) => m.id)).size).toBe(allMissions.length)
+    const chapters = [1, 2, 3, 4, 5]
+    for (const ch of chapters) {
+      const list = allMissions.filter((m) => (m.chapter ?? 4) === ch)
+      expect(list.length, `cap ${ch}`).toBeGreaterThanOrEqual(10)
+      expect(list.filter((m) => m.kind === 'main').length, `cap ${ch} principais`).toBeGreaterThanOrEqual(7)
+      for (const m of list) {
+        expect(['main', 'extra', 'optional', 'strand'], m.id).toContain(m.kind)
+        expect(m.name.length, m.id).toBeGreaterThan(0)
+        expect(m.detail.length, m.id).toBeGreaterThan(8)
+      }
+    }
+    // Capítulo 4 mantém as entradas originais (ids e chaves preservados)
+    expect(missions).toHaveLength(51)
+    expect(missions.filter((m) => m.kind === 'main')).toHaveLength(26)
+    expect(allMissions.filter((m) => m.chapter === 4)).toHaveLength(51)
+    expect(allMissions.filter((m) => m.chapter === 4).every((m) => missions.some((o) => o.id === m.id))).toBe(true)
+  })
+
+  it('tem dicas “Como fazer” nas missões-chave de todos os capítulos', () => {
+    const byId = Object.fromEntries(allMissions.map((m) => [m.id, m]))
+    const tipsOf = (id: string) => (byId[id]?.tips ?? missionTips[id] ?? []).join(' ')
+    for (const id of [
+      'c1-hey-arnold',
+      'c1-tourist-trap',
+      'c1-recalibration',
+      'c2-moses',
+      'c2-daily-driver',
+      'c2-coffee-break',
+      'c2-coffee-break',
+      'c3-welcome-to-vice-city',
+      'c3-car-service',
+      'c3-clonin-keys-makin-gs',
+      'c3-the-missing-link',
+      'c3-the-cartel-heist',
+      'c5-pay-abes-fee',
+      'c5-the-end-of-the-road',
+    ]) {
+      expect(byId[id], id).toBeDefined()
+      expect(tipsOf(id).length, id).toBeGreaterThan(20)
+    }
+    expect(tipsOf('c1-hey-arnold')).toMatch(/10\.000/)
+    expect(tipsOf('c2-moses')).toMatch(/Slim Jim/)
+    expect(tipsOf('c2-daily-driver')).toMatch(/8 garagens/)
+    expect(tipsOf('c3-car-service')).toMatch(/Randy/)
+    expect(tipsOf('c5-the-end-of-the-road')).toMatch(/61 cheats/)
+  })
+
+  it('perfil limpo mantém missões dos outros capítulos bloqueadas e o autor concluiu 1–3', () => {
+    const clean = makeCleanProfile()
+    const nextClean = resolveMission(clean, allMissions.find((m) => m.id === 'c1-gone-fishing')!)
+    expect(nextClean).toBe('open')
+    expect(clean.missions['c2-whats-in-the-bag']).toBe('locked')
+    const author = makeAuthorProfile()
+    expect(resolveMission(author, allMissions.find((m) => m.id === 'c1-gone-fishing')!)).toBe('done')
+    expect(resolveMission(author, allMissions.find((m) => m.id === 'c5-bird-in-the-hand')!)).toBe('locked')
+  })
+
+  it('perfis antigos sem as chaves novas derivam o status pelo capítulo do roteiro', () => {
+    const legacy = validateProfile({
+      version: 1,
+      origin: 'proprio',
+      steps: {},
+      missions: { 'ocean-beach': 'open' },
+    })!
+    expect(legacy.missions['c1-gone-fishing']).toBeUndefined()
+    expect(resolveMission(legacy, allMissions.find((m) => m.id === 'c1-gone-fishing')!)).toBe('open')
+    expect(resolveMission(legacy, allMissions.find((m) => m.id === 'c1-hey-arnold')!)).toBe('locked')
+    expect(resolveMission(legacy, allMissions.find((m) => m.id === 'c2-moses')!)).toBe('locked')
+    expect(resolveMission(legacy, allMissions.find((m) => m.id === 'c5-bird-in-the-hand')!)).toBe('locked')
+
+    const atChapter3 = validateProfile({
+      version: 1,
+      origin: 'proprio',
+      steps: stepsUpTo(3, null),
+      missions: {},
+    })!
+    for (const id of ['c1-gone-fishing', 'c2-moses']) {
+      expect(resolveMission(atChapter3, allMissions.find((m) => m.id === id)!), id).toBe('done')
+    }
+    expect(resolveMission(atChapter3, allMissions.find((m) => m.id === 'c3-welcome-to-vice-city')!)).toBe('open')
+    expect(resolveMission(atChapter3, allMissions.find((m) => m.id === 'c3-dubious-provenance')!)).toBe('locked')
+    expect(resolveMission(atChapter3, allMissions.find((m) => m.id === 'ocean-beach')!)).toBe('locked')
+    expect(resolveMission(atChapter3, allMissions.find((m) => m.id === 'c5-bird-in-the-hand')!)).toBe('locked')
+  })
+
+  it('reúne os perdíveis de todos os capítulos (Cap. 1, 3 e 4 têm itens; 2 e 5 não)', () => {
+    expect(allMissables.length).toBeGreaterThanOrEqual(20)
+    expect(new Set(allMissables.map((m) => m.id)).size).toBe(allMissables.length)
+    const byCh: Record<number, number> = {}
+    for (const m of allMissables) byCh[m.chapter ?? 4] = (byCh[m.chapter ?? 4] ?? 0) + 1
+    expect(byCh[1]).toBeGreaterThanOrEqual(5)
+    expect(byCh[3]).toBeGreaterThanOrEqual(4)
+    expect(byCh[4]).toBeGreaterThanOrEqual(10)
+    expect(byCh[2] ?? 0).toBe(0)
+    expect(byCh[5] ?? 0).toBe(0)
+    const clean = makeCleanProfile()
+    const c1 = allMissables.find((m) => m.id === 'c1-get-shirleys-rum')!
+    expect(resolveMissed(clean, c1)).toBe('pending')
+    expect(allMissables.find((m) => m.id === 'c3-montys-pistol')?.kind).toBe('arma')
+  })
+})
+
+describe('checklist de 100%', () => {
+  it('tem contadores com alvos conhecidos e itens manuais', () => {
+    expect(counters100.map((c) => c.id)).toEqual([
+      'waink',
+      'wildlife',
+      'meditations',
+      'readables',
+      'garages',
+      'bret-hunts',
+      'strands',
+      'bank-vaults',
+    ])
+    expect(counterTarget('waink')).toBe(200)
+    expect(counterTarget('wildlife')).toBe(100)
+    expect(counterTarget('meditations')).toBe(18)
+    expect(counterTarget('readables')).toBe(30)
+    expect(counterTarget('garages')).toBe(8)
+    expect(counterTarget('strands')).toBe(8)
+    expect(checks100.map((c) => c.id)).toEqual(['postgame', 'cheats', 'long-road', 'platinum'])
+    expect(isCounterId('waink')).toBe(true)
+    expect(isCounterId('postgame')).toBe(false)
+    expect(isCounterId('nao-existe')).toBe(false)
+    expect(isCheckId('postgame')).toBe(true)
+    expect(isCheckId('nao-existe')).toBe(false)
+  })
+
+  it('limita contadores entre 0 e o alvo', () => {
+    expect(clampCounter('waink', 999)).toBe(200)
+    expect(clampCounter('waink', -5)).toBe(0)
+    expect(clampCounter('waink', Number.NaN)).toBe(0)
+    expect(clampCounter('waink', 12.9)).toBe(12)
+    expect(clampCounter('garages', 8)).toBe(8)
+    expect(clampCounter('desconhecido', 10)).toBe(0)
+  })
+
+  it('calcula o percentual proporcional aos alvos', () => {
+    expect(checklistProgress({}, [])).toEqual({ doneItems: 0, totalItems: 12, countersDone: 0, checksDone: 0, pct: 0 })
+    const half = checklistProgress({ waink: 200, wildlife: 50, garages: 8 }, ['postgame', 'cheats'])
+    // 1 (waink) + 0.5 (wildlife) + 1 (garages) + 2 checks = 4.5 de 12 → 38%
+    expect(half.countersDone).toBe(2)
+    expect(half.checksDone).toBe(2)
+    expect(half.doneItems).toBe(4)
+    expect(half.pct).toBe(38)
+
+    const fullCounters = Object.fromEntries(counters100.map((c) => [c.id, c.target]))
+    const all = checklistProgress(fullCounters, checks100.map((c) => c.id))
+    expect(all.pct).toBe(100)
+    expect(all.doneItems).toBe(12)
+
+    const dirty = checklistProgress({ waink: 9999, fake: 5 }, ['postgame', 'postgame', 'fake'])
+    // só waink (1) + postgame (1) = 2 de 12 → 17%
+    expect(dirty.pct).toBe(17)
+    expect(dirty.doneItems).toBe(2)
+  })
+
+  it('valida checklist e seenVersion no perfil e preserva no backup', () => {
+    const base = makeAuthorProfile()
+    base.checklist = { counters: { waink: 120, garages: 8 }, checks: ['postgame'] }
+    base.seenVersion = '0.6.0'
+    const round = parseProfileJson(JSON.stringify(base))
+    expect(round?.checklist).toEqual({ counters: { waink: 120, garages: 8 }, checks: ['postgame'] })
+    expect(round?.seenVersion).toBe('0.6.0')
+
+    const dirty = validateProfile({
+      version: 1,
+      seenVersion: 'x'.repeat(30),
+      checklist: {
+        counters: { waink: 9999, wildlife: -4, garages: '4', fake: 10, strands: 3 },
+        checks: ['postgame', 'postgame', 'fake', 42, 'cheats'],
+      },
+    })
+    expect(dirty?.checklist).toEqual({ counters: { waink: 200, garages: 4, strands: 3 }, checks: ['postgame', 'cheats'] })
+    expect(dirty?.seenVersion).toBeUndefined()
+
+    const legacy = validateProfile({ version: 1 })
+    expect(legacy?.checklist).toEqual({ counters: {}, checks: [] })
+    expect(legacy?.seenVersion).toBeUndefined()
+  })
+})
+
+describe('changelog e filtros de serviço do mapa', () => {
+  it('mantém o changelog alinhado à versão do package.json', () => {
+    const pkg = JSON.parse(readFileSync(resolve(publicDir, '..', 'package.json'), 'utf8')) as { version: string }
+    expect(CURRENT_RELEASE.version).toBe(pkg.version)
+    expect(CHANGELOG[0].version).toBe(pkg.version)
+    expect(new Set(CHANGELOG.map((r) => r.version)).size).toBe(CHANGELOG.length)
+    for (const r of CHANGELOG) {
+      expect(r.title.length, r.version).toBeGreaterThan(5)
+      expect(r.items.length, r.version).toBeGreaterThanOrEqual(2)
+    }
+    expect(CHANGELOG[5].version).toBe('0.1.0')
+  })
+
+  it('filtros de serviço têm correspondência real nos 981 lugares', () => {
+    expect(MAP_SERVICE_FILTERS.length).toBeGreaterThanOrEqual(8)
+    expect(new Set(MAP_SERVICE_FILTERS.map((f) => f.id)).size).toBe(MAP_SERVICE_FILTERS.length)
+    const counts: Record<string, number> = {}
+    for (const f of MAP_SERVICE_FILTERS) {
+      counts[f.id] = PLACES.filter(f.match).length
+      expect(counts[f.id], f.id).toBeGreaterThanOrEqual(1)
+      expect(counts[f.id], f.id).toBeLessThan(PLACES.length)
+    }
+    const ammu = PLACES.filter(MAP_SERVICE_FILTERS.find((f) => f.id === 'armas')!.match).map((p) => p.n)
+    expect(ammu.join(' ')).toMatch(/Ammu-Nation/i)
+    const bancos = PLACES.filter(MAP_SERVICE_FILTERS.find((f) => f.id === 'bancos')!.match).map((p) => p.n)
+    expect(bancos.join(' ')).toMatch(/Buckme/)
+    expect(bancos.join(' ')).not.toMatch(/Sewage/)
+    const donovan = PLACES.find((p) => /Donovan Banks/i.test(p.n))
+    expect(donovan).toBeDefined()
+    // Atalho por lugar: ids usados nos links #/mapa?place=... existem
+    expect(PLACES.some((p) => p.id === donovan!.id)).toBe(true)
   })
 })
 
@@ -590,7 +847,11 @@ describe('configuração do save (primeiro acesso e assistente)', () => {
     })
     expect(configured.relationship.level).toBe(3)
     expect(configured.relationship.jasonProfile).toBe('Hardened')
-    expect(configured.missions['ocean-beach']).toBe('open')
+    // Capítulos anteriores concluídos; a primeira missão principal do Cap. 3 fica disponível.
+    expect(configured.missions['c1-gone-fishing']).toBe('done')
+    expect(configured.missions['c2-whats-in-the-bag']).toBe('done')
+    expect(configured.missions['c3-welcome-to-vice-city']).toBe('open')
+    expect(configured.missions['ocean-beach']).toBe('locked')
   })
 
   it('preserva missões, saves e mapa ao reconfigurar e mantém bolsas dos carros que ficaram', () => {

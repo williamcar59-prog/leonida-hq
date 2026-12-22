@@ -110,8 +110,8 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         <p className="small muted" style={{ marginTop: 10 }}>
           O backup guarda: progresso do roteiro dos 5 capítulos, os carros da sua garagem (inclusive os adicionados do
           catálogo) com bolsas e valores, lugares marcados no mapa, carros do Randy entregues, status das missões e
-          perdíveis do Cap. 4, dinheiro, relação/perfis e o diário de saves. Tamanho atual: ≈{' '}
-          {(json.length / 1024).toFixed(1)} KB.
+          perdíveis de todos os capítulos, checklist de 100%, versão das novidades já vista, dinheiro, relação/perfis e
+          o diário de saves. Tamanho atual: ≈ {(json.length / 1024).toFixed(1)} KB.
         </p>
       </section>
 
@@ -120,8 +120,9 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         <p className="small muted">
           Cada pessoa tem o <strong>próprio save</strong> neste navegador — nenhuma informação de outra pessoa aparece
           aqui. O botão <strong>Configurar meu save</strong> refaz as opções do assistente (capítulo/passo, carros,
-          dinheiro, relação e perfis) sem mexer nas missões e perdíveis do Cap. 4, no diário de saves nem no mapa. Já{' '}
-          <strong>Recomeçar do zero</strong> apaga tudo deste navegador e abre a configuração de um save novo.
+          dinheiro, relação e perfis) sem mexer nas missões, perdíveis, checklist de 100%, no diário de saves nem no
+          mapa. Já <strong>Recomeçar do zero</strong> apaga tudo deste navegador (inclusive checklist e novidades
+          vistas) e abre a configuração de um save novo.
         </p>
         <div className="row wrap" style={{ marginTop: 10 }}>
           <button type="button" className="btn btn--brand" onClick={onOpenSetup}>
@@ -181,8 +182,10 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
           do projeto), tratado — moldura, grade, legenda, selo, título e bússola removidos — e alinhado aos 981 lugares
           do GTA VI Landmarks Data (CC BY 4.0) — map.gtadb.org e GTA VI Mapping Community, via gta6-game.org. Carros do
           Randy: gta.guide, Polygon, Guias GTA 6, Lootmapped, Complete GTA 6, GameRant e os marcadores “Randy’s
-          request” do maps.gta.guide (GTABase); fotos dos carros do Randy: GTABase e gta.guide. Fotos de veículos ©
-          Rockstar Games, usadas para referência pessoal.
+          request” do maps.gta.guide (GTABase); fotos dos carros do Randy: GTABase e gta.guide. Missões e perdíveis dos
+          Capítulos 1 a 5: checklists e guias do gta6-game.org e PowerPyx; checklist de 100% e cofres: guias do
+          gta6-game.org e gta6safecode.com (Donovan Banks &amp; Co. 0104). Fotos de veículos © Rockstar Games, usadas
+          para referência pessoal.
         </p>
         <p className="small muted" style={{ marginTop: 8 }}>
           Nomes de missões, capacidades de porta-malas e valores podem mudar com atualizações do jogo — em caso de

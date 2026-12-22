@@ -1,23 +1,34 @@
 import { useState } from 'react'
-import { completionFacts, goldenRules, keyUnlocks, missablesByChapter, safeCodes } from '../data/extras'
+import {
+  completionFacts,
+  goldenRules,
+  keyUnlocks,
+  missablesByChapter,
+  postGameSummary,
+  postGameUnlocks,
+  safeCodes,
+} from '../data/extras'
 
-function CodeRow({ code, label }: { code: string; label: string }) {
+function CopyText({ text, label, ariaLabel }: { text: string; label: string; ariaLabel: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(code)
+      await navigator.clipboard.writeText(text)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      setCopied(false)
-      window.prompt('Copie o código:', code)
+      window.prompt('Copie o texto:', text)
     }
   }
   return (
-    <button type="button" className="code-copy" onClick={copy} aria-label={`Copiar código ${code} de ${label}`}>
-      {copied ? '✓ Copiado' : 'Copiar'}
+    <button type="button" className="code-copy" onClick={copy} aria-label={ariaLabel}>
+      {copied ? '✓ Copiado' : label}
     </button>
   )
+}
+
+function CodeRow({ code, label }: { code: string; label: string }) {
+  return <CopyText text={code} label="Copiar" ariaLabel={`Copiar código ${code} de ${label}`} />
 }
 
 function scrollToId(id: string) {
@@ -54,6 +65,9 @@ export function Extras() {
           </button>
           <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-100')}>
             100% e pós-jogo
+          </button>
+          <button type="button" className="chip chip--btn" onClick={() => scrollToId('ex-pos')}>
+            Pós-jogo
           </button>
         </div>
       </section>
@@ -185,6 +199,46 @@ export function Extras() {
           <strong>Dica:</strong> use a aba <a href="#/mapa">Mapa</a> para marcar os lugares que já visitou, a aba{' '}
           <a href="#/garagem">Garagem</a> para controlar bolsas e valores e a aba <a href="#/backup">Backup</a> para
           exportar seu progresso em JSON.
+        </div>
+        <div className="row wrap" style={{ marginTop: 10 }}>
+          <a className="btn btn--sm btn--brand" href="#/cem">
+            Abrir checklist de 100% →
+          </a>
+        </div>
+      </section>
+
+      <section className="card" id="ex-pos">
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Depois dos créditos</p>
+            <h2 className="h2">Pós-jogo: 61 cheats e 100%</h2>
+          </div>
+          <span className="pill pill--ok">Cap. 5</span>
+        </div>
+        <p className="small muted">
+          Zere <strong>The End of the Road</strong>, o final do Capítulo 5. Os 61 cheats ficam no próprio jogo (menu
+          Progresso → Cheats); use o resumo abaixo para lembrar o que abre e o que fazer antes.
+        </p>
+        <ul className="rows" style={{ marginTop: 10 }}>
+          {postGameUnlocks.map((p) => (
+            <li className="row" key={p.title}>
+              <span className="dot dot--save" aria-hidden="true" />
+              <div>
+                <div className="row__title">{p.title}</div>
+                <div className="row__desc">{p.text}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="row wrap" style={{ marginTop: 10 }}>
+          <CopyText
+            text={postGameSummary}
+            label="Copiar resumo do pós-jogo"
+            ariaLabel="Copiar resumo do pós-jogo (61 cheats, checklist de 100% e saves)"
+          />
+          <a className="btn btn--sm" href="#/cem">
+            Abrir checklist de 100%
+          </a>
         </div>
       </section>
     </div>

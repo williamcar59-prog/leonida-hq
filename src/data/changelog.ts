@@ -1,0 +1,75 @@
+export interface ReleaseNote {
+  version: string
+  date: string
+  title: string
+  items: string[]
+}
+
+/** Novidades por versão — exibidas no cartão “Novidades” do Início. */
+export const CHANGELOG: ReleaseNote[] = [
+  {
+    version: '0.6.0',
+    date: '22/12/2026',
+    title: 'Missões e perdíveis de todos os capítulos, checklist de 100% e mapa com filtros',
+    items: [
+      'Aba Missões agora cobre os Capítulos 1 a 5 (principais, extras, opcionais e strands), com filtro por capítulo, busca e dicas “Como fazer” em todas.',
+      'Aba Perdíveis unificada: prazos dos Capítulos 1, 3 e 4 com filtro por capítulo e avisos para os capítulos sem perdíveis (2 e 5).',
+      'Nova aba 100%: checklist interativo com contadores (WAiNK 200, 100 espécies, 18 meditações, 30 legíveis, 8 garagens, 15 caçadas, 8 strands e 8 cofres) e itens de pós-jogo, tudo salvo no perfil; mostra também o progresso dos carros do Randy e das missões principais.',
+      'Mapa: filtros de serviços (oficinas/Pay ’n’ Spray, armas, bancos/BuckMe, garagens, roupas e barbearia, polícia, hospitais e receptadores), link direto para um lugar (#/mapa?place=…) e botão “Copiar link” nos detalhes.',
+      'Cartão “Novidades” no Início com o histórico de versões.',
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '22/12/2026',
+    title: 'Fotos dos 22 carros do Randy e mapa limpo em alta resolução',
+    items: [
+      'Os 13 carros do Randy que estavam sem foto ganharam imagens locais (GTABase e gta.guide) — agora os 22 têm foto.',
+      'O mapa passou a usar o master limpo do pôster “The Great State of Leonida” (4000×5581): sem moldura, grade, legenda, selo, título ou bússola, e mais nítido.',
+      'Coordenadas dos 981 lugares e dos 22 carros do Randy recalibradas para o novo recorte do mapa.',
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: '22/12/2026',
+    title: 'Carros do Randy com localização, pinos no mapa e dicas de roubo',
+    items: [
+      'Nova aba Randy: 22 veículos (Zorrusso, 18 da Wish List e as chamadas Coquette D10, Mamba GT e Thrax) com onde encontrar, pagamento, dicas de roubo e progresso “entregue”.',
+      'Mapa: losangos dourados para os carros do Randy, filtro “Carros do Randy”, links diretos (#/mapa?pin=randy-thrax) e detalhes com acesso às dicas.',
+      'Correção: tocar/clicar em marcadores do mapa agora seleciona o ponto (o toque é resolvido no pointerup).',
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: '22/12/2026',
+    title: 'Save zerado com assistente de configuração, dicas nas missões e pôster em alta resolução',
+    items: [
+      'O app começa zerado para todo mundo — nenhum dado de outra pessoa aparece. O assistente “Configurar meu save” abre na primeira visita (novo jogo, já estou jogando ou importar backup).',
+      '“Configurar meu save” também pode ser reaberto em Início e Backup; “Recomeçar do zero” apaga o save e reabre o assistente.',
+      'Dicas “Como fazer” em todas as missões do Capítulo 4.',
+      'Mapa sobre o pôster “The Great State of Leonida” em alta resolução (o mapa estático anterior foi substituído).',
+    ],
+  },
+  {
+    version: '0.2.0',
+    date: '22/12/2026',
+    title: 'Roteiro completo dos Capítulos 1 a 5, catálogo de carros, mapa e extras',
+    items: [
+      'Roteiro com 147 passos em 5 capítulos (Cap. 1–5), com fases, prazos, códigos e saves.',
+      'Garagem com botão “Adicionar carro”: catálogo de 132 veículos com foto e porta-malas (Storage do GTABase), remoção de carros e calculadora de transporte.',
+      'Mapa interativo de Leonida com 981 lugares (dados CC BY 4.0 do gtadb.org via gta6-game.org), busca, categorias e marcação de encontrados.',
+      'Aba Extras: cofres e senhas com copiar, perdíveis por capítulo, regras de ouro, desbloqueios e fatos de 100%.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '22/12/2026',
+    title: 'Leonida HQ — painel do Capítulo 4 no ar',
+    items: [
+      'Roteiro do Capítulo 4 (43 passos), missões, perdíveis, garagem com 16 carros, loot, dinheiro/BuckMe, final, saves e backup JSON.',
+      'Publicado no GitHub Pages como PWA instalável e offline.',
+    ],
+  },
+]
+
+export const CURRENT_RELEASE = CHANGELOG[0]

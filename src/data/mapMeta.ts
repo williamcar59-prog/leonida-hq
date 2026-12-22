@@ -1,4 +1,4 @@
-import type { PlaceCategory } from './places'
+import type { Place, PlaceCategory } from './places'
 
 export interface MapCategoryMeta {
   label: string
@@ -37,11 +37,64 @@ export const MAP_CAT_ORDER: PlaceCategory[] = [
 
 /** Atalhos de lugares importantes para o guia (ids do gtadb). */
 export const MAP_QUICK_PICKS: { id: string; label: string }[] = [
-  { id: 'L16', label: 'Y Hotel' },
+  { id: 'L16', label: 'Y Vice City' },
   { id: 'L524', label: 'BuckMe' },
   { id: 'L304', label: 'Starlet Motel' },
   { id: 'L345', label: 'Aeroporto (VCIA)' },
   { id: 'L208', label: 'Megamundo' },
   { id: 'L431', label: 'Leaf Links' },
   { id: 'L1074', label: 'Ammu-Nation' },
+]
+
+export interface MapServiceFilter {
+  id: string
+  label: string
+  match: (p: Place) => boolean
+}
+
+const OFFICE_SERVICES = new Set(["Pay 'n' Spray", 'Auto / mod shop', 'Mod shop', 'Car wash'])
+
+/** Filtros rápidos de serviço (usam o campo `service` do gtadb + nomes conhecidos). */
+export const MAP_SERVICE_FILTERS: MapServiceFilter[] = [
+  {
+    id: 'oficinas',
+    label: 'Oficinas / Pay ’n’ Spray',
+    match: (p) => OFFICE_SERVICES.has(p.s ?? '') || /pay\s*[’']?n[’']?\s*spray/i.test(p.n),
+  },
+  {
+    id: 'armas',
+    label: 'Armas (Ammu-Nation)',
+    match: (p) => p.s === 'Gun store' || /ammu[- ]?nation/i.test(p.n),
+  },
+  {
+    id: 'bancos',
+    label: 'Bancos / BuckMe',
+    match: (p) => /\b(buckme|buck me|atm|bank)\b/i.test(p.n) && !/riverbank/i.test(p.n),
+  },
+  {
+    id: 'garagens',
+    label: 'Garagens e pátios',
+    match: (p) => p.s === 'Garage / fence' || (/garage|impound/i.test(p.n) && !/parking/i.test(p.n)),
+  },
+  {
+    id: 'lojas',
+    label: 'Roupas, barbearia e tatuagem',
+    match: (p) => ['Clothing', 'Barber / salon', 'Tattoo parlor'].includes(p.s ?? ''),
+  },
+  {
+    id: 'policia',
+    label: 'Polícia',
+    match: (p) => p.s === 'Police' || /police|sheriff/i.test(p.n),
+  },
+  {
+    id: 'hospitais',
+    label: 'Hospitais e clínicas',
+    match: (p) => p.s === 'Hospital' || /hospital|medical|clinic/i.test(p.n),
+  },
+  {
+    id: 'receptadores',
+    label: 'Receptadores / penhores',
+    match: (p) =>
+      ['Pawn / fence', 'Garage / fence'].includes(p.s ?? '') || (/pawn/i.test(p.n) && p.s !== 'Gun store'),
+  },
 ]

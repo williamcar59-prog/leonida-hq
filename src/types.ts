@@ -31,6 +31,13 @@ export interface RelationshipState {
   luciaProfile: ProfileKind
 }
 
+export interface ChecklistState {
+  /** Contadores do checklist de 100% (id → valor atual, limitado ao alvo). */
+  counters: Record<string, number>
+  /** Itens manuais marcados (ids de checks100). */
+  checks: string[]
+}
+
 export interface Profile {
   version: 1
   /** 'autor' só existe em perfis antigos do save do autor; novos perfis são sempre 'proprio'. */
@@ -50,4 +57,8 @@ export interface Profile {
   money: MoneyState
   relationship: RelationshipState
   saves: ManualSave[]
+  /** Checklist de 100% (contadores e itens manuais). */
+  checklist: ChecklistState
+  /** Última versão do changelog que a pessoa marcou como vista (opcional em perfis antigos). */
+  seenVersion?: string
 }

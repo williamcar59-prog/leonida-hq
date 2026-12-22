@@ -1,7 +1,8 @@
+import { ChangelogCard } from '../components/ChangelogCard'
 import { Rich } from '../components/Rich'
 import { resolveMyCars } from '../data/allCars'
-import { missables } from '../data/missables'
-import { missions } from '../data/missions'
+import { allMissables } from '../data/missables'
+import { allMissions } from '../data/missions'
 import {
   countRoadmapSteps,
   firstOpenRoadmapStep,
@@ -21,10 +22,11 @@ import { useProfile } from '../state/ProfileContext'
 
 const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'roteiro', icon: '🧭', title: 'Roteiro', desc: 'Capítulos 1 a 5: o caminho completo, do início ao final.' },
-  { tab: 'missoes', icon: '🎯', title: 'Missões', desc: 'Missões do Cap. 4: principais, extras, opcionais e strands.' },
-  { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'O que some no Cap. 4, onde fica e até quando dá tempo.' },
+  { tab: 'missoes', icon: '🎯', title: 'Missões', desc: 'Capítulos 1 a 5: principais, extras, opcionais e strands, com dicas.' },
+  { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'Prazos de todos os capítulos: onde fica e até quando dá tempo.' },
+  { tab: 'cem', icon: '🏆', title: '100%', desc: 'Checklist interativo: WAiNK, animais, meditações, garagens, cofres e pós-jogo.' },
   { tab: 'randy', icon: '🏁', title: 'Carros do Randy', desc: 'Os 22 carros da Wish List: mapa, pagamento e dicas de roubo.' },
-  { tab: 'mapa', icon: '🗺️', title: 'Mapa', desc: 'Leonida interativo: 981 lugares + pinos dos carros do Randy.' },
+  { tab: 'mapa', icon: '🗺️', title: 'Mapa', desc: 'Leonida interativo: 981 lugares com filtros de serviço + pinos do Randy.' },
   { tab: 'garagem', icon: '🚗', title: 'Garagem', desc: 'Adicione carros do catálogo, veja porta-malas e bolsas.' },
   { tab: 'loot', icon: '💰', title: 'Loot & receptadores', desc: 'Onde estão as bolsas e para quem vender cada tipo.' },
   { tab: 'dinheiro', icon: '🏦', title: 'Dinheiro & BuckMe', desc: 'Carteira, conta e a corrida até os US$ 2 milhões.' },
@@ -34,14 +36,20 @@ const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'backup', icon: '📦', title: 'Backup', desc: 'Exportar, importar, instalar o app e fontes.' },
 ]
 
+const emptyMissablesNote: Record<number, string> = {
+  2: 'O Capítulo 2 não tem perdíveis de troféu ou 100%: as cartas do Starlet Motel e os cofres Kolt (6823, 6969 e 0300) são oportunidades recomendadas antes de ir para Vice City.',
+  5: 'Nada no Capítulo 5 é perdível: depois dos créditos o jogo volta para antes do ponto sem volta. Só não esqueça os saves manuais antes de Protective Custody e The End of the Road.',
+}
+
 export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
   const { profile } = useProfile()
   const myCars = resolveMyCars(profile.myCars)
   const overall = countRoadmapSteps(roadmapSteps, profile.steps)
   const garage = garageTotals(myCars, profile.garage)
   const money = moneyStats(profile.money)
+  const allStatuses = Object.fromEntries(allMissions.map((m) => [m.id, resolveMission(profile, m)]))
   const mCounts = missionCounts(
-    Object.fromEntries(missions.map((m) => [m.id, resolveMission(profile, m)])),
+    Object.fromEntries(allMissions.filter((m) => m.kind === 'main').map((m) => [m.id, allStatuses[m.id]])),
   )
   const readiness = endingReadiness(profile)
 
@@ -51,13 +59,14 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
     : null
   const activeChapterN = nextStep?.chapter ?? 5
 
-  const pending = missables
-    .map((m) => ({ m, status: resolveMissed(profile, m) }))
-    .filter((x) => x.status === 'pending')
-  const missedDone = missables.filter((m) => resolveMissed(profile, m) === 'done').length
+  const missables = allMissables.map((m) => ({ m, status: resolveMissed(profile, m) }))
+  const pendingAll = missables.filter((x) => x.status === 'pending')
+  const pendingActive = pendingAll.filter((x) => (x.m.chapter ?? 4) === activeChapterN)
+  const missedDone = missables.filter((x) => x.status === 'done').length
+  const emptyActiveChapter = emptyMissablesNote[activeChapterN] !== undefined
 
-  const doneHighlights = missions
-    .filter((m) => resolveMission(profile, m) === 'done')
+  const doneHighlights = allMissions
+    .filter((m) => (m.chapter ?? 4) === 4 && allStatuses[m.id] === 'done')
     .map((m) => m.name)
 
   return (
@@ -66,9 +75,9 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
         <p className="hero__kicker">GTA 6 Companion · Capítulos 1 a 5</p>
         <h1 className="hero__title">Seu QG do GTA 6, em um só lugar.</h1>
         <p className="hero__lead">
-          Roteiro completo do início ao final, mapa interativo de Leonida, missões e perdíveis, garagem com catálogo de
-          carros e bolsas, dinheiro e preparação para o final. O app começa zerado — o save é só seu e fica salvo neste
-          navegador.
+          Roteiro completo do início ao final, mapa interativo de Leonida, missões e perdíveis de todos os capítulos,
+          checklist de 100%, garagem com catálogo de carros e bolsas, dinheiro e preparação para o final. O app começa
+          zerado — o save é só seu e fica salvo neste navegador.
         </p>
         <div className="row wrap" style={{ marginTop: 12 }}>
           <span className="pill pill--info">Meu save</span>
@@ -78,6 +87,8 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
           </button>
         </div>
       </section>
+
+      <ChangelogCard />
 
       <section className="stats" aria-label="Resumo do progresso">
         <div className="stat stat--teal">
@@ -100,7 +111,7 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
         </div>
         <div className="stat stat--warn">
           <span className="stat__num">{mCounts.done}</span>
-          <span className="stat__lbl">missões do Cap. 4 marcadas como feitas</span>
+          <span className="stat__lbl">missões principais feitas (Capítulos 1 a 5)</span>
         </div>
       </section>
 
@@ -186,61 +197,53 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
         </section>
       )}
 
-      {activeChapterN >= 4 ? (
-        <section className="card">
-          <div className="sec-head">
-            <div>
-              <p className="kicker">Capítulo 4 · prazos</p>
-              <h2 className="h2">Perdíveis abertos</h2>
-            </div>
-            <span className="pill pill--warn">{pending.length} pendentes</span>
+      <section className={`card ${pendingActive.length === 0 ? 'card--ok' : ''}`}>
+        <div className="sec-head">
+          <div>
+            <p className="kicker">Capítulo {activeChapterN} · prazos</p>
+            <h2 className="h2">Perdíveis do Cap. {activeChapterN}</h2>
           </div>
-          {pending.length === 0 ? (
-            <p className="muted small">Nenhum perdível do Cap. 4 pendente. 👏</p>
-          ) : (
-            <ul className="rows">
-              {pending.slice(0, 6).map(({ m }) => (
-                <li className="row" key={m.id}>
-                  <span className={`dot dot--${m.seedStatus}`} aria-hidden="true" />
-                  <div>
-                    <div className="row__title">{m.name}</div>
-                    <div className="row__desc">
-                      {m.where} · <strong>{m.deadline}</strong>
-                    </div>
+          <span className={`pill ${pendingActive.length === 0 ? 'pill--ok' : 'pill--warn'}`}>
+            {emptyActiveChapter
+              ? 'Nada é perdível'
+              : pendingActive.length === 0
+                ? 'Nada pendente'
+                : `${pendingActive.length} pendentes`}
+          </span>
+        </div>
+        {emptyActiveChapter ? (
+          <p className="small muted">{emptyMissablesNote[activeChapterN]}</p>
+        ) : pendingActive.length === 0 ? (
+          <p className="small muted">Nenhum perdível pendente deste capítulo. 👏</p>
+        ) : (
+          <ul className="rows">
+            {pendingActive.slice(0, 6).map(({ m }) => (
+              <li className="row" key={m.id}>
+                <span className={`dot dot--${m.seedStatus}`} aria-hidden="true" />
+                <div>
+                  <div className="row__title">{m.name}</div>
+                  <div className="row__desc">
+                    {m.where} · <strong>{m.deadline}</strong>
                   </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {pending.length > 6 && (
-            <p className="small muted" style={{ marginTop: 8 }}>
-              + {pending.length - 6} outros — <a href="#/perdiveis">ver todos os perdíveis</a>
-            </p>
-          )}
-        </section>
-      ) : (
-        <section className="card">
-          <div className="sec-head">
-            <div>
-              <p className="kicker">Capítulo {activeChapterN} · prazos</p>
-              <h2 className="h2">Perdíveis e prazos</h2>
-            </div>
-            <span className="pill pill--info">Cap. {activeChapterN}</span>
-          </div>
-          <p className="small muted">
-            Os prazos que importam agora estão no roteiro do capítulo. Na aba Extras você encontra os perdíveis de todos
-            os capítulos e os cofres com códigos.
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {pendingActive.length > 6 && (
+          <p className="small muted" style={{ marginTop: 8 }}>
+            + {pendingActive.length - 6} outros — <a href="#/perdiveis">ver todos os perdíveis</a>
           </p>
-          <div className="row wrap" style={{ marginTop: 8 }}>
-            <a className="btn btn--sm btn--brand" href={`#/roteiro?cap=${activeChapterN}`}>
-              Abrir roteiro do Cap. {activeChapterN}
-            </a>
-            <a className="btn btn--sm" href="#/extras">
-              Perdíveis e cofres
-            </a>
-          </div>
-        </section>
-      )}
+        )}
+        <div className="row wrap" style={{ marginTop: 10 }}>
+          <a className="btn btn--sm" href="#/perdiveis">
+            Perdíveis de todos os capítulos
+          </a>
+          <a className="btn btn--sm" href={`#/roteiro?cap=${activeChapterN}`}>
+            Abrir roteiro do Cap. {activeChapterN}
+          </a>
+        </div>
+      </section>
 
       {doneHighlights.length > 0 && (
         <section className="card">
@@ -259,7 +262,8 @@ export function Dashboard({ onOpenSetup }: { onOpenSetup: () => void }) {
             ))}
           </ul>
           <p className="small muted" style={{ marginTop: 10 }}>
-            {missedDone} perdíveis do Cap. 4 resolvidos · {missedLabel.pending.toLowerCase()} {pending.length}.
+            {missedDone} perdíveis resolvidos no total · {pendingAll.length} {missedLabel.pending.toLowerCase()}s nos
+            Capítulos 1 a 5.
           </p>
         </section>
       )}

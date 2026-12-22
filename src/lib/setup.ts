@@ -1,4 +1,5 @@
 import { isKnownCarId } from '../data/allCars'
+import { allMissions } from '../data/missions'
 import { roadmapSteps } from '../data/roadmap'
 import type { MoneyState, Profile, ProfileKind, RelationshipState } from '../types'
 
@@ -70,7 +71,7 @@ function cleanRelationship(src: Partial<RelationshipState> | undefined, base: Re
 
 /**
  * Monta o perfil final a partir do perfil base + respostas do assistente.
- * Preserva missões/perdíveis do Cap. 4, diário de saves e lugares marcados no mapa;
+ * Preserva missões/perdíveis, checklist de 100% e novidades vistas, diário de saves e lugares marcados no mapa;
  * substitui roteiro, garagem (mantendo bolsas dos carros que continuarem), dinheiro e final.
  */
 export function buildSetupProfile(base: Profile, cfg: SetupConfig): Profile {
@@ -84,6 +85,25 @@ export function buildSetupProfile(base: Profile, cfg: SetupConfig): Profile {
   }
   const rawChapter = Math.floor(Number(cfg.chapter))
   const chapter = Number.isFinite(rawChapter) ? Math.min(5, Math.max(1, rawChapter)) : 1
+
+  // Perfil recém-criado (todas as missões bloqueadas, exceto a 1ª do Cap. 1): ao configurar
+  // o capítulo atual, marca as missões principais dos capítulos anteriores como feitas e
+  // abre a primeira missão principal do capítulo escolhido. Em perfis já configurados
+  // (modo edição) as missões existentes são preservadas.
+  const missionValues = Object.values(base.missions)
+  const freshMissions = base.origin !== 'autor' && missionValues.length > 0 && !missionValues.includes('done')
+  let missions = base.missions
+  if (freshMissions) {
+    const next = { ...base.missions }
+    for (const m of allMissions) {
+      const ch = m.chapter ?? 4
+      if (ch < chapter && m.kind === 'main') next[m.id] = 'done'
+    }
+    const firstMain = allMissions.find((m) => (m.chapter ?? 4) === chapter && m.kind === 'main')
+    if (firstMain) next[firstMain.id] = 'open'
+    missions = next
+  }
+
   return {
     ...base,
     version: 1,
@@ -92,6 +112,7 @@ export function buildSetupProfile(base: Profile, cfg: SetupConfig): Profile {
     steps: stepsUpTo(chapter, cfg.lastStepKey),
     myCars,
     garage,
+    missions,
     money: cleanMoney(cfg.money),
     relationship: cleanRelationship(cfg.relationship, base.relationship),
   }
