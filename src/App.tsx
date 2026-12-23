@@ -16,6 +16,7 @@ const Progress100 = lazy(() => import('./pages/Progress100').then((m) => ({ defa
 const Randy = lazy(() => import('./pages/Randy').then((m) => ({ default: m.Randy })))
 const Hunts = lazy(() => import('./pages/Hunts').then((m) => ({ default: m.Hunts })))
 const Fauna = lazy(() => import('./pages/Fauna').then((m) => ({ default: m.Fauna })))
+const Challenges = lazy(() => import('./pages/Challenges').then((m) => ({ default: m.Challenges })))
 const Garage = lazy(() => import('./pages/Garage').then((m) => ({ default: m.Garage })))
 const Loot = lazy(() => import('./pages/Loot').then((m) => ({ default: m.Loot })))
 const Money = lazy(() => import('./pages/Money').then((m) => ({ default: m.Money })))
@@ -242,6 +243,7 @@ function Shell() {
           {tab === 'missoes' && <Missions />}
           {tab === 'perdiveis' && <Missables />}
           {tab === 'cem' && <Progress100 />}
+          {tab === 'desafios' && <Challenges />}
           {tab === 'randy' && <Randy />}
           {tab === 'cacas' && <Hunts />}
           {tab === 'fauna' && <Fauna />}

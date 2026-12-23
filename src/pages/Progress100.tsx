@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { CHALLENGE_FOR_100, CHALLENGE_FOR_TROPHY, CHALLENGE_TOTAL } from '../data/challengesMeta'
 import { allMissions } from '../data/missions'
 import { checks100, checklistProgress, counters100 } from '../data/progress100'
 import { RANDY_CARS } from '../data/randy'
@@ -21,6 +22,7 @@ export function Progress100() {
   const mainMissions = useMemo(() => allMissions.filter((m) => m.kind === 'main'), [])
   const mainDone = mainMissions.filter((m) => resolveMission(profile, m) === 'done').length
   const roadmap = useMemo(() => countRoadmapSteps(roadmapSteps, profile.steps), [profile.steps])
+  const challengesDone = (profile.challengesDone ?? []).length
 
   return (
     <div className="stack">
@@ -94,6 +96,17 @@ export function Progress100() {
             <span>Passos do roteiro concluídos</span>
             <span className="p100-auto__bar" aria-hidden="true">
               <i style={{ width: `${roadmap.pct}%` }} />
+            </span>
+          </a>
+          <a className="p100-auto__item" href="#/desafios" data-auto="challenges">
+            <strong>
+              {challengesDone}/{CHALLENGE_TOTAL}
+            </strong>
+            <span>
+              Desafios concluídos ({CHALLENGE_FOR_TROPHY} = troféu · {CHALLENGE_FOR_100} = 100%)
+            </span>
+            <span className="p100-auto__bar" aria-hidden="true">
+              <i style={{ width: `${pctOf(challengesDone, CHALLENGE_TOTAL)}%` }} />
             </span>
           </a>
         </div>

@@ -429,9 +429,10 @@ export function Backup({ onOpenSetup }: { onOpenSetup: () => void }) {
         )}
         <p className="small muted" style={{ marginTop: 10 }}>
           O backup guarda: progresso do roteiro dos 5 capítulos, os carros da sua garagem (inclusive os adicionados do
-          catálogo) com bolsas e valores, lugares marcados no mapa, carros do Randy entregues, status das missões e
-          perdíveis de todos os capítulos, checklist de 100%, versão das novidades já vista, dinheiro, relação/perfis e
-          o diário de saves. Tamanho atual: ≈ {(json.length / 1024).toFixed(1)} KB.
+          catálogo) com bolsas e valores, lugares marcados no mapa (e favoritos/notas do Mapa 3.0), carros do Randy
+          entregues, caças do Bret (decks, animais e qualidade da carcaça), fauna e peixes estudados, desafios
+          concluídos, status das missões e perdíveis de todos os capítulos, checklist de 100%, versão das novidades já
+          vista, dinheiro, relação/perfis e o diário de saves. Tamanho atual: ≈ {(json.length / 1024).toFixed(1)} KB.
         </p>
         <p className="small muted" style={{ marginTop: 6 }}>
           <strong>Link de transferência:</strong> copia uma URL com o save comprimido (gzip + base64url) no trecho

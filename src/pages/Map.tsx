@@ -13,8 +13,11 @@ import {
   MAP_CAT_ORDER,
   MAP_HIDE_ICON,
   MAP_QUICK_PICKS,
+  MAP_SERVICE_COLORS,
   MAP_SERVICE_FILTERS,
+  placeVisual,
 } from '../data/mapMeta'
+import type { MapServiceFilter } from '../data/mapMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../data/places'
 import type { Place, PlaceCategory } from '../data/places'
 import { RANDY_CARS, randyById, randyKindLabel } from '../data/randy'
@@ -174,9 +177,18 @@ interface MarkerLayerProps {
   selectedId: string | null
   scale: number
   showIcons: boolean
+  /** Filtro de serviço ativo: os pinos visíveis usam o mesmo ícone/cor do chip do filtro. */
+  serviceOverride: MapServiceFilter | null
 }
 
-const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale, showIcons }: MarkerLayerProps) {
+const MarkerLayer = memo(function MarkerLayer({
+  places,
+  found,
+  selectedId,
+  scale,
+  showIcons,
+  serviceOverride,
+}: MarkerLayerProps) {
   // O clique é tratado no próprio SVG por delegação (data-id), então o componente não precisa de callbacks novos.
   const px = (v: number) => v / scale
   return (
@@ -193,7 +205,9 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
         if (!pos) return null
         const isSel = p.id === selectedId
         const isFound = found.has(p.id)
-        const color = MAP_CAT_META[p.c].color
+        // Pino com ícone/cor do serviço (filtro ativo > serviço do lugar > categoria).
+        const visual = placeVisual(p, serviceOverride)
+        const color = visual.color
         const withIcon = showIcons || isSel
         const r = px(
           isSel
@@ -211,6 +225,8 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
             key={p.id}
             className={`map-marker ${withIcon ? 'map-marker--icon' : ''}`}
             data-cat={p.c}
+            data-svc={visual.service ?? ''}
+            data-icon={visual.service ? `service:${visual.service}` : `category:${p.c}`}
             transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}
           >
             <circle className="map-hit" data-place-id={p.id} r={hit} fill="transparent" />
@@ -228,7 +244,7 @@ const MarkerLayer = memo(function MarkerLayer({ places, found, selectedId, scale
                 opacity={isFound && !isSel ? 0.55 : 1}
                 pointerEvents="none"
               >
-                <path d={MAP_CAT_ICONS[p.c]} fill="#0b1220" />
+                <path d={visual.icon} fill="#0b1220" />
               </g>
             )}
             {!withIcon && isFound && !isSel && (
@@ -949,7 +965,8 @@ export function MapPage() {
     !faunaOnly &&
     !favOnly
 
-  const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
+  const activeService = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service) ?? null) : null
+  const serviceLabel = activeService?.label ?? null
   const catLabel = cat !== 'all' ? MAP_CAT_META[cat].label : null
   const hintText = favOnly
     ? `${favPoints.length} favoritos${favPoints.length >= 2 ? ' · rota numerada' : ''}${hideFound ? ' · só pendentes' : ''}`
@@ -1544,6 +1561,10 @@ export function MapPage() {
   }
 
   const selected = selectedId ? (placeById.get(selectedId) ?? null) : null
+  // Ícone/cor do lugar selecionado: serviço ativo > serviço do lugar > categoria (mesmo do pino).
+  const selectedVisual = selected ? placeVisual(selected, activeService) : null
+  const selectedServiceLabel =
+    selectedVisual?.service ? (MAP_SERVICE_FILTERS.find((f) => f.id === selectedVisual.service)?.label ?? null) : null
   const selectedPos = selected ? placeAtlas.get(selected.id) : null
   const selectedFound = selected ? foundSet.has(selected.id) : false
   const selectedRandy: RandyCar | null = selectedRandyId ? (randyById[selectedRandyId] ?? null) : null
@@ -1633,8 +1654,10 @@ export function MapPage() {
             Explore Leonida: arraste para mover, use a roda do mouse, os botões <strong>+ / −</strong> ou o gesto de pinça
             para dar zoom. Toque em um ponto para abrir o <strong>balão</strong> com o que é o pino e marcar como
             encontrado. Aproxime o zoom — ou filtre por categoria/serviço — para os pinos mostrarem o{' '}
-            <strong>ícone</strong> da categoria (cama = hotel, carrinho = loja, ônibus = transporte, estrela = ponto
-            turístico…); no mapa inteiro eles ficam como pontos coloridos. Dá para combinar <strong>categoria + serviço</strong>,
+            <strong>ícone</strong> da categoria ou do serviço (cama = hotel, carrinho = loja, chave = oficina, mira =
+            Ammu-Nation, cartão = banco, P = garagem, escudo = polícia, cruz = hospital, etiqueta = receptador…). Cada
+            serviço tem <strong>ícone e cor próprios</strong>, iguais aos dos chips de Serviços, para identificar o pino
+            de longe; no mapa inteiro eles ficam como pontos coloridos. Dá para combinar <strong>categoria + serviço</strong>,
             esconder os já encontrados e buscar pelo nome (lugares, carros do Randy, caças ou pontos de fauna) — toque em um
             resultado para ir até ele. Use <strong>Copiar link</strong> para compartilhar um lugar. Os{' '}
             <strong>losangos dourados</strong> são os{' '}
@@ -1731,15 +1754,22 @@ export function MapPage() {
                         onMouseMove={() => setSearchActive(i)}
                         onClick={() => chooseSuggestion(s)}
                       >
-                        <span className="chip-ico" style={{ background: MAP_CAT_META[s.place.c].color }} aria-hidden="true">
+                        <span
+                          className="chip-ico"
+                          style={{ background: placeVisual(s.place).color }}
+                          aria-hidden="true"
+                        >
                           <svg viewBox="0 0 24 24" focusable="false">
-                            <path d={MAP_CAT_ICONS[s.place.c]} fill="currentColor" />
+                            <path d={placeVisual(s.place).icon} fill="currentColor" />
                           </svg>
                         </span>
                         <span className="suggest__txt">
                           <strong>{s.place.n}</strong>
                           <span>
                             {[s.place.a, s.place.l].filter(Boolean).join(' · ')} · {MAP_CAT_META[s.place.c].label}
+                            {placeVisual(s.place).service
+                              ? ` · ${MAP_SERVICE_FILTERS.find((f) => f.id === placeVisual(s.place).service)?.label ?? ''}`
+                              : ''}
                           </span>
                         </span>
                       </button>
@@ -2069,7 +2099,15 @@ export function MapPage() {
               aria-pressed={service === f.id}
               title={`${serviceCounts[f.id]} lugares com esse serviço — combina com a categoria selecionada`}
             >
-              <span className="chip-ico chip-ico--service" aria-hidden="true">
+              <span
+                className="chip-ico chip-ico--service"
+                style={{
+                  background: MAP_SERVICE_COLORS[f.id] ?? 'rgba(37, 230, 207, 0.18)',
+                  color: '#0b1220',
+                  borderColor: 'rgba(8, 6, 15, 0.55)',
+                }}
+                aria-hidden="true"
+              >
                 <svg viewBox="0 0 24 24" focusable="false">
                   <path d={f.icon} fill="currentColor" />
                 </svg>
@@ -2133,6 +2171,7 @@ export function MapPage() {
                     selectedId={selectedId}
                     scale={view.scale}
                     showIcons={showPlaceIcons}
+                    serviceOverride={activeService}
                   />
                 )}
                 <RandyMarkerLayer
@@ -2181,11 +2220,12 @@ export function MapPage() {
                     <div className="map-popup__head">
                       <span
                         className="map-popup__icon"
-                        style={{ background: MAP_CAT_META[selected.c].color }}
+                        data-icon={selectedVisual?.service ? `service:${selectedVisual.service}` : `category:${selected.c}`}
+                        style={{ background: selectedVisual?.color ?? MAP_CAT_META[selected.c].color }}
                         aria-hidden="true"
                       >
                         <svg viewBox="0 0 24 24" focusable="false">
-                          <path d={MAP_CAT_ICONS[selected.c]} fill="currentColor" />
+                          <path d={selectedVisual?.icon ?? MAP_CAT_ICONS[selected.c]} fill="currentColor" />
                         </svg>
                       </span>
                       <div className="map-popup__body">
@@ -2630,9 +2670,22 @@ export function MapPage() {
           <>
             <div className="sec-head" style={{ marginBottom: 6 }}>
               <div>
-                <p className="map-detail__cat" style={{ color: MAP_CAT_META[selected.c].color }}>
-                  <span className="suggest__dot" style={{ background: MAP_CAT_META[selected.c].color }} aria-hidden="true" />
+                <p
+                  className="map-detail__cat"
+                  data-icon={selectedVisual?.service ? `service:${selectedVisual.service}` : `category:${selected.c}`}
+                  style={{ color: selectedVisual?.color ?? MAP_CAT_META[selected.c].color }}
+                >
+                  <span
+                    className="chip-ico map-detail__ico"
+                    style={{ background: selectedVisual?.color ?? MAP_CAT_META[selected.c].color }}
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d={selectedVisual?.icon ?? MAP_CAT_ICONS[selected.c]} fill="currentColor" />
+                    </svg>
+                  </span>
                   {MAP_CAT_META[selected.c].label}
+                  {selectedServiceLabel ? ` · ${selectedServiceLabel}` : ''}
                   {selected.f?.includes('u') ? ' · nome não confirmado' : ''}
                 </p>
                 <h2 className="h2" style={{ margin: 0 }}>
@@ -2653,7 +2706,7 @@ export function MapPage() {
                 <MapThumb
                   u={selectedPos.u}
                   v={selectedPos.v}
-                  color={MAP_CAT_META[selected.c].color}
+                  color={selectedVisual?.color ?? MAP_CAT_META[selected.c].color}
                   label={`Mini-mapa ao redor de ${selected.n} (${MAP_CAT_META[selected.c].label})`}
                 />
               </div>
@@ -2944,12 +2997,15 @@ export function MapPage() {
         </ul>
         <p className="small muted" style={{ marginTop: 10 }}>
           Os <strong>pinos com ícone</strong> mostram o símbolo da categoria (os mesmos da legenda) quando você aproxima o
-          zoom ou filtra uma categoria/serviço; no mapa inteiro ficam como pontos coloridos para não amontoar. Tocar em um
-          pino abre o <strong>balão</strong> com nome, categoria/serviço e região; pontos apagados são os já marcados
-          como encontrados e o anel branco é o lugar selecionado. <strong>Losangos dourados</strong> são os carros do
-          Randy (com ícone de carro ao aproximar; tracejado = pino aproximado). O mapa serve para localizar bairros,
-          safehouses, hotéis, lojas e serviços; coordenadas e nomes vêm da comunidade de mapeamento e podem mudar com
-          atualizações do jogo.
+          zoom ou filtra uma categoria. Os lugares que são <strong>serviços</strong> usam o desenho e a cor do seu filtro
+          em Serviços (chave = oficinas/Pay ’n’ Spray, mira = Ammu-Nation, cartão = bancos/BuckMe, P = garagens, cabide =
+          roupas/barbearia, escudo = polícia, cruz = hospitais, etiqueta = receptadores), e com um filtro de serviço ativo
+          todos os pinos visíveis mostram o ícone do filtro; no mapa inteiro ficam como pontos coloridos para não
+          amontoar. Tocar em um pino abre o <strong>balão</strong> com nome, categoria/serviço e região; pontos apagados
+          são os já marcados como encontrados e o anel branco é o lugar selecionado. <strong>Losangos dourados</strong>{' '}
+          são os carros do Randy (com ícone de carro ao aproximar; tracejado = pino aproximado). O mapa serve para
+          localizar bairros, safehouses, hotéis, lojas e serviços; coordenadas e nomes vêm da comunidade de mapeamento e
+          podem mudar com atualizações do jogo.
         </p>
       </section>
     </div>

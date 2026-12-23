@@ -27,6 +27,7 @@ const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'missoes', icon: '🎯', title: 'Missões', desc: 'Capítulos 1 a 5: principais, extras, opcionais e strands, com dicas.' },
   { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'Prazos de todos os capítulos: onde fica e até quando dá tempo.' },
   { tab: 'cem', icon: '🏆', title: '100%', desc: 'Checklist interativo: WAiNK, animais, meditações, garagens, cofres e pós-jogo.' },
+  { tab: 'desafios', icon: '🎖️', title: 'Desafios', desc: 'Os 80 desafios do jogo (8 categorias): requisitos, dicas, recompensas e checklist.' },
   { tab: 'randy', icon: '🏁', title: 'Carros do Randy', desc: 'Os 22 carros da Wish List: mapa, pagamento e dicas de roubo.' },
   { tab: 'cacas', icon: '🏹', title: 'Caças lendárias', desc: 'Target Decks e animais lendários do Bret: mapa, arma certa e dicas para carcaça Pristine.' },
   { tab: 'fauna', icon: '🦌', title: 'Fauna e peixes', desc: '61 animais de caça + 35 peixes: onde achar, isca ou arma, estudo com binóculos e checklist.' },

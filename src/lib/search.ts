@@ -1,3 +1,4 @@
+import { CHALLENGES, challengeCategory } from '../data/challenges'
 import { STORY_CHOICES } from '../data/choices'
 import { safeCodes } from '../data/extras'
 import { FAUNA, lureLabel, WATER_LABELS } from '../data/fauna'
@@ -11,7 +12,7 @@ import { PLACES } from '../data/places'
 import { randyKindLabel, RANDY_CARS } from '../data/randy'
 import { roadmapChapters, roadmapPhases, roadmapSteps } from '../data/roadmap'
 
-export type SearchKind = 'lugar' | 'randy' | 'caca' | 'fauna' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
+export type SearchKind = 'lugar' | 'randy' | 'caca' | 'fauna' | 'desafio' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
 
 export interface SearchResult {
   id: string
@@ -33,6 +34,7 @@ const KIND_META: Record<SearchKind, { label: string; icon: string }> = {
   randy: { label: 'Randy', icon: '🏁' },
   caca: { label: 'Caça', icon: '🏹' },
   fauna: { label: 'Fauna', icon: '🦌' },
+  desafio: { label: 'Desafio', icon: '🏆' },
   missao: { label: 'Missão', icon: '🎯' },
   perdivel: { label: 'Perdível', icon: '⚠️' },
   passo: { label: 'Roteiro', icon: '🧭' },
@@ -162,6 +164,23 @@ export function getSearchIndex(): SearchDoc[] {
         f.lure ? lureLabel(f.lure, f.water) : '',
         f.water ? WATER_LABELS[f.water] : '',
       ].join(' '),
+    )
+  }
+
+  for (const c of CHALLENGES) {
+    const cat = challengeCategory(c.category)
+    addToIndex(
+      docs,
+      {
+        id: `desafio:${c.id}`,
+        kind: 'desafio',
+        kindLabel: KIND_META.desafio.label,
+        icon: KIND_META.desafio.icon,
+        title: `${c.name} — ${c.namePt}`,
+        subtitle: `Desafio · ${cat.label} #${c.n}${c.easy ? ' · fácil' : c.hard ? ' · difícil' : ''}`,
+        href: `#/desafios?item=${encodeURIComponent(c.id)}`,
+      },
+      [cat.en, cat.label, c.requirement, c.how, c.easy ? 'facil' : '', c.hard ? 'dificil' : ''].join(' '),
     )
   }
 

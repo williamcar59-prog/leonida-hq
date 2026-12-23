@@ -171,3 +171,47 @@ export const MAP_SERVICE_FILTERS: MapServiceFilter[] = [
       ['Pawn / fence', 'Garage / fence'].includes(p.s ?? '') || (/pawn/i.test(p.n) && p.s !== 'Gun store'),
   },
 ]
+
+/**
+ * Cor própria de cada serviço: a mesma no pino do mapa, no chip do filtro, no balão e nos detalhes.
+ * O desenho é sempre o do filtro (`MAP_SERVICE_ICONS`), para o pino ser reconhecido de longe.
+ */
+export const MAP_SERVICE_COLORS: Record<string, string> = {
+  oficinas: '#ffb454', // laranja (chave)
+  armas: '#ff7b7b', // vermelho (mira)
+  bancos: '#ffd166', // dourado (cartão)
+  garagens: '#a8b8ff', // azul claro (P)
+  lojas: '#ff9ad5', // rosa (cabide)
+  policia: '#5fb3ff', // azul (escudo)
+  hospitais: '#43e0a0', // verde (cruz)
+  receptadores: '#c9a66b', // bronze (etiqueta)
+}
+
+export interface PlaceVisual {
+  /** Id do serviço quando o ícone/cor vem de um filtro de serviço; null = ícone/cor da categoria. */
+  service: string | null
+  /** Caminho SVG 24×24 exibido dentro do pino (igual ao do chip do filtro). */
+  icon: string
+  color: string
+}
+
+/** Serviço do lugar: o primeiro filtro de serviço que casa com ele (null = só a categoria). */
+export function placeService(p: Place): MapServiceFilter | null {
+  return MAP_SERVICE_FILTERS.find((f) => f.match(p)) ?? null
+}
+
+/**
+ * Ícone e cor do pino/balão/detalhe de um lugar: filtro de serviço ativo (override) >
+ * serviço próprio do lugar > categoria. Assim o pino mostra o mesmo desenho do filtro.
+ */
+export function placeVisual(p: Place, activeService?: MapServiceFilter | null): PlaceVisual {
+  const svc = activeService ?? placeService(p)
+  if (svc) {
+    return {
+      service: svc.id,
+      icon: MAP_SERVICE_ICONS[svc.id] ?? svc.icon,
+      color: MAP_SERVICE_COLORS[svc.id] ?? MAP_CAT_META[p.c].color,
+    }
+  }
+  return { service: null, icon: MAP_CAT_ICONS[p.c], color: MAP_CAT_META[p.c].color }
+}

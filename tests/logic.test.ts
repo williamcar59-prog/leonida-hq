@@ -6,7 +6,22 @@ import { describe, expect, it } from 'vitest'
 import { allCars, allCarsById, pickerCars, presetIds, resolveMyCars } from '../src/data/allCars'
 import { catalogCars } from '../src/data/catalog'
 import { cars } from '../src/data/cars'
+import {
+  CHALLENGE_ALL_REWARD,
+  CHALLENGE_BY_ID,
+  CHALLENGE_CATEGORIES,
+  CHALLENGE_FOR_100,
+  CHALLENGE_FOR_TROPHY,
+  CHALLENGE_MILESTONES,
+  CHALLENGE_SOURCE_NOTE,
+  CHALLENGE_STATS,
+  CHALLENGE_TOTAL,
+  CHALLENGES,
+  challengeCategory,
+} from '../src/data/challenges'
+import { CHALLENGE_CATEGORY_IDS, CHALLENGE_IDS, isChallengeId } from '../src/data/challengesMeta'
 import { CHANGELOG, CURRENT_RELEASE } from '../src/data/changelog'
+import { tabFromHash, TABS } from '../src/tabs'
 import {
   completionFacts,
   goldenRules,
@@ -25,8 +40,11 @@ import {
   MAP_CAT_ORDER,
   MAP_HIDE_ICON,
   MAP_QUICK_PICKS,
+  MAP_SERVICE_COLORS,
   MAP_SERVICE_FILTERS,
   MAP_SERVICE_ICONS,
+  placeService,
+  placeVisual,
 } from '../src/data/mapMeta'
 import { allMissables } from '../src/data/missables'
 import { MISSION_NAMES_PT, missionNamePt, missionPt } from '../src/data/missionNames'
@@ -1057,6 +1075,7 @@ describe('busca global', () => {
     expect([...new Set(idx.map((d) => d.kind))].sort()).toEqual([
       'caca',
       'cofre',
+      'desafio',
       'escolha',
       'fauna',
       'lugar',
@@ -1065,7 +1084,7 @@ describe('busca global', () => {
       'perdivel',
       'randy',
     ])
-    expect(idx).toHaveLength(1484)
+    expect(idx).toHaveLength(1484 + 80)
   })
 
   it('exige pelo menos 2 caracteres e respeita o limite', () => {
@@ -2032,5 +2051,189 @@ describe('backup / validação', () => {
     expect(dirty?.relationship.level).toBe(4)
     expect(dirty?.relationship.luciaProfile).toBe('Professional')
     expect(dirty?.saves).toHaveLength(1)
+  })
+})
+
+describe('desafios (v0.21.0)', () => {
+  it('catálogo tem 80 desafios em 8 categorias × 10, números 1–10 e ids únicos', () => {
+    expect(CHALLENGE_TOTAL).toBe(80)
+    expect(CHALLENGE_FOR_TROPHY).toBe(50)
+    expect(CHALLENGE_FOR_100).toBe(70)
+    expect(CHALLENGE_CATEGORIES).toHaveLength(8)
+    expect(CHALLENGE_CATEGORIES.map((c) => c.id)).toEqual([...CHALLENGE_CATEGORY_IDS])
+    expect(CHALLENGES).toHaveLength(CHALLENGE_TOTAL)
+    expect(new Set(CHALLENGES.map((c) => c.id)).size).toBe(CHALLENGE_TOTAL)
+    expect(new Set(CHALLENGES.map((c) => c.name)).size).toBe(CHALLENGE_TOTAL)
+    expect(CHALLENGE_IDS).toHaveLength(CHALLENGE_TOTAL)
+    expect([...CHALLENGE_IDS].sort()).toEqual(CHALLENGES.map((c) => c.id).sort())
+    expect(CHALLENGE_BY_ID.size).toBe(CHALLENGE_TOTAL)
+
+    for (const cat of CHALLENGE_CATEGORIES) {
+      const list = CHALLENGES.filter((c) => c.category === cat.id)
+      expect(list, cat.id).toHaveLength(10)
+      expect(list.map((c) => c.n), cat.id).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+      expect(challengeCategory(cat.id), cat.id).toBe(cat)
+      for (const f of [cat.label, cat.en, cat.blurb, cat.icon, cat.reward5, cat.reward10]) {
+        expect(f.length, cat.id).toBeGreaterThan(1)
+      }
+      expect(cat.reward5).not.toBe(cat.reward10)
+      for (const c of list) {
+        expect(isChallengeId(c.id), c.id).toBe(true)
+        expect(CHALLENGE_BY_ID.get(c.id)?.name).toBe(c.name)
+        expect(c.name.length, c.id).toBeGreaterThan(4)
+        expect(c.namePt.length, c.id).toBeGreaterThanOrEqual(4)
+        expect(c.requirement.length, c.id).toBeGreaterThan(10)
+        expect(c.how.length, c.id).toBeGreaterThan(15)
+        expect(Boolean(c.easy && c.hard), c.id).toBe(false)
+      }
+    }
+    expect(CHALLENGE_STATS).toEqual({ total: 80, easy: 10, hard: 10 })
+    expect(CHALLENGE_ALL_REWARD).toBe('Hauners P-996 Lazer')
+    expect(CHALLENGE_MILESTONES.map((m) => m.need)).toEqual([50, 70, 80])
+    expect(CHALLENGE_SOURCE_NOTE).toMatch(/PowerPyx/)
+
+    expect(isChallengeId('ch-speed-kills')).toBe(true)
+    for (const bad of ['', 'ch-fake', 'challenge', 'speed-kills', 'deck-1', 'CH-SPEED-KILLS']) {
+      expect(isChallengeId(bad), bad).toBe(false)
+    }
+  })
+
+  it('valida challengesDone (só ids conhecidos, sem duplicar) e perfis antigos ganham lista vazia', () => {
+    expect(makeCleanProfile().challengesDone).toEqual([])
+    expect(makeAuthorProfile().challengesDone).toEqual([])
+    expect(validateProfile({ version: 1 })?.challengesDone).toEqual([])
+
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      challengesDone: [
+        'ch-speed-kills',
+        'ch-wacky',
+        'ch-speed-kills',
+        42,
+        null,
+        'ch-train-jump',
+        'ch-mugging',
+        'deck-1',
+        'ch-fake',
+      ],
+    })
+    expect(p?.challengesDone).toEqual(['ch-speed-kills', 'ch-train-jump', 'ch-mugging'])
+
+    for (const bad of [undefined, null, 'lixo', {}, 7]) {
+      expect(validateProfile({ ...makeCleanProfile(), challengesDone: bad })?.challengesDone).toEqual([])
+    }
+    // lista com 200 itens repetidos não estoura nem duplica
+    const many = validateProfile({
+      ...makeCleanProfile(),
+      challengesDone: Array.from({ length: 200 }, (_, i) => [...CHALLENGE_IDS][i % 80]),
+    })
+    expect(many?.challengesDone).toHaveLength(80)
+    expect(new Set(many?.challengesDone).size).toBe(80)
+  })
+
+  it('challengesDone viaja no backup JSON e no link de transferência', async () => {
+    const p = makeCleanProfile()
+    p.challengesDone = ['ch-speed-kills', 'ch-waink-locations', 'ch-zoologist']
+    expect(parseProfileJson(JSON.stringify(p))?.challengesDone).toEqual(p.challengesDone)
+    const code = await packProfile(p)
+    expect(code.startsWith('1.')).toBe(true)
+    expect(code.length).toBeLessThan(4000)
+    const round = await unpackProfile(code)
+    expect(round?.challengesDone).toEqual(p.challengesDone)
+  })
+
+  it('busca global acha desafio por nome EN/PT, requisito e filtra pelo tipo Desafios', () => {
+    const speed = searchAll('Speed Kills', 24, 'desafio')
+    expect(speed.every((r) => r.kind === 'desafio')).toBe(true)
+    expect(
+      speed.some(
+        (r) =>
+          r.id === 'desafio:ch-speed-kills' &&
+          r.href === '#/desafios?item=ch-speed-kills' &&
+          /Combate #1/.test(r.subtitle) &&
+          /Mortes Rápidas/.test(r.title),
+      ),
+    ).toBe(true)
+    expect(searchAll('Mortes Rápidas', 24, 'desafio').some((r) => r.id === 'desafio:ch-speed-kills')).toBe(true)
+    expect(searchAll('Nest Egg', 24, 'desafio').some((r) => r.id === 'desafio:ch-nest-egg' && /difícil/.test(r.subtitle))).toBe(true)
+    expect(searchAll('WAiNK Locations').some((r) => r.id === 'desafio:ch-waink-locations' && r.kind === 'desafio')).toBe(true)
+    expect(searchAll('Speed Kills', 24, 'lugar').every((r) => r.kind === 'lugar')).toBe(true)
+  })
+
+  it('aba Desafios no menu (depois de 100%) com atalhos #/desafios, #/desafio e #/challenges', () => {
+    const ids = TABS.map((t) => t.id)
+    expect(ids).toContain('desafios')
+    expect(ids.indexOf('desafios')).toBe(ids.indexOf('cem') + 1)
+    expect(ids).toContain('randy')
+    expect(tabFromHash('#/desafios')).toBe('desafios')
+    expect(tabFromHash('#/desafios?item=ch-speed-kills')).toBe('desafios')
+    expect(tabFromHash('#/desafio')).toBe('desafios')
+    expect(tabFromHash('#/challenges')).toBe('desafios')
+    expect(tabFromHash('#/nao-existe')).toBe('inicio')
+  })
+})
+
+describe('pinos de serviço no mapa com o ícone e a cor do filtro (v0.21.0)', () => {
+  it('os 8 serviços têm cor própria e repetem o desenho do chip do filtro, com pelo menos 1 lugar cada', () => {
+    expect(MAP_SERVICE_FILTERS).toHaveLength(8)
+    const colors = MAP_SERVICE_FILTERS.map((f) => MAP_SERVICE_COLORS[f.id])
+    expect(colors.every((c) => /^#[0-9a-f]{6}$/i.test(c ?? ''))).toBe(true)
+    expect(new Set(colors).size).toBe(8)
+    for (const f of MAP_SERVICE_FILTERS) {
+      expect(f.icon, f.id).toBe(MAP_SERVICE_ICONS[f.id])
+      expect(f.icon.length, f.id).toBeGreaterThan(20)
+      expect(PLACES.some((p) => f.match(p)), f.id).toBe(true)
+    }
+  })
+
+  it('cada lugar recebe o ícone/cor do seu serviço; sem serviço cai na categoria; filtro ativo manda em todos', () => {
+    const withService = PLACES.map((p) => ({ p, v: placeVisual(p) }))
+    const svcIds = new Set(MAP_SERVICE_FILTERS.map((f) => f.id))
+    for (const { p, v } of withService) {
+      expect(v.icon.startsWith('M'), p.id).toBe(true)
+      expect(v.color, p.id).toMatch(/^#[0-9a-f]{6}$/i)
+      if (v.service) {
+        expect(svcIds.has(v.service), `${p.id} → ${v.service}`).toBe(true)
+        expect(v.icon, p.id).toBe(MAP_SERVICE_ICONS[v.service])
+        expect(v.color, p.id).toBe(MAP_SERVICE_COLORS[v.service])
+      } else {
+        expect(v.icon, p.id).toBe(MAP_CAT_ICONS[p.c])
+        expect(v.color, p.id).toBe(MAP_CAT_META[p.c].color)
+      }
+    }
+    const serviced = withService.filter(({ v }) => v.service !== null)
+    expect(serviced.length).toBeGreaterThan(30)
+    const ids = new Set(serviced.map(({ v }) => v.service))
+    expect([...ids].sort()).toEqual([...MAP_SERVICE_FILTERS.map((f) => f.id)].sort())
+
+    // Ammu-Nation: é da categoria shop, mas o pino usa a mira (armas), não o carrinho da categoria
+    const ammu = PLACES.find((p) => /ammu[- ]?nation/i.test(p.n))!
+    expect(placeService(ammu)?.id).toBe('armas')
+    expect(placeVisual(ammu)).toEqual({
+      service: 'armas',
+      icon: MAP_SERVICE_ICONS.armas,
+      color: MAP_SERVICE_COLORS.armas,
+    })
+    expect(placeVisual(ammu).icon).not.toBe(MAP_CAT_ICONS[ammu.c])
+
+    // com um filtro de serviço ativo, o pino usa o ícone/cor do filtro (mesmo em lugar de outro serviço)
+    const policia = MAP_SERVICE_FILTERS.find((f) => f.id === 'policia')!
+    const hospital = PLACES.find((p) => placeService(p)?.id === 'hospitais')!
+    const overridden = placeVisual(hospital, policia)
+    expect(overridden).toEqual({
+      service: 'policia',
+      icon: MAP_SERVICE_ICONS.policia,
+      color: MAP_SERVICE_COLORS.policia,
+    })
+    expect(overridden.icon).toBe(policia.icon)
+
+    // pelo menos um lugar de cada categoria sem serviço continua com o ícone da categoria
+    const hotels = PLACES.filter((p) => p.c === 'hotel')
+    expect(hotels.length).toBeGreaterThan(0)
+    for (const h of hotels) {
+      expect(placeVisual(h).service, h.id).toBeNull()
+      expect(placeVisual(h).icon, h.id).toBe(MAP_CAT_ICONS.hotel)
+      expect(placeVisual(h).color, h.id).toBe(MAP_CAT_META.hotel.color)
+    }
   })
 })

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
+import { isChallengeId } from '../data/challengesMeta'
 import { isChoiceId } from '../data/choices'
 import { isFaunaId } from '../data/faunaMeta'
 import {
@@ -61,6 +62,7 @@ interface ProfileContextValue {
   setHuntQuality: (id: string, quality: HuntQuality | null) => void
   setFaunaDone: (id: string, done: boolean) => void
   setFaunaOther: (value: number) => void
+  setChallengeDone: (id: string, done: boolean) => void
   setChecklistCounter: (id: string, value: number) => void
   setChecklistCheck: (id: string, done: boolean) => void
   setChoice: (id: string, side: ChoiceSide | null) => void
@@ -412,6 +414,20 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })
   }, [setProfile])
 
+  const setChallengeDone = useCallback((id: string, done: boolean) => {
+    if (!isChallengeId(id)) return
+    setProfile((p) => {
+      const cur = p.challengesDone ?? []
+      const has = cur.includes(id)
+      if (done === has) return p
+      return {
+        ...p,
+        origin: 'proprio',
+        challengesDone: done ? [...cur, id] : cur.filter((x) => x !== id),
+      }
+    })
+  }, [setProfile])
+
   const setChecklistCounter = useCallback((id: string, value: number) => {
     // “Caçadas do Bret” e “Espécies estudadas” são automáticos (abas Caças e Fauna); não aceitam edição manual.
     if (id === 'bret-hunts' || id === 'wildlife') return
@@ -539,6 +555,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setHuntQuality,
       setFaunaDone,
       setFaunaOther,
+      setChallengeDone,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,
@@ -580,6 +597,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setHuntQuality,
       setFaunaDone,
       setFaunaOther,
+      setChallengeDone,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,

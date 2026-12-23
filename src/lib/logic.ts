@@ -1,5 +1,6 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
 import { isChoiceId, isChoiceSide } from '../data/choices'
+import { isChallengeId } from '../data/challengesMeta'
 import { isFaunaId, isFaunaSpotId } from '../data/faunaMeta'
 import { HUNT_DECK_ANIMALS, HUNT_DECK_IDS, isHuntAnimalId, isHuntId, linkedHuntIds } from '../data/huntsMeta'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
@@ -300,6 +301,17 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // challengesDone: desafios do jogo (Progress > Challenges) já concluídos (somente ids conhecidos, 80 no total).
+  const challengesDone: string[] = []
+  if (Array.isArray(raw.challengesDone)) {
+    const seenChallenges = new Set<string>()
+    for (const id of raw.challengesDone.slice(0, 200)) {
+      if (typeof id !== 'string' || seenChallenges.has(id) || !isChallengeId(id)) continue
+      seenChallenges.add(id)
+      challengesDone.push(id)
+    }
+  }
+
   // huntQuality: melhor qualidade de carcaça por animal (animal-…) ou lendário (leg-…).
   const huntQuality: Record<string, 'pristine' | 'good'> = {}
   if (isObj(raw.huntQuality)) {
@@ -440,6 +452,7 @@ export function validateProfile(raw: unknown): Profile | null {
     huntQuality,
     faunaDone,
     faunaOther,
+    challengesDone,
     missions,
     missed,
     money,

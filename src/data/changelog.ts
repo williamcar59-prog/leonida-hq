@@ -8,6 +8,19 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.21.0',
+    date: '23/12/2026',
+    title: 'Nova aba Desafios (80 desafios em 8 categorias) + pinos do mapa com o ícone e a cor do filtro de serviço',
+    items: [
+      'Nova aba Desafios (no menu, entre 100% e Randy; rota #/desafios, atalhos #/desafio e #/challenges): os 80 desafios de Progresso → Desafios do jogo, 10 em cada uma das 8 categorias (Combate, Criminal, Exploração, Condicionamento, Compras, Esportes, Sobrevivência e Veículos), com nome original em inglês, tradução livre, requisito em PT-BR e dica prática de como fazer.',
+      'Metas gerais no topo com barras 0/80: 50 desafios = troféu/conquista One Last Thing; 70 de 80 = exigência do 100%; 80 de 80 libera o cheat do caça Hauners P-996 Lazer. Cada categoria mostra a recompensa de 5 desafios (cheat de veículo) e a de 10, e os cards marcam os 10 mais fáceis (★ Fácil) e os 10 mais difíceis (☠ Difícil) para priorizar ou pular.',
+      'Checklist individual salvo no perfil em challengesDone (ids estáveis ch-…; 80 no total), com progresso por categoria (N/10), selos “✓ cheat de 5/10 liberado” e contador “Desafios concluídos” também no resumo automático da aba 100%. O campo viaja no backup JSON e no link de transferência; validateProfile aceita só ids conhecidos e perfis antigos ganham lista vazia.',
+      'Filtros: chips das 8 categorias com contagem (0/10), “◌ Só pendentes (N)”, “★ Fáceis (10)”, “☠ Difíceis (10)” e “Limpar filtros”; guia recolhível “Como funcionam os desafios e as recompensas” com as 8 recompensas de categoria; links diretos #/desafios?item=<id> (busca global) e #/desafios?cat=<categoria>.',
+      'Busca global ganhou o filtro “Desafios” (11 tipos no total; índice 1.564 itens: 80 desafios novos) e acha por nome EN/PT, requisito e dica; o Início ganhou o atalho “Desafios” na grade Explorar e a aba 100% o cartão de resumo “Desafios concluídos (50 = troféu · 70 = 100%)”. Fontes: PowerPyx (GTA 6 All Challenges Guide), AlcastHQ e MetaForge.',
+      'Pinos do mapa com o ícone do filtro: cada serviço agora tem ícone e cor próprios iguais aos do chip do filtro (chave = Oficinas/Pay ’n’ Spray, mira = Armas/Ammu-Nation, cartão = Bancos/BuckMe, P = Garagens e pátios, cabide = Roupas/barbearia/tatuagem, escudo = Polícia, cruz = Hospitais e clínicas, etiqueta = Receptadores/penhores). Antes todos os lugares de “Lojas e serviços” usavam o mesmo carrinho; agora cada pino de serviço mostra o desenho certo (data-svc/data-icon no SVG) e os chips de Serviços ganharam a mesma cor. Com um filtro de serviço ativo, todos os pinos visíveis usam o ícone/cor desse filtro; sem filtro, cada lugar usa o serviço dele e, se não for serviço, o ícone/cor da categoria. O balão, os detalhes (ícone + “categoria · serviço”), a miniatura do mini-mapa e as sugestões da busca do mapa seguem o mesmo ícone/cor.',
+    ],
+  },
+  {
     version: '0.20.0',
     date: '23/12/2026',
     title: 'Mapa 3.0: imagens nos detalhes (mini-mapa, foto do carro e zona de caça), favoritos com notas, rota dos favoritos e agrupamento por região',

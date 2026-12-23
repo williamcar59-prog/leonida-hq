@@ -14,6 +14,7 @@ const KIND_FILTERS: { id: SearchKind | 'all'; label: string; icon?: string }[] =
   { id: 'randy', label: 'Randy', icon: '🏁' },
   { id: 'caca', label: 'Caças', icon: '🏹' },
   { id: 'fauna', label: 'Fauna', icon: '🦌' },
+  { id: 'desafio', label: 'Desafios', icon: '🏆' },
   { id: 'missao', label: 'Missões', icon: '🎯' },
   { id: 'perdivel', label: 'Perdíveis', icon: '⚠️' },
   { id: 'passo', label: 'Roteiro', icon: '🧭' },
@@ -131,7 +132,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
 
   const emptyMessage =
     trimmed.length === 0
-      ? 'Digite pelo menos 2 letras para buscar em lugares, caças, missões, perdíveis, roteiro, Randy e cofres.'
+      ? 'Digite pelo menos 2 letras para buscar em lugares, caças, desafios, missões, perdíveis, roteiro, Randy e cofres.'
       : trimmed.length < 2
         ? 'Digite mais uma letra…'
         : kind !== 'all'
@@ -275,7 +276,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
               ? `${results.length}${results.length >= 24 ? '+' : ''} resultado${results.length === 1 ? '' : 's'}${
                   kind !== 'all' ? ` · ${kindLabel}` : ''
                 }`
-              : 'Lugares, caças, missões, perdíveis, roteiro, Randy e cofres'}
+              : 'Lugares, caças, desafios, missões, perdíveis, roteiro, Randy e cofres'}
           </span>
         </div>
       </div>

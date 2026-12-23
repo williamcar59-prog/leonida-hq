@@ -70,6 +70,8 @@ export interface Profile {
   faunaDone: string[]
   /** Outras espécies estudadas fora das listas (aves, mamíferos, pets…), 0–100, para fechar as 100 do contador. */
   faunaOther: number
+  /** Ids dos 80 Desafios do jogo (ch-…, 8 categorias × 10) já concluídos. */
+  challengesDone: string[]
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState

@@ -4,6 +4,7 @@ export type TabId =
   | 'missoes'
   | 'perdiveis'
   | 'cem'
+  | 'desafios'
   | 'randy'
   | 'cacas'
   | 'fauna'
@@ -28,6 +29,7 @@ export const TABS: TabDef[] = [
   { id: 'missoes', label: 'Missões', short: 'Missões' },
   { id: 'perdiveis', label: 'Perdíveis', short: 'Perdíveis' },
   { id: 'cem', label: '100%', short: '100%' },
+  { id: 'desafios', label: 'Desafios', short: 'Desafios' },
   { id: 'randy', label: 'Randy', short: 'Randy' },
   { id: 'cacas', label: 'Caças', short: 'Caças' },
   { id: 'fauna', label: 'Fauna', short: 'Fauna' },
@@ -53,6 +55,9 @@ const TAB_ALIASES: Record<string, TabId> = {
   peixes: 'fauna',
   animais: 'fauna',
   wildlife: 'fauna',
+  desafio: 'desafios',
+  challenges: 'desafios',
+  challenge: 'desafios',
 }
 
 export function tabFromHash(hash: string): TabId {
