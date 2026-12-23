@@ -54,6 +54,10 @@ export interface Profile {
   myCars: string[]
   /** Ids dos lugares do mapa marcados como encontrados/visitados. */
   mapFound: string[]
+  /** Ids favoritos do mapa (lugares L…, carros randy-…, caças deck-/leg-… e pontos de fauna). A ordem é a ordem da rota. */
+  mapFav: string[]
+  /** Notas pessoais por item do mapa (máx. 280 caracteres cada). */
+  mapNotes: Record<string, string>
   /** Ids dos carros do Randy já entregues (prefixo randy-). */
   randyDone: string[]
   /** Ids dos Target Decks (deck-1…deck-15) e lendários (leg-…) já caçados. */

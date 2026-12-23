@@ -8,6 +8,19 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.20.0',
+    date: '23/12/2026',
+    title: 'Mapa 3.0: imagens nos detalhes (mini-mapa, foto do carro e zona de caça), favoritos com notas, rota dos favoritos e agrupamento por região',
+    items: [
+      'Imagens nos detalhes do mapa: cada lugar selecionado agora mostra uma miniatura do mapa ao redor do pino (recorte do mapa de Leonida em canvas, 440×220, com o pino colorido da categoria e a legenda “Local aproximado · mapa Leonida”). Os carros do Randy mostram a foto local do carro + a miniatura do local; as caças do Bret mostram a miniatura da zona de caça com o círculo tracejado; os pontos de fauna têm miniatura com o pino da cor do habitat. Nenhuma imagem nova é baixada: as miniaturas usam o mapa e as fotos que o app já tinha.',
+      'Favoritos e notas pessoais: nos detalhes de qualquer lugar, carro do Randy, caça ou ponto de fauna há o botão “☆ Favoritar” (vira “★ Favorito — remover”, com a posição “parada #N da rota”) e um campo de nota de até 280 caracteres com “Salvar nota”, “Limpar nota” e o aviso “Nota salva ✓”. Tudo fica no perfil em mapFav (ids L…, randy-…, deck-/leg-… e os 30 pontos de fauna; a ordem é a ordem dos favoritos) e mapNotes; validateProfile saneia ids/textos, perfis antigos ganham [] e {}, e os dois campos viajam no backup JSON e no link de transferência.',
+      'Modo Favoritos: o chip “★ Favoritos (N)” (ao lado de Fauna e Agrupar) mostra só os itens favoritados — lugares, carros do Randy, caças e pontos de fauna juntos —, aceita “Só pendentes (N)” e liga a rota numerada. Acesso direto por #/mapa?fav=1; quando não há favoritos ou todos já foram concluídos aparecem avisos com botão de sair/mostrar todos.',
+      'Rota dos favoritos: com 2 ou mais favoritos, o mapa desenha uma linha tracejada dourada ligando os pontos na ordem em que foram favoritados e numera cada parada (1, 2, 3…). Sem nada selecionado no modo Favoritos, o cartão de detalhes lista “🧭 Rota dos favoritos (N paradas)” com botões que selecionam cada parada.',
+      'Agrupamento por região: novo chip “Agrupar por região” (desligado por padrão). Com ele ligado e zoom abaixo de 20%, os pinos de lugares visíveis são agrupados por bairro/área (p.a) em círculos com a contagem (ex.: 46 grupos em vez de 981 pinos, com “agrupado por região” no hint); tocar/ clicar num grupo aproxima para 30% centralizado na região e os pinos individuais reaparecem. Funciona junto com categoria/serviço/pendentes e não interfere no modo normal nem no agrupamento de caças/fauna/favoritos.',
+      'Ajuda do mapa atualizada (miniaturas, favoritos, notas, rota e agrupamento). Testes: unidade para os 30 ids de fauna no mapa/isFaunaSpotId/isMapEntityId, validação de mapFav/mapNotes e round-trip de transferência com favoritos e notas (90 testes) + QA novo (qa18) cobrindo miniaturas (canvas e fotos), favoritos/notas em lugar, carro, caça e fauna, modo favoritos, rota numerada, agrupamento por região, busca, persistência e mobile.',
+    ],
+  },
+  {
     version: '0.19.0',
     date: '23/12/2026',
     title: 'Caças 2.1: qualidade da carcaça (Pristine/Good) por animal, filtro “Só Pristine” e rota sugerida por região',

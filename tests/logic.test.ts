@@ -81,12 +81,14 @@ import {
   FAUNA_ANIMAL_NAMES,
   FAUNA_FISH_NAMES,
   FAUNA_IDS,
+  FAUNA_SPOT_IDS,
   FAUNA_TOTAL,
   faunaAnimalId,
   faunaFishId,
   isFaunaAnimalId,
   isFaunaFishId,
   isFaunaId,
+  isFaunaSpotId,
 } from '../src/data/faunaMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
@@ -110,6 +112,7 @@ import {
   firstOpenStep,
   fmtUSD,
   garageTotals,
+  isMapEntityId,
   missionCounts,
   moneyStats,
   parseDigits,
@@ -1557,6 +1560,51 @@ describe('qualidade da carcaça e rota por região (v0.19.0)', () => {
   })
 })
 
+describe('mapa 3.0 (favoritos, notas e agrupamento)', () => {
+  it('ids de fauna no mapa batem com os 30 pontos e isFaunaSpotId/isMapEntityId validam', () => {
+    expect(FAUNA_SPOT_IDS).toHaveLength(30)
+    expect([...FAUNA_SPOT_IDS].sort()).toEqual(FAUNA_SPOTS.map((s) => s.id).sort())
+    for (const s of FAUNA_SPOTS) expect(isFaunaSpotId(s.id), s.id).toBe(true)
+    expect(isFaunaSpotId('L16')).toBe(false)
+    for (const id of ['L1', 'L16', 'L1000', 'randy-thrax', 'deck-1', 'leg-karkinos', 'mount-kalaga', 'grassrivers', 'lake-leonida']) {
+      expect(isMapEntityId(id), id).toBe(true)
+    }
+    for (const id of ['', 'L', 'L12345', 'Lx', 'randy-fake', 'deck-99', 'leg-fake', 'fauna-fish-bluegill', 'animal-whitetail-buck', 'l16', 'Mount-Kalaga']) {
+      expect(isMapEntityId(id), id).toBe(false)
+    }
+  })
+
+  it('valida mapFav/mapNotes (ordem preservada, ids e textos saneados) e perfis antigos ganham vazio', () => {
+    const longNote = '  ' + 'x'.repeat(320) + '  '
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      mapFav: ['L16', 'randy-thrax', 'L16', 'deck-1', 'leg-karkinos', 'mount-kalaga', 'lugar-fake', 42, 'fauna-fish-bluegill', 'L12345'],
+      mapNotes: {
+        L16: '  Comprar terno aqui  ',
+        'randy-thrax': longNote,
+        'deck-1': '   ',
+        'mount-kalaga': 'caçar à noite',
+        'lugar-fake': 'nota inválida',
+        'leg-karkinos': 123,
+      },
+    })
+    expect(p?.mapFav).toEqual(['L16', 'randy-thrax', 'deck-1', 'leg-karkinos', 'mount-kalaga'])
+    expect(p?.mapNotes['L16']).toBe('Comprar terno aqui')
+    expect(p?.mapNotes['randy-thrax']).toHaveLength(280)
+    expect(p?.mapNotes['deck-1']).toBeUndefined()
+    expect(p?.mapNotes['mount-kalaga']).toBe('caçar à noite')
+    expect(p?.mapNotes['lugar-fake']).toBeUndefined()
+    expect(p?.mapNotes['leg-karkinos']).toBeUndefined()
+    expect(Object.keys(p?.mapNotes ?? {})).toHaveLength(3)
+    const old = validateProfile({ ...makeCleanProfile(), mapFav: undefined, mapNotes: undefined })
+    expect(old?.mapFav).toEqual([])
+    expect(old?.mapNotes).toEqual({})
+    const junk = validateProfile({ ...makeCleanProfile(), mapFav: 'lixo', mapNotes: [] })
+    expect(junk?.mapFav).toEqual([])
+    expect(junk?.mapNotes).toEqual({})
+  })
+})
+
 describe('link de transferência do save', () => {
   it('empacota e desempacota o perfil preservando os dados', async () => {
     const p = makeAuthorProfile()
@@ -1564,6 +1612,8 @@ describe('link de transferência do save', () => {
     p.seenVersion = '0.6.1'
     p.randyDone = ['randy-thrax']
     p.huntQuality = { 'animal-whitetail-buck': 'pristine', 'leg-panther': 'good' }
+    p.mapFav = ['L16', 'randy-thrax', 'deck-1']
+    p.mapNotes = { L16: 'nota do teste', 'deck-1': 'caçar depois' }
     p.choices = { 'hey-arnold': 'clean', 'bad-driver': 'harsh' }
     const code = await packProfile(p)
     expect(code.startsWith('1.')).toBe(true)

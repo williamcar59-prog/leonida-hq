@@ -4801,6 +4801,163 @@ a.pill--profile:hover {
     margin-left: 0;
   }
 }
+
+/* ---------- Mapa 3.0: imagens nos detalhes, favoritos/notas, rota e agrupamento ---------- */
+.map-detail__media {
+  margin: 6px 0 10px;
+  max-width: 440px;
+  display: grid;
+  gap: 6px;
+}
+.map-detail__thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.map-detail__car {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.map-detail__car--ph {
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  aspect-ratio: 16 / 9;
+}
+.map-thumb-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.map-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+}
+.map-thumb__cap {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #f4f1ff;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(8, 6, 15, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+.map-detail__extra {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  display: grid;
+  gap: 8px;
+}
+.map-detail__favrow {
+  align-items: center;
+  gap: 6px 8px;
+}
+.map-note {
+  display: grid;
+  gap: 4px;
+}
+.map-note textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.map-note textarea:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.map-note__actions {
+  align-items: center;
+  gap: 6px 8px;
+}
+.map-fav-route {
+  margin-top: 10px;
+}
+.map-fav-route__list {
+  margin: 4px 0 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.map-fav-route__list .linkbtn {
+  text-align: left;
+}
+.map-svg--clusters,
+.map-svg--favroute {
+  pointer-events: none;
+}
+.map-svg--clusters .cluster-hit {
+  pointer-events: all;
+  cursor: pointer;
+}
+.map-cluster {
+  cursor: pointer;
+}
+.map-svg--favroute {
+  z-index: 2;
+}
+.chip-ico--fav {
+  background: #ffd166;
+  color: #201503;
+  border-radius: 6px;
+  border-color: rgba(32, 21, 3, 0.55);
+}
+.chip--btn.is-active .chip-ico--fav {
+  background: rgba(20, 8, 28, 0.22);
+  color: #14081c;
+  border-color: transparent;
+}
+.chip-ico--cluster {
+  background: #8b7bff;
+  color: #0b1220;
+  border-radius: 6px;
+  border-color: rgba(11, 18, 32, 0.55);
+}
+.chip--btn.is-active .chip-ico--cluster {
+  background: rgba(20, 8, 28, 0.22);
+  color: #14081c;
+  border-color: transparent;
+}
+@media (max-width: 520px) {
+  .map-detail__media {
+    max-width: none;
+  }
+  .map-note textarea {
+    font-size: 0.84rem;
+  }
+}
 @media (max-width: 520px) {
   .fauna-card {
     padding: 10px 11px;

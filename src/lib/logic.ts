@@ -1,6 +1,6 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
 import { isChoiceId, isChoiceSide } from '../data/choices'
-import { isFaunaId } from '../data/faunaMeta'
+import { isFaunaId, isFaunaSpotId } from '../data/faunaMeta'
 import { HUNT_DECK_ANIMALS, HUNT_DECK_IDS, isHuntAnimalId, isHuntId, linkedHuntIds } from '../data/huntsMeta'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
@@ -20,6 +20,11 @@ export const APPROVED_PROFILES: ProfileKind[] = ['Professional', 'Hardened']
 export const PROFILE_KINDS: ProfileKind[] = ['Professional', 'Hardened', 'Violent', 'Psycho']
 export const MISSION_STATUSES: MissionStatus[] = ['done', 'open', 'locked', 'lost']
 export const MISSED_STATUSES: MissedStatus[] = ['pending', 'done', 'lost']
+
+/** Ids aceitos em favoritos/notas do mapa: lugar L…, carro do Randy, caça do Bret ou ponto de fauna. */
+export function isMapEntityId(id: string): boolean {
+  return /^L\d{1,4}$/.test(id) || isRandyCarId(id) || isHuntId(id) || isFaunaSpotId(id)
+}
 
 /* ---------- números ---------- */
 export function fmtUSD(n: number): string {
@@ -276,6 +281,25 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // Mapa 3.0: favoritos (a ordem é a da rota dos favoritos) e notas pessoais por item do mapa.
+  const mapFav: string[] = []
+  if (Array.isArray(raw.mapFav)) {
+    const seenFav = new Set<string>()
+    for (const id of raw.mapFav.slice(0, 200)) {
+      if (typeof id !== 'string' || seenFav.has(id) || !isMapEntityId(id)) continue
+      seenFav.add(id)
+      mapFav.push(id)
+    }
+  }
+  const mapNotes: Record<string, string> = {}
+  if (isObj(raw.mapNotes)) {
+    for (const [k, v] of Object.entries(raw.mapNotes).slice(0, 150)) {
+      if (!isMapEntityId(k) || typeof v !== 'string') continue
+      const clean = v.replace(/\r/g, '').trim().slice(0, 280)
+      if (clean) mapNotes[k] = clean
+    }
+  }
+
   // huntQuality: melhor qualidade de carcaça por animal (animal-…) ou lendário (leg-…).
   const huntQuality: Record<string, 'pristine' | 'good'> = {}
   if (isObj(raw.huntQuality)) {
@@ -408,6 +432,8 @@ export function validateProfile(raw: unknown): Profile | null {
     garage,
     myCars,
     mapFound,
+    mapFav,
+    mapNotes,
     randyDone,
     huntsDone,
     huntedAnimals,

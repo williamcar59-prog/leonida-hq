@@ -24,6 +24,7 @@ import {
   renameProfile as renameProfileInStore,
   switchActive,
 } from '../lib/profiles'
+import { isMapEntityId } from '../lib/logic'
 import { loadStore, saveStore } from '../lib/storage'
 
 interface ProfileContextValue {
@@ -52,6 +53,8 @@ interface ProfileContextValue {
   removeSave: (id: string) => void
   setMapFound: (placeId: string, found: boolean) => void
   clearMapFound: () => void
+  setMapFav: (id: string, fav: boolean) => void
+  setMapNote: (id: string, note: string) => void
   setRandyDone: (id: string, done: boolean) => void
   setHuntDone: (id: string, done: boolean) => void
   setAnimalHunted: (animalId: string, done: boolean) => void
@@ -322,6 +325,33 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile((p) => (p.mapFound.length === 0 ? p : { ...p, origin: 'proprio', mapFound: [] }))
   }, [])
 
+  const setMapFav = useCallback((id: string, fav: boolean) => {
+    if (!isMapEntityId(id)) return
+    setProfile((p) => {
+      const cur = p.mapFav ?? []
+      const has = cur.includes(id)
+      if (fav === has) return p
+      return {
+        ...p,
+        origin: 'proprio',
+        mapFav: fav ? [...cur, id] : cur.filter((x) => x !== id),
+      }
+    })
+  }, [setProfile])
+
+  const setMapNote = useCallback((id: string, note: string) => {
+    if (!isMapEntityId(id)) return
+    setProfile((p) => {
+      const clean = note.replace(/\r/g, '').trim().slice(0, 280)
+      const notes = { ...(p.mapNotes ?? {}) }
+      const prev = notes[id] ?? ''
+      if (clean === prev) return p
+      if (clean) notes[id] = clean
+      else delete notes[id]
+      return { ...p, origin: 'proprio', mapNotes: notes }
+    })
+  }, [setProfile])
+
   const setRandyDone = useCallback((id: string, done: boolean) => {
     setProfile((p) => {
       const has = p.randyDone.includes(id)
@@ -501,6 +531,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       removeSave,
       setMapFound,
       clearMapFound,
+      setMapFav,
+      setMapNote,
       setRandyDone,
       setHuntDone,
       setAnimalHunted,
@@ -540,6 +572,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       removeSave,
       setMapFound,
       clearMapFound,
+      setMapFav,
+      setMapNote,
       setRandyDone,
       setHuntDone,
       setAnimalHunted,

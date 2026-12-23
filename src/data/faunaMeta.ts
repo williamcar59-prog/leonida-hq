@@ -127,6 +127,46 @@ export function faunaFishId(en: string): string {
   return `fauna-fish-${faunaSlug(en)}`
 }
 
+/** Ids dos 30 pontos de fauna/pesca no mapa (chaves de favoritos/notas do Mapa 3.0). */
+export const FAUNA_SPOT_IDS = [
+  'mount-kalaga',
+  'capri',
+  'hamlet',
+  'hamlet-pesca',
+  'grassrivers',
+  'cottonmouth',
+  'buckskin',
+  'lake-leonida',
+  'lake-tallaloko',
+  'nehrling',
+  'emerald',
+  'gullet',
+  'watson',
+  'port-gellhorn',
+  'okchiloha',
+  'partridge',
+  'draper',
+  'millport',
+  'leonida-bay',
+  'straits-keylento',
+  'straits-south',
+  'atlantic-vice',
+  'atlantic-south',
+  'atlantic-leonard',
+  'gulf-west',
+  'gulf-south',
+  'abismo',
+  'shoeless',
+  'riquezas',
+  'vice-bay',
+] as const
+
+const SPOT_IDS = new Set<string>(FAUNA_SPOT_IDS)
+
+export function isFaunaSpotId(id: string): boolean {
+  return SPOT_IDS.has(id)
+}
+
 export const FAUNA_ANIMAL_TOTAL = FAUNA_ANIMAL_NAMES.length // 61
 export const FAUNA_FISH_TOTAL = FAUNA_FISH_NAMES.length // 35
 export const FAUNA_TOTAL = FAUNA_ANIMAL_TOTAL + FAUNA_FISH_TOTAL // 96

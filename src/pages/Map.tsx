@@ -513,8 +513,227 @@ const FaunaMarkerLayer = memo(function FaunaMarkerLayer({
   )
 })
 
+const MAP_FAV_ICON = 'M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.5l6.1-.7z'
+const MAP_CLUSTER_ICON = 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z'
+const CLUSTER_ZOOM = 0.2
+const CLUSTER_FILL = '#8b7bff'
+const MAP_IMG_SRC = `${import.meta.env.BASE_URL}mapa/leonida-mapa.webp`
+
+interface MapCluster {
+  area: string
+  count: number
+  u: number
+  v: number
+}
+
+/** Agrupamento por região (área/bairro) no zoom afastado: um círculo com a contagem de pinos. */
+const ClusterLayer = memo(function ClusterLayer({
+  clusters,
+  scale,
+}: {
+  clusters: MapCluster[]
+  scale: number
+}) {
+  const px = (v: number) => v / scale
+  return (
+    <svg
+      className="map-svg map-svg--clusters"
+      viewBox={`0 0 ${W} ${H}`}
+      width={W}
+      height={H}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {clusters.map((c) => {
+        const r = px(11 + Math.min(15, Math.sqrt(c.count) * 1.1))
+        const hit = r + px(5)
+        return (
+          <g
+            key={c.area}
+            className="map-cluster"
+            data-cluster-area={c.area}
+            data-cluster-count={c.count}
+            transform={`translate(${c.u.toFixed(1)} ${c.v.toFixed(1)})`}
+          >
+            <circle className="cluster-hit" data-cluster-area={c.area} r={hit} fill="transparent" />
+            <circle
+              r={r}
+              fill={CLUSTER_FILL}
+              fillOpacity={0.94}
+              stroke="rgba(8, 6, 15, 0.9)"
+              strokeWidth={px(1.5)}
+              pointerEvents="none"
+            />
+            <text
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={px(11)}
+              fontWeight="850"
+              fill="#ffffff"
+              pointerEvents="none"
+            >
+              {c.count}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+})
+
+interface FavPoint {
+  id: string
+  label: string
+  sub: string
+  kind: 'place' | 'randy' | 'hunt' | 'fauna'
+  pos: { u: number; v: number }
+}
+
+/** Rota dos favoritos: liga os pontos na ordem em que foram favoritados e numera cada parada. */
+const FavoritesRouteLayer = memo(function FavoritesRouteLayer({
+  points,
+  scale,
+}: {
+  points: FavPoint[]
+  scale: number
+}) {
+  const px = (v: number) => v / scale
+  return (
+    <svg
+      className="map-svg map-svg--favroute"
+      viewBox={`0 0 ${W} ${H}`}
+      width={W}
+      height={H}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {points.length >= 2 && (
+        <polyline
+          className="fav-route__line"
+          points={points.map((p) => `${p.pos.u.toFixed(1)},${p.pos.v.toFixed(1)}`).join(' ')}
+          fill="none"
+          stroke="#ffd166"
+          strokeWidth={px(2.4)}
+          strokeDasharray={`${px(9)} ${px(7)}`}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pointerEvents="none"
+        />
+      )}
+      {points.map((p, i) => (
+        <g
+          key={p.id}
+          className="fav-route__stop"
+          data-fav-stop={p.id}
+          transform={`translate(${p.pos.u.toFixed(1)} ${p.pos.v.toFixed(1)})`}
+          pointerEvents="none"
+        >
+          <circle r={px(8.5)} fill="#ffd166" stroke="#201503" strokeWidth={px(1.2)} />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={px(9.5)} fontWeight="850" fill="#201503">
+            {i + 1}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+})
+
+const MAP_THUMB_W = 440
+const MAP_THUMB_H = 220
+
+/** Miniatura do mapa (canvas) ao redor de um ponto: recorte do master já carregado no mapa. */
+function MapThumb({
+  u,
+  v,
+  color,
+  label,
+  crop = 640,
+}: {
+  u: number
+  v: number
+  color: string
+  label: string
+  crop?: number
+}) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const ctx = c.getContext('2d')
+    if (!ctx) return
+    delete c.dataset.drawn
+    let cancelled = false
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      if (cancelled) return
+      const iw = img.naturalWidth
+      const ih = img.naturalHeight
+      const cw = Math.min(iw, crop)
+      const ch = Math.min(ih, cw / 2)
+      const sx = Math.max(0, Math.min(iw - cw, u - cw / 2))
+      const sy = Math.max(0, Math.min(ih - ch, v - ch / 2))
+      ctx.clearRect(0, 0, MAP_THUMB_W, MAP_THUMB_H)
+      ctx.drawImage(img, sx, sy, cw, ch, 0, 0, MAP_THUMB_W, MAP_THUMB_H)
+      const x = ((u - sx) / cw) * MAP_THUMB_W
+      const y = ((v - sy) / ch) * MAP_THUMB_H
+      const grad = ctx.createLinearGradient(0, MAP_THUMB_H - 34, 0, MAP_THUMB_H)
+      grad.addColorStop(0, 'rgba(8, 6, 15, 0)')
+      grad.addColorStop(1, 'rgba(8, 6, 15, 0.72)')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, MAP_THUMB_H - 34, MAP_THUMB_W, 34)
+      ctx.beginPath()
+      ctx.arc(x, y, 20, 0, Math.PI * 2)
+      ctx.fillStyle = `${color}55`
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(x, y, 11, 0, Math.PI * 2)
+      ctx.fillStyle = color
+      ctx.fill()
+      ctx.lineWidth = 2.5
+      ctx.strokeStyle = '#ffffff'
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2)
+      ctx.fillStyle = '#0b1220'
+      ctx.fill()
+      c.dataset.drawn = '1'
+    }
+    img.onerror = () => {
+      // sem imagem: mantém o fundo escuro do canvas
+    }
+    img.src = MAP_IMG_SRC
+    return () => {
+      cancelled = true
+      img.onload = null
+      img.onerror = null
+    }
+  }, [u, v, color, crop])
+  return (
+    <span className="map-thumb-wrap">
+      <canvas
+        ref={ref}
+        className="map-thumb"
+        width={MAP_THUMB_W}
+        height={MAP_THUMB_H}
+        role="img"
+        aria-label={label}
+      />
+      <span className="map-thumb__cap">Local aproximado · mapa Leonida</span>
+    </span>
+  )
+}
+
 export function MapPage() {
-  const { profile, setMapFound, clearMapFound, setRandyDone, setHuntDone } = useProfile()
+  const {
+    profile,
+    setMapFound,
+    clearMapFound,
+    setRandyDone,
+    setHuntDone,
+    setMapFav,
+    setMapNote,
+  } = useProfile()
   const [initialUi] = useState<StoredMapUi>(loadStoredMapUi)
   const [view, setView] = useState<View>({ scale: initialUi.view?.scale ?? 0.3, tx: 0, ty: 0 })
   const [cat, setCat] = useState<PlaceCategory | 'all'>(initialUi.cat ?? 'all')
@@ -528,6 +747,9 @@ export function MapPage() {
   const [randyOnly, setRandyOnly] = useState(false)
   const [huntsOnly, setHuntsOnly] = useState(false)
   const [faunaOnly, setFaunaOnly] = useState(false)
+  const [favOnly, setFavOnly] = useState(false)
+  const [clusterEnabled, setClusterEnabled] = useState(false)
+  const [noteDraft, setNoteDraft] = useState('')
   const [service, setService] = useState<string | null>(initialUi.service ?? null)
   const [hideFound, setHideFound] = useState(initialUi.hideFound ?? false)
   const [fullscreen, setFullscreen] = useState(false)
@@ -547,7 +769,7 @@ export function MapPage() {
   const fitRef = useRef<number>(0.3)
   const touchedRef = useRef(false)
   const movedRef = useRef(false)
-  const tapRef = useRef<{ kind: 'place' | 'randy' | 'hunt' | 'fauna'; id: string } | null>(null)
+  const tapRef = useRef<{ kind: 'place' | 'randy' | 'hunt' | 'fauna' | 'cluster'; id: string } | null>(null)
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
   const rectRef = useRef<DOMRect | null>(null)
   const gestureRef = useRef<
@@ -589,6 +811,50 @@ export function MapPage() {
     [faunaDoneSet],
   )
 
+  // Mapa 3.0: favoritos (ordem = rota), notas pessoais e pontos resolvidos para a rota.
+  const favOrder = useMemo(() => profile.mapFav ?? [], [profile.mapFav])
+  const favSet = useMemo(() => new Set(favOrder), [favOrder])
+  const mapNotes = useMemo(() => profile.mapNotes ?? {}, [profile.mapNotes])
+  const favPoints = useMemo<FavPoint[]>(() => {
+    const out: FavPoint[] = []
+    for (const id of favOrder) {
+      const p = placeById.get(id)
+      if (p) {
+        const pos = placeAtlas.get(id)
+        if (pos) out.push({ id, label: p.n, sub: p.a || MAP_CAT_META[p.c].label, kind: 'place', pos })
+        continue
+      }
+      const c = randyById[id]
+      if (c) {
+        const pos = randyAtlas.get(id)
+        if (pos) out.push({ id, label: c.name, sub: 'Carro do Randy', kind: 'randy', pos })
+        continue
+      }
+      const h = HUNT_SPOT_BY_ID.get(id)
+      if (h) {
+        const pos = huntAtlas.get(id)
+        if (pos) out.push({ id, label: h.label, sub: h.kind === 'legendary' ? 'Caça lendária' : 'Target Deck', kind: 'hunt', pos })
+        continue
+      }
+      const f = FAUNA_SPOT_BY_ID.get(id)
+      if (f) {
+        const pos = faunaAtlas.get(id)
+        if (pos) out.push({ id, label: f.label, sub: `Fauna · ${f.kindLabel}`, kind: 'fauna', pos })
+      }
+    }
+    return out
+  }, [favOrder])
+  const favPendingCount = useMemo(
+    () =>
+      favPoints.filter((p) => {
+        if (p.kind === 'place') return !foundSet.has(p.id)
+        if (p.kind === 'randy') return !randyFound.has(p.id)
+        if (p.kind === 'hunt') return !huntsDoneSet.has(p.id)
+        return faunaAtSpot(p.id).some((e) => !faunaDoneSet.has(e.id))
+      }).length,
+    [favPoints, foundSet, randyFound, huntsDoneSet, faunaDoneSet],
+  )
+
   const serviceCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const f of MAP_SERVICE_FILTERS) counts[f.id] = PLACES.filter(f.match).length
@@ -606,47 +872,101 @@ export function MapPage() {
 
   const visiblePlaces = useMemo(() => {
     if (randyOnly || huntsOnly || faunaOnly) return []
+    if (favOnly) {
+      const favPlaces = PLACES.filter((p) => favSet.has(p.id))
+      return hideFound ? favPlaces.filter((p) => !foundSet.has(p.id) || p.id === selectedId) : favPlaces
+    }
     return hideFound ? basePlaces.filter((p) => !foundSet.has(p.id) || p.id === selectedId) : basePlaces
-  }, [basePlaces, randyOnly, huntsOnly, faunaOnly, hideFound, foundSet, selectedId])
+  }, [basePlaces, randyOnly, huntsOnly, faunaOnly, favOnly, favSet, hideFound, foundSet, selectedId])
 
   // Carros do Randy visíveis: "só não encontrados/entregues" esconde os já entregues
   // (mantendo o selecionado para o balão continuar ancorado).
   const visibleRandy = useMemo(() => {
     if (huntsOnly || faunaOnly) return []
+    if (favOnly) {
+      const favCars = RANDY_CARS.filter((c) => favSet.has(c.id))
+      return hideFound ? favCars.filter((c) => !randyFound.has(c.id) || c.id === selectedRandyId) : favCars
+    }
     if (!hideFound) return RANDY_CARS
     return RANDY_CARS.filter((c) => !randyFound.has(c.id) || c.id === selectedRandyId)
-  }, [huntsOnly, faunaOnly, hideFound, randyFound, selectedRandyId])
+  }, [huntsOnly, faunaOnly, favOnly, favSet, hideFound, randyFound, selectedRandyId])
 
-  // Caças do Bret visíveis no modo "Caças do Bret" (15 Target Decks + 8 lendários extras).
+  // Caças do Bret visíveis no modo "Caças do Bret" (15 Target Decks + 8 lendários extras)
+  // ou, no modo Favoritos, só as caças favoritadas.
   const visibleHunts = useMemo(() => {
+    if (favOnly) {
+      const favSpots = HUNT_MAP_SPOTS.filter((s) => favSet.has(s.id))
+      return hideFound ? favSpots.filter((s) => !huntsDoneSet.has(s.id) || s.id === selectedHuntId) : favSpots
+    }
     if (!huntsOnly) return []
     if (!hideFound) return HUNT_MAP_SPOTS
     return HUNT_MAP_SPOTS.filter((s) => !huntsDoneSet.has(s.id) || s.id === selectedHuntId)
-  }, [huntsOnly, hideFound, huntsDoneSet, selectedHuntId])
+  }, [huntsOnly, favOnly, favSet, hideFound, huntsDoneSet, selectedHuntId])
 
-  // Pontos de fauna e pesca visíveis no modo "Fauna e peixes" (30 pontos aproximados).
+  // Pontos de fauna e pesca visíveis no modo "Fauna e peixes" (30 pontos aproximados)
+  // ou, no modo Favoritos, só os pontos favoritados.
   const visibleFauna = useMemo(() => {
+    if (favOnly) {
+      const favSpots = FAUNA_SPOTS.filter((s) => favSet.has(s.id))
+      return hideFound
+        ? favSpots.filter(
+            (s) => s.id === selectedFaunaId || faunaAtSpot(s.id).some((e) => !faunaDoneSet.has(e.id)),
+          )
+        : favSpots
+    }
     if (!faunaOnly) return []
     if (!hideFound) return FAUNA_SPOTS
     return FAUNA_SPOTS.filter(
       (s) => s.id === selectedFaunaId || faunaAtSpot(s.id).some((e) => !faunaDoneSet.has(e.id)),
     )
-  }, [faunaOnly, hideFound, faunaDoneSet, selectedFaunaId])
+  }, [faunaOnly, favOnly, favSet, hideFound, faunaDoneSet, selectedFaunaId])
+
+  // Agrupamento por região (Mapa 3.0): só no zoom afastado e nos modos "Todos".
+  const clusters = useMemo<MapCluster[]>(() => {
+    const m = new Map<string, { count: number; su: number; sv: number }>()
+    for (const p of visiblePlaces) {
+      const pos = placeAtlas.get(p.id)
+      if (!pos) continue
+      const key = p.a || 'Leonida'
+      const cur = m.get(key) ?? { count: 0, su: 0, sv: 0 }
+      cur.count += 1
+      cur.su += pos.u
+      cur.sv += pos.v
+      m.set(key, cur)
+    }
+    return [...m.entries()]
+      .map(([area, c]) => ({ area, count: c.count, u: c.su / c.count, v: c.sv / c.count }))
+      .sort((a, b) => b.count - a.count || a.area.localeCompare(b.area, 'pt-BR'))
+  }, [visiblePlaces])
+  const clustersRef = useRef<MapCluster[]>(clusters)
+  clustersRef.current = clusters
+  const clustered =
+    clusterEnabled &&
+    view.scale < CLUSTER_ZOOM &&
+    visiblePlaces.length > 1 &&
+    !randyOnly &&
+    !huntsOnly &&
+    !faunaOnly &&
+    !favOnly
 
   const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
   const catLabel = cat !== 'all' ? MAP_CAT_META[cat].label : null
-  const hintText = faunaOnly
-    ? `${visibleFauna.length} pontos de fauna${hideFound ? ' · só com pendentes' : ''}`
-    : huntsOnly
-      ? `${visibleHunts.length} caças do Bret${hideFound ? ' · só não caçadas' : ''}`
-      : randyOnly
-        ? `${visibleRandy.length} carros do Randy${hideFound ? ' · só não entregues' : ''}`
-        : `${visiblePlaces.length} pontos${catLabel ? ` · ${catLabel}` : ''}${serviceLabel ? ` · ${serviceLabel}` : ''}${
-            hideFound ? ' · só não encontrados' : ''
-          } + ${visibleRandy.length} carros do Randy`
+  const hintText = favOnly
+    ? `${favPoints.length} favoritos${favPoints.length >= 2 ? ' · rota numerada' : ''}${hideFound ? ' · só pendentes' : ''}`
+    : faunaOnly
+      ? `${visibleFauna.length} pontos de fauna${hideFound ? ' · só com pendentes' : ''}`
+      : huntsOnly
+        ? `${visibleHunts.length} caças do Bret${hideFound ? ' · só não caçadas' : ''}`
+        : randyOnly
+          ? `${visibleRandy.length} carros do Randy${hideFound ? ' · só não entregues' : ''}`
+          : `${visiblePlaces.length} pontos${catLabel ? ` · ${catLabel}` : ''}${serviceLabel ? ` · ${serviceLabel}` : ''}${
+              hideFound ? ' · só não encontrados' : ''
+            } + ${visibleRandy.length} carros do Randy`
+  const visibleFavTotal =
+    visiblePlaces.length + visibleRandy.length + visibleHunts.length + visibleFauna.length
   // Ícones dentro dos pinos: sempre com filtro ativo/lista pequena; no modo "Todos" só a partir do zoom.
   const showPlaceIcons = visiblePlaces.length <= ICON_MAX_PLACES || view.scale >= ICON_ZOOM
-  const showRandyIcons = randyOnly || view.scale >= RANDY_ICON_ZOOM
+  const showRandyIcons = randyOnly || favOnly || view.scale >= RANDY_ICON_ZOOM
 
   useEffect(() => {
     setCopiedLink(false)
@@ -755,23 +1075,26 @@ export function MapPage() {
     // O toque num marcador é resolvido no pointerup (com captura de ponteiro o evento
     // "click" teria como alvo o viewport, não o marcador). Guardamos qual marcador foi
     // pressionado e só selecionamos se o dedo/mouse não tiver arrastado.
-    let tap: { kind: 'place' | 'randy' | 'hunt' | 'fauna'; id: string } | null = null
+    let tap: { kind: 'place' | 'randy' | 'hunt' | 'fauna' | 'cluster'; id: string } | null = null
     const markEl =
       target && target.closest
         ? target.closest('.randy-hit') ||
           target.closest('.map-hit') ||
           target.closest('.hunt-hit') ||
-          target.closest('.fauna-hit')
+          target.closest('.fauna-hit') ||
+          target.closest('.cluster-hit')
         : null
     if (markEl) {
       const rid = markEl.getAttribute('data-randy-id')
       const pid = markEl.getAttribute('data-place-id')
       const hid = markEl.getAttribute('data-hunt-id')
       const fid = markEl.getAttribute('data-fauna-id')
+      const cid = markEl.getAttribute('data-cluster-area')
       if (rid) tap = { kind: 'randy', id: rid }
       else if (pid) tap = { kind: 'place', id: pid }
       else if (hid) tap = { kind: 'hunt', id: hid }
       else if (fid) tap = { kind: 'fauna', id: fid }
+      else if (cid) tap = { kind: 'cluster', id: cid }
     }
     if (pointersRef.current.size === 0) {
       movedRef.current = false
@@ -924,6 +1247,35 @@ export function MapPage() {
     [centerOnPos],
   )
 
+  const selectFavPoint = useCallback(
+    (p: FavPoint) => {
+      if (p.kind === 'place') {
+        const pl = placeById.get(p.id)
+        if (pl) selectAndCenter(pl)
+      } else if (p.kind === 'randy') {
+        selectRandy(p.id)
+      } else if (p.kind === 'hunt') {
+        selectHunt(p.id)
+      } else {
+        selectFauna(p.id)
+      }
+    },
+    [selectAndCenter, selectRandy, selectHunt, selectFauna],
+  )
+
+  const focusCluster = useCallback(
+    (area: string) => {
+      const c = clustersRef.current.find((x) => x.area === area)
+      if (!c) return
+      setSelectedId(null)
+      setSelectedRandyId(null)
+      setSelectedHuntId(null)
+      setSelectedFaunaId(null)
+      centerOnPos({ u: c.u, v: c.v })
+    },
+    [centerOnPos],
+  )
+
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>, allowTap: boolean) => {
     const had = pointersRef.current.delete(e.pointerId)
     const pts = [...pointersRef.current.values()]
@@ -943,6 +1295,10 @@ export function MapPage() {
           selectFauna(tap.id)
         } else if (tap.kind === 'hunt') {
           selectHunt(tap.id)
+        } else if (tap.kind === 'cluster') {
+          // Tocar num grupo de região aproxima (zoom acima do limiar de agrupamento) e abre os pinos.
+          setFavOnly(false)
+          focusCluster(tap.id)
         } else {
           const p = placeById.get(tap.id)
           if (p) selectAndCenter(p)
@@ -964,10 +1320,26 @@ export function MapPage() {
           return v
         }
       }
+      // #/mapa?fav=1 (só favoritos + rota numerada).
+      if (/[?&]fav=1/.test(h)) {
+        setFavOnly(true)
+        setFaunaOnly(false)
+        setHuntsOnly(false)
+        setRandyOnly(false)
+        setService(null)
+        setCat('all')
+        setSelectedId(null)
+        setSelectedRandyId(null)
+        setSelectedHuntId(null)
+        setSelectedFaunaId(null)
+        fitToScreen()
+        return
+      }
       // #/mapa?fauna=1 (todos os pontos de fauna) e #/mapa?fauna=<spot> (um ponto).
       const faunaMatch = /[?&]fauna=([^&]+)/.exec(h)
       const faunaVal = faunaMatch ? decode(faunaMatch[1]) : null
       if (faunaVal) {
+        setFavOnly(false)
         setHuntsOnly(false)
         setRandyOnly(false)
         setService(null)
@@ -990,6 +1362,7 @@ export function MapPage() {
       const huntMatch = /[?&]hunt=([^&]+)/.exec(h)
       const huntId = huntMatch ? decode(huntMatch[1]) : null
       if (huntId && HUNT_SPOT_BY_ID.has(huntId)) {
+        setFavOnly(false)
         setFaunaOnly(false)
         setHuntsOnly(true)
         setRandyOnly(false)
@@ -998,6 +1371,7 @@ export function MapPage() {
         return
       }
       if (/[?&]cacas=1/.test(h)) {
+        setFavOnly(false)
         setFaunaOnly(false)
         setHuntsOnly(true)
         setRandyOnly(false)
@@ -1011,6 +1385,7 @@ export function MapPage() {
       const pinMatch = /[?&]pin=([^&]+)/.exec(h)
       const pin = pinMatch ? decode(pinMatch[1]) : null
       if (pin && randyById[pin]) {
+        setFavOnly(false)
         setFaunaOnly(false)
         setHuntsOnly(false)
         selectRandy(pin, true)
@@ -1020,6 +1395,7 @@ export function MapPage() {
       const placeId = placeMatch ? decode(placeMatch[1]) : null
       const place = placeId ? placeById.get(placeId) : null
       if (place) {
+        setFavOnly(false)
         setFaunaOnly(false)
         setHuntsOnly(false)
         setRandyOnly(false)
@@ -1029,12 +1405,14 @@ export function MapPage() {
         return
       }
       if (/[?&]randy=1/.test(h)) {
+        setFavOnly(false)
         setFaunaOnly(false)
         setHuntsOnly(false)
         setRandyOnly(true)
         setService(null)
         return
       }
+      setFavOnly(false)
       setFaunaOnly(false)
       setSelectedFaunaId(null)
       setRandyOnly(false)
@@ -1116,6 +1494,7 @@ export function MapPage() {
     setSearchOpen(false)
     setQuery('')
     setSearchActive(0)
+    setFavOnly(false)
     if (s.kind === 'fauna') {
       setFaunaOnly(true)
       setHuntsOnly(false)
@@ -1176,7 +1555,17 @@ export function MapPage() {
   const selectedFauna: FaunaMapSpot | null = selectedFaunaId ? (FAUNA_SPOT_BY_ID.get(selectedFaunaId) ?? null) : null
   const selectedFaunaPos = selectedFauna ? faunaAtlas.get(selectedFauna.id) : null
   const selectedFaunaEntries = selectedFauna ? faunaAtSpot(selectedFauna.id) : []
+  const selectedHuntMini = selectedHunt ? selectedHunt.deckId ?? selectedHunt.legendId ?? selectedHunt.id : null
   const selectedFaunaDone = selectedFaunaEntries.filter((e) => faunaDoneSet.has(e.id)).length
+
+  // Item selecionado (qualquer tipo): favorito, rota e nota pessoal (Mapa 3.0).
+  const currentEntityId = selected?.id ?? selectedRandy?.id ?? selectedHunt?.id ?? selectedFauna?.id ?? null
+  const currentEntityLabel = selected?.n ?? selectedRandy?.name ?? selectedHunt?.label ?? selectedFauna?.label ?? ''
+  const currentIsFav = currentEntityId ? favSet.has(currentEntityId) : false
+  const currentNote = currentEntityId ? (mapNotes[currentEntityId] ?? '') : ''
+  useEffect(() => {
+    setNoteDraft(currentNote)
+  }, [currentEntityId, currentNote])
 
   const quickPicks = MAP_QUICK_PICKS.map((qp) => ({ ...qp, place: placeById.get(qp.id) })).filter(
     (qp): qp is { id: string; label: string; place: Place } => !!qp.place,
@@ -1253,8 +1642,12 @@ export function MapPage() {
             <strong>Caças do Bret</strong> mostra as {HUNT_MAP_SPOTS.length} zonas de caça (15 Target Decks + 8 lendários
             extras), cada uma com um <strong>círculo tracejado</strong> da área aproximada de busca, dica de arma e link
             para a ficha completa. O chip <strong>Fauna e peixes</strong> mostra os {FAUNA_SPOTS.length} pontos aproximados
-            de estudo (terra, água doce e mar), com as espécies de cada um e link para a aba Fauna. O botão de{' '}
-            <strong>tela cheia</strong> (⛶) amplia o mapa
+            de estudo (terra, água doce e mar), com as espécies de cada um e link para a aba Fauna. O chip{' '}
+            <strong>★ Favoritos</strong> mostra seus favoritos e liga a <strong>rota numerada</strong> na ordem em que
+            foram favoritados; nos detalhes de cada lugar, carro, caça ou ponto de fauna há <strong>miniatura do mapa</strong>{' '}
+            (e foto do carro, nos carros do Randy), botão <strong>☆ Favoritar</strong> e <strong>notas pessoais</strong>. O
+            chip <strong>🧩 Agrupar por região</strong> junta os pinos por bairro/área no zoom afastado — toque num grupo para
+            aproximar. O botão de <strong>tela cheia</strong> (⛶) amplia o mapa
             no celular; seus filtros e a posição ficam lembrados ao voltar para esta aba.
           </p>
         </details>
@@ -1443,16 +1836,17 @@ export function MapPage() {
         <div className="chips chips--scroll" style={{ marginTop: 10 }} role="group" aria-label="Filtrar lugares por categoria">
           <button
             type="button"
-            className={`chip chip--btn ${cat === 'all' && !randyOnly && !huntsOnly && !faunaOnly && !service ? 'is-active' : ''}`}
+            className={`chip chip--btn ${cat === 'all' && !randyOnly && !huntsOnly && !faunaOnly && !favOnly && !service ? 'is-active' : ''}`}
             onClick={() => {
               setCat('all')
               setRandyOnly(false)
               setHuntsOnly(false)
               setFaunaOnly(false)
+              setFavOnly(false)
               setSelectedFaunaId(null)
               setService(null)
             }}
-            aria-pressed={cat === 'all' && !randyOnly && !huntsOnly && !faunaOnly && !service}
+            aria-pressed={cat === 'all' && !randyOnly && !huntsOnly && !faunaOnly && !favOnly && !service}
           >
             <span className="chip-ico chip-ico--all" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
@@ -1468,6 +1862,7 @@ export function MapPage() {
               setRandyOnly(true)
               setHuntsOnly(false)
               setFaunaOnly(false)
+              setFavOnly(false)
               setCat('all')
               setService(null)
               setSelectedId(null)
@@ -1487,15 +1882,16 @@ export function MapPage() {
             <button
               type="button"
               key={c}
-              className={`chip chip--btn ${!randyOnly && !huntsOnly && !faunaOnly && cat === c ? 'is-active' : ''}`}
+              className={`chip chip--btn ${!randyOnly && !huntsOnly && !faunaOnly && !favOnly && cat === c ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
                 setHuntsOnly(false)
                 setFaunaOnly(false)
+                setFavOnly(false)
                 setSelectedFaunaId(null)
                 setCat(c)
               }}
-              aria-pressed={!randyOnly && !huntsOnly && !faunaOnly && cat === c}
+              aria-pressed={!randyOnly && !huntsOnly && !faunaOnly && !favOnly && cat === c}
             >
               <span className="chip-ico" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true">
                 <svg viewBox="0 0 24 24" focusable="false">
@@ -1515,6 +1911,7 @@ export function MapPage() {
               setHuntsOnly((v) => !v)
               setRandyOnly(false)
               setFaunaOnly(false)
+              setFavOnly(false)
               setCat('all')
               setService(null)
               setSelectedId(null)
@@ -1537,7 +1934,7 @@ export function MapPage() {
           </span>
         </div>
 
-        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Fauna no mapa">
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Fauna, favoritos e agrupamento no mapa">
           <button
             type="button"
             className={`chip chip--btn fauna-chip ${faunaOnly ? 'is-active' : ''}`}
@@ -1545,6 +1942,7 @@ export function MapPage() {
               setFaunaOnly((v) => !v)
               setHuntsOnly(false)
               setRandyOnly(false)
+              setFavOnly(false)
               setCat('all')
               setService(null)
               setSelectedId(null)
@@ -1562,8 +1960,59 @@ export function MapPage() {
             </span>
             Fauna e peixes ({FAUNA_SPOTS.length})
           </button>
+          <button
+            type="button"
+            className={`chip chip--btn fav-chip ${favOnly ? 'is-active' : ''}`}
+            onClick={() => {
+              setFavOnly((v) => !v)
+              setHuntsOnly(false)
+              setRandyOnly(false)
+              setFaunaOnly(false)
+              setCat('all')
+              setService(null)
+              setSelectedId(null)
+              setSelectedRandyId(null)
+              setSelectedHuntId(null)
+              setSelectedFaunaId(null)
+            }}
+            aria-pressed={favOnly}
+            title="Mostra só os seus favoritos e liga a rota numerada na ordem em que foram favoritados"
+          >
+            <span className="chip-ico chip-ico--fav" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_FAV_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            Favoritos ({favPoints.length})
+          </button>
+          <button
+            type="button"
+            className={`chip chip--btn cluster-chip ${clusterEnabled ? 'is-active' : ''}`}
+            onClick={() => {
+              const next = !clusterEnabled
+              setClusterEnabled(next)
+              // Ao ligar estando com zoom aproximado, volta ao mapa inteiro para os grupos aparecerem na hora.
+              if (next && view.scale >= CLUSTER_ZOOM) fitToScreen()
+            }}
+            aria-pressed={clusterEnabled}
+            title="No zoom afastado, agrupa os pinos por região (bairro/área); toque num grupo para aproximar"
+          >
+            <span className="chip-ico chip-ico--cluster" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_CLUSTER_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            Agrupar por região
+          </button>
           <span className="small muted" style={{ alignSelf: 'center' }}>
-            {faunaDoneCount} de {FAUNA_COUNTS.total} espécies estudadas · toque num pino para ver o ponto
+            {faunaDoneCount} de {FAUNA_COUNTS.total} espécies estudadas
+            {favOnly
+              ? favPoints.length >= 2
+                ? ` · rota com ${favPoints.length} paradas`
+                : ' · favorite nos detalhes para montar a rota'
+              : clusterEnabled
+                ? ' · agrupa no zoom afastado'
+                : ' · favorite e anote nos detalhes'}
           </span>
         </div>
 
@@ -1574,13 +2023,15 @@ export function MapPage() {
             onClick={() => setHideFound((v) => !v)}
             aria-pressed={hideFound}
             title={
-              faunaOnly
-                ? 'Esconde os pontos de fauna cujas espécies já foram todas estudadas'
-                : huntsOnly
-                  ? 'Esconde as caças do Bret já marcadas como feitas'
-                  : randyOnly
-                    ? 'Esconde os carros do Randy já entregues'
-                    : 'Esconde os lugares já marcados como encontrados (e os carros do Randy já entregues)'
+              favOnly
+                ? 'Esconde os favoritos já concluídos (lugares encontrados, carros entregues, caças feitas e pontos sem pendências)'
+                : faunaOnly
+                  ? 'Esconde os pontos de fauna cujas espécies já foram todas estudadas'
+                  : huntsOnly
+                    ? 'Esconde as caças do Bret já marcadas como feitas'
+                    : randyOnly
+                      ? 'Esconde os carros do Randy já entregues'
+                      : 'Esconde os lugares já marcados como encontrados (e os carros do Randy já entregues)'
             }
           >
             <span className="chip-ico chip-ico--all" aria-hidden="true">
@@ -1588,13 +2039,15 @@ export function MapPage() {
                 <path d={MAP_HIDE_ICON} fill="currentColor" />
               </svg>
             </span>
-            {faunaOnly
-              ? `Só com pendentes (${faunaPendingSpots})`
-              : huntsOnly
-                ? `Só não caçadas (${HUNT_MAP_SPOTS.length - huntsDoneCount})`
-                : randyOnly
-                  ? `Só não entregues (${visibleRandy.length})`
-                  : `Só não encontrados (${PLACES.length - foundCount})`}
+            {favOnly
+              ? `Só pendentes (${favPendingCount})`
+              : faunaOnly
+                ? `Só com pendentes (${faunaPendingSpots})`
+                : huntsOnly
+                  ? `Só não caçadas (${HUNT_MAP_SPOTS.length - huntsDoneCount})`
+                  : randyOnly
+                    ? `Só não entregues (${visibleRandy.length})`
+                    : `Só não encontrados (${PLACES.length - foundCount})`}
           </button>
         </div>
 
@@ -1609,6 +2062,7 @@ export function MapPage() {
                 setRandyOnly(false)
                 setHuntsOnly(false)
                 setFaunaOnly(false)
+                setFavOnly(false)
                 setSelectedFaunaId(null)
                 setService(service === f.id ? null : f.id)
               }}
@@ -1670,13 +2124,17 @@ export function MapPage() {
                 decoding="async"
               />
               <div className="map-markers">
-                <MarkerLayer
-                  places={visiblePlaces}
-                  found={foundSet}
-                  selectedId={selectedId}
-                  scale={view.scale}
-                  showIcons={showPlaceIcons}
-                />
+                {clustered ? (
+                  <ClusterLayer clusters={clusters} scale={view.scale} />
+                ) : (
+                  <MarkerLayer
+                    places={visiblePlaces}
+                    found={foundSet}
+                    selectedId={selectedId}
+                    scale={view.scale}
+                    showIcons={showPlaceIcons}
+                  />
+                )}
                 <RandyMarkerLayer
                   cars={visibleRandy}
                   selectedRandyId={selectedRandyId}
@@ -1690,6 +2148,7 @@ export function MapPage() {
                   scale={view.scale}
                 />
                 <FaunaMarkerLayer spots={visibleFauna} selectedFaunaId={selectedFaunaId} scale={view.scale} />
+                {favOnly && <FavoritesRouteLayer points={favPoints} scale={view.scale} />}
               </div>
             </div>
 
@@ -1924,29 +2383,50 @@ export function MapPage() {
             </button>
           </div>
           <div className="map-hint" aria-hidden="true">
-            {hintText} · {Math.round(view.scale * 100)}% de zoom
+            {clustered
+              ? `${clusters.length} grupos · ${visiblePlaces.length} pontos · agrupado por região`
+              : hintText}{' '}
+            · {Math.round(view.scale * 100)}% de zoom
           </div>
-          {((!randyOnly && !huntsOnly && !faunaOnly && visiblePlaces.length === 0) ||
+          {((!randyOnly && !huntsOnly && !faunaOnly && !favOnly && visiblePlaces.length === 0) ||
             (huntsOnly && visibleHunts.length === 0) ||
-            (faunaOnly && visibleFauna.length === 0)) && (
+            (faunaOnly && visibleFauna.length === 0) ||
+            (favOnly && visibleFavTotal === 0)) && (
             <div className="map-empty" role="status">
               <strong>
-                {faunaOnly
-                  ? 'Todos os pontos de fauna já foram estudados.'
-                  : huntsOnly
-                    ? 'Todas as caças do Bret já foram marcadas.'
-                    : 'Nenhum lugar combina esses filtros.'}
+                {favOnly
+                  ? favPoints.length === 0
+                    ? 'Nenhum favorito ainda — toque em ☆ Favoritar nos detalhes de um lugar, carro ou caça.'
+                    : 'Todos os favoritos já foram concluídos.'
+                  : faunaOnly
+                    ? 'Todos os pontos de fauna já foram estudados.'
+                    : huntsOnly
+                      ? 'Todas as caças do Bret já foram marcadas.'
+                      : 'Nenhum lugar combina esses filtros.'}
               </strong>
               <button
                 type="button"
                 className="btn btn--sm"
                 onClick={() => {
+                  if (favOnly && favPoints.length === 0) {
+                    setFavOnly(false)
+                    setHideFound(false)
+                    return
+                  }
                   setCat('all')
                   setService(null)
                   setHideFound(false)
                 }}
               >
-                {faunaOnly ? 'Mostrar todos os pontos' : huntsOnly ? 'Mostrar todas as caças' : 'Limpar filtros'}
+                {favOnly
+                  ? favPoints.length === 0
+                    ? 'Sair dos favoritos'
+                    : 'Mostrar todos os favoritos'
+                  : faunaOnly
+                    ? 'Mostrar todos os pontos'
+                    : huntsOnly
+                      ? 'Mostrar todas as caças'
+                      : 'Limpar filtros'}
               </button>
             </div>
           )}
@@ -1963,6 +2443,7 @@ export function MapPage() {
                 setRandyOnly(false)
                 setHuntsOnly(false)
                 setFaunaOnly(false)
+                setFavOnly(false)
                 setSelectedHuntId(null)
                 setSelectedFaunaId(null)
                 setService(null)
@@ -2011,6 +2492,19 @@ export function MapPage() {
                 ✕
               </button>
             </div>
+            {selectedHuntMini && (
+              <div className="map-detail__media">
+                <img
+                  className="map-detail__thumb"
+                  src={`${import.meta.env.BASE_URL}cacas/${selectedHuntMini}.webp`}
+                  alt={`Mapa da zona aproximada de ${selectedHunt.label} — ${selectedHunt.region}`}
+                  width={440}
+                  height={220}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            )}
             <p className="small" style={{ marginBottom: 6 }}>
               <strong>📍 Onde caçar:</strong> {selectedHunt.where}
             </p>
@@ -2074,6 +2568,31 @@ export function MapPage() {
                 ✕
               </button>
             </div>
+            <div className="map-detail__media map-detail__media--car">
+              {selectedRandy.image ? (
+                <img
+                  className="map-detail__car"
+                  src={`${import.meta.env.BASE_URL}${selectedRandy.image}`}
+                  alt={`Foto do ${selectedRandy.name} (${selectedRandy.official})`}
+                  width={640}
+                  height={360}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span className="map-detail__car map-detail__car--ph" aria-hidden="true">
+                  🚗
+                </span>
+              )}
+              {selectedRandyPos && (
+                <MapThumb
+                  u={selectedRandyPos.u}
+                  v={selectedRandyPos.v}
+                  color="#ffd166"
+                  label={`Mini-mapa do local de ${selectedRandy.name} em Leonida`}
+                />
+              )}
+            </div>
             <p className="small" style={{ marginBottom: 6 }}>
               <strong>📍 Onde encontrar:</strong> <Rich text={selectedRandy.where} />
             </p>
@@ -2129,6 +2648,16 @@ export function MapPage() {
                 ✕
               </button>
             </div>
+            {selectedPos && (
+              <div className="map-detail__media">
+                <MapThumb
+                  u={selectedPos.u}
+                  v={selectedPos.v}
+                  color={MAP_CAT_META[selected.c].color}
+                  label={`Mini-mapa ao redor de ${selected.n} (${MAP_CAT_META[selected.c].label})`}
+                />
+              </div>
+            )}
             <p className="small muted" style={{ marginBottom: 6 }}>
               {[selected.a, selected.l].filter(Boolean).join(' · ') || 'Leonida'}
               {selected.s ? ` · ${selected.s}` : ''}
@@ -2186,6 +2715,16 @@ export function MapPage() {
                 ✕
               </button>
             </div>
+            {selectedFaunaPos && (
+              <div className="map-detail__media">
+                <MapThumb
+                  u={selectedFaunaPos.u}
+                  v={selectedFaunaPos.v}
+                  color={FAUNA_COLORS[selectedFauna.kind]}
+                  label={`Mini-mapa do ponto de fauna ${selectedFauna.label} (${selectedFauna.kindLabel})`}
+                />
+              </div>
+            )}
             <p className="small" style={{ marginBottom: 6 }}>
               <strong>📍 Onde estudar:</strong> {selectedFauna.where}
             </p>
@@ -2216,13 +2755,95 @@ export function MapPage() {
             </div>
           </>
         ) : (
-          <p className="small muted" style={{ margin: 0 }}>
-            Toque em um ponto do mapa, busque um lugar ou toque em um <strong>losango dourado</strong> para ver um carro
-            do Randy. O chip <strong>Caças do Bret</strong> mostra os Target Decks e lendários (com arma e dicas) e o chip{' '}
-            <strong>Fauna e peixes</strong> mostra os pontos de estudo de animais e peixes (terra, água doce e mar). Marque
-            lugares como encontrados para acompanhar sua exploração — <strong>{foundCount}</strong> de {PLACES.length} já
-            marcados.
-          </p>
+          <>
+            <p className="small muted" style={{ margin: 0 }}>
+              Toque em um ponto do mapa, busque um lugar ou toque em um <strong>losango dourado</strong> para ver um carro
+              do Randy. O chip <strong>Caças do Bret</strong> mostra os Target Decks e lendários (com arma e dicas), o chip{' '}
+              <strong>Fauna e peixes</strong> mostra os pontos de estudo (terra, água doce e mar) e{' '}
+              <strong>★ Favoritos</strong> reúne seus lugares, carros, caças e pontos favoritos com notas e uma rota
+              numerada. Marque lugares como encontrados para acompanhar sua exploração — <strong>{foundCount}</strong> de{' '}
+              {PLACES.length} já marcados.
+            </p>
+            {favOnly && favPoints.length > 0 && (
+              <div className="map-fav-route" data-fav-route>
+                <p className="small" style={{ margin: '10px 0 4px' }}>
+                  <strong>🧭 Rota dos favoritos ({favPoints.length} paradas, na ordem em que foram favoritados):</strong>
+                </p>
+                <ol className="map-fav-route__list">
+                  {favPoints.map((p, i) => (
+                    <li key={p.id} data-fav-route-stop={p.id}>
+                      <button type="button" className="linkbtn" onClick={() => selectFavPoint(p)}>
+                        {i + 1}. {p.label} <span className="muted">· {p.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </>
+        )}
+        {currentEntityId && (
+          <div className="map-detail__extra" data-extra-for={currentEntityId}>
+            <div className="row wrap map-detail__favrow">
+              <button
+                type="button"
+                className={`btn btn--sm fav-btn ${currentIsFav ? 'btn--ok' : ''}`}
+                onClick={() => setMapFav(currentEntityId, !currentIsFav)}
+                aria-pressed={currentIsFav}
+                aria-label={
+                  currentIsFav ? `Remover ${currentEntityLabel} dos favoritos` : `Favoritar ${currentEntityLabel}`
+                }
+              >
+                {currentIsFav ? '★ Favorito — remover' : '☆ Favoritar'}
+              </button>
+              {currentIsFav && (
+                <span className="pill pill--info" data-fav-pos={favOrder.indexOf(currentEntityId) + 1}>
+                  parada #{favOrder.indexOf(currentEntityId) + 1} da rota
+                </span>
+              )}
+              <span className="small muted">
+                Favorite para montar a rota; as paradas seguem a ordem em que você favoritou.
+              </span>
+            </div>
+            <label className="map-note">
+              <span className="small muted">📝 Sua nota (até 280 caracteres)</span>
+              <textarea
+                value={noteDraft}
+                maxLength={280}
+                rows={2}
+                placeholder="Ex.: pegar depois da missão X; confirmar horário…"
+                onChange={(e) => setNoteDraft(e.target.value)}
+                aria-label={`Nota pessoal para ${currentEntityLabel}`}
+              />
+            </label>
+            <div className="row wrap map-note__actions">
+              <button
+                type="button"
+                className="btn btn--sm btn--brand"
+                disabled={noteDraft.trim() === currentNote}
+                onClick={() => setMapNote(currentEntityId, noteDraft)}
+              >
+                Salvar nota
+              </button>
+              {currentNote && (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => {
+                    setNoteDraft('')
+                    setMapNote(currentEntityId, '')
+                  }}
+                >
+                  Limpar nota
+                </button>
+              )}
+              {currentNote && noteDraft.trim() === currentNote && (
+                <span className="small muted" data-note-saved="1">
+                  Nota salva ✓
+                </span>
+              )}
+            </div>
+          </div>
         )}
         {foundCount > 0 && (
           <div className="row wrap" style={{ marginTop: 10, justifyContent: 'space-between' }}>
