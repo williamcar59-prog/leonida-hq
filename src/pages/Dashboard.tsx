@@ -28,6 +28,7 @@ const links: { tab: string; icon: string; title: string; desc: string }[] = [
   { tab: 'perdiveis', icon: '⚠️', title: 'Perdíveis', desc: 'Prazos de todos os capítulos: onde fica e até quando dá tempo.' },
   { tab: 'cem', icon: '🏆', title: '100%', desc: 'Checklist interativo: WAiNK, animais, meditações, garagens, cofres e pós-jogo.' },
   { tab: 'randy', icon: '🏁', title: 'Carros do Randy', desc: 'Os 22 carros da Wish List: mapa, pagamento e dicas de roubo.' },
+  { tab: 'cacas', icon: '🏹', title: 'Caças lendárias', desc: 'Target Decks e animais lendários do Bret: mapa, arma certa e dicas para carcaça Pristine.' },
   { tab: 'mapa', icon: '🗺️', title: 'Mapa', desc: 'Leonida interativo: 981 lugares com filtros de serviço + pinos do Randy.' },
   { tab: 'garagem', icon: '🚗', title: 'Garagem', desc: 'Adicione carros do catálogo, veja porta-malas e bolsas.' },
   { tab: 'loot', icon: '💰', title: 'Loot & receptadores', desc: 'Onde estão as bolsas e para quem vender cada tipo.' },

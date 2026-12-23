@@ -1,5 +1,6 @@
 import { STORY_CHOICES } from '../data/choices'
 import { safeCodes } from '../data/extras'
+import { HUNT_WEAPONS, LEGENDARY_ANIMALS, TARGET_DECKS } from '../data/hunts'
 import { MAP_CAT_META } from '../data/mapMeta'
 import { allMissables } from '../data/missables'
 import { missionNamePt, missionPt } from '../data/missionNames'
@@ -9,7 +10,7 @@ import { PLACES } from '../data/places'
 import { randyKindLabel, RANDY_CARS } from '../data/randy'
 import { roadmapChapters, roadmapPhases, roadmapSteps } from '../data/roadmap'
 
-export type SearchKind = 'lugar' | 'randy' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
+export type SearchKind = 'lugar' | 'randy' | 'caca' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
 
 export interface SearchResult {
   id: string
@@ -29,6 +30,7 @@ interface SearchDoc extends SearchResult {
 const KIND_META: Record<SearchKind, { label: string; icon: string }> = {
   lugar: { label: 'Lugar', icon: '📍' },
   randy: { label: 'Randy', icon: '🏁' },
+  caca: { label: 'Caça', icon: '🏹' },
   missao: { label: 'Missão', icon: '🎯' },
   perdivel: { label: 'Perdível', icon: '⚠️' },
   passo: { label: 'Roteiro', icon: '🧭' },
@@ -96,6 +98,39 @@ export function getSearchIndex(): SearchDoc[] {
         href: `#/randy?car=${encodeURIComponent(c.id)}`,
       },
       `${c.official} ${plain(c.reward)} ${(c.tips ?? []).map(plain).join(' ')}`,
+    )
+  }
+
+  for (const d of TARGET_DECKS) {
+    addToIndex(
+      docs,
+      {
+        id: `caca:${d.id}`,
+        kind: 'caca',
+        kindLabel: KIND_META.caca.label,
+        icon: KIND_META.caca.icon,
+        title: `Target Deck ${d.n} — ${d.namePt}`,
+        subtitle: `Caça · ${d.region} · ${d.animals.map((a) => a.name).join(', ')}`,
+        href: `#/cacas?deck=${d.n}`,
+      },
+      [d.name, d.where, d.reward, ...d.animals.flatMap((a) => [a.name, a.en, HUNT_WEAPONS[a.weapon].name]), ...d.tips].join(' '),
+    )
+  }
+
+  for (const l of LEGENDARY_ANIMALS) {
+    const deck = l.deckId ? TARGET_DECKS.find((d) => d.id === l.deckId) : null
+    addToIndex(
+      docs,
+      {
+        id: `caca:${l.id}`,
+        kind: 'caca',
+        kindLabel: KIND_META.caca.label,
+        icon: KIND_META.caca.icon,
+        title: `${l.name} (${l.alias})`,
+        subtitle: `Caça lendária${l.secret ? ' secreta' : deck ? ` · Target Deck ${deck?.n}` : ''} · ${l.region}`,
+        href: `#/cacas?hunt=${encodeURIComponent(l.id)}`,
+      },
+      [l.where, l.pay, HUNT_WEAPONS[l.weapon].name, ...l.tips].join(' '),
     )
   }
 

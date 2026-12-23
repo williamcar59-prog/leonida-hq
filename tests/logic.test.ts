@@ -43,6 +43,16 @@ import {
 import { RANDY_CARS, isRandyCarId, randyAfter, randyById, randyRules } from '../src/data/randy'
 import { missionTips } from '../src/data/missionTips'
 import { normalizarEscala, ESCALA_MAX, ESCALA_MIN, ESCALA_PADRAO } from '../src/lib/escala'
+import {
+  HUNT_MAP_SPOTS,
+  HUNT_SPOT_BY_ID,
+  LEGENDARY_ANIMALS,
+  MAP_HUNT_ICON,
+  TARGET_DECKS,
+  isHuntDone,
+  isHuntId,
+  linkedHuntIds,
+} from '../src/data/hunts'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
   countRoadmapSteps,
@@ -1007,6 +1017,7 @@ describe('busca global', () => {
       expect(d.kindLabel.length).toBeGreaterThan(1)
     }
     expect([...new Set(idx.map((d) => d.kind))].sort()).toEqual([
+      'caca',
       'cofre',
       'escolha',
       'lugar',
@@ -1015,7 +1026,7 @@ describe('busca global', () => {
       'perdivel',
       'randy',
     ])
-    expect(idx).toHaveLength(1362)
+    expect(idx).toHaveLength(1388)
   })
 
   it('exige pelo menos 2 caracteres e respeita o limite', () => {
@@ -1136,6 +1147,75 @@ describe('nomes das missões em PT-BR', () => {
     expect(missionNamePt({ id: 'bad-driver', name: 'Bad Driver! (Find Felipe)' })).toBe(
       'Bad Driver! (Find Felipe) (Motorista Ruim! — Encontrar Felipe)',
     )
+  })
+})
+
+describe('caças lendárias (Bret Vogel)', () => {
+  it('tem 15 Target Decks com 38 animais, 11 lendários e 23 pontos no mapa', () => {
+    expect(TARGET_DECKS.map((d) => d.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+    expect(TARGET_DECKS).toHaveLength(15)
+    expect(TARGET_DECKS.reduce((n, d) => n + d.animals.length, 0)).toBe(38)
+    expect(LEGENDARY_ANIMALS).toHaveLength(11)
+    expect(LEGENDARY_ANIMALS.filter((l) => l.deckId).map((l) => l.deckId)).toEqual(['deck-13', 'deck-14', 'deck-15'])
+    expect(LEGENDARY_ANIMALS.filter((l) => l.secret).map((l) => l.id).sort()).toEqual(['leg-gang-panther', 'leg-karkinos'])
+    expect(HUNT_MAP_SPOTS).toHaveLength(23) // 15 decks + 8 lendários extras (os decks 13–15 são as lendárias)
+    expect(HUNT_MAP_SPOTS.filter((s) => s.kind === 'deck')).toHaveLength(15)
+    expect(HUNT_MAP_SPOTS.filter((s) => s.kind === 'legendary')).toHaveLength(8)
+    expect(new Set(HUNT_MAP_SPOTS.map((s) => s.id)).size).toBe(23)
+    expect(HUNT_SPOT_BY_ID.size).toBe(23)
+    expect(MAP_HUNT_ICON.startsWith('M')).toBe(true)
+    expect(MAP_HUNT_ICON.length).toBeGreaterThan(100)
+    for (const d of TARGET_DECKS) {
+      expect(isHuntId(d.id), d.id).toBe(true)
+      expect(d.namePt.length, d.id).toBeGreaterThan(4)
+      expect(d.animals.length, d.id).toBeGreaterThanOrEqual(1)
+      expect(d.tips.length, d.id).toBeGreaterThan(0)
+      expect(d.where.length, d.id).toBeGreaterThan(10)
+      const pos = placeToAtlas(d.x, d.y)
+      expect(pos.u, d.id).toBeGreaterThan(0)
+      expect(pos.u, d.id).toBeLessThan(MAP_ATLAS.width)
+      expect(pos.v, d.id).toBeGreaterThan(0)
+      expect(pos.v, d.id).toBeLessThan(MAP_ATLAS.height)
+    }
+    for (const l of LEGENDARY_ANIMALS) {
+      expect(isHuntId(l.id), l.id).toBe(true)
+      expect(l.tips.length, l.id).toBeGreaterThan(0)
+      expect(l.pay.length, l.id).toBeGreaterThan(3)
+      const pos = placeToAtlas(l.x, l.y)
+      expect(pos.u, l.id).toBeGreaterThan(0)
+      expect(pos.v, l.id).toBeGreaterThan(0)
+    }
+  })
+
+  it('liga decks 13–15 ao animal lendário correspondente e valida huntsDone no perfil', () => {
+    expect(linkedHuntIds('deck-13').sort()).toEqual(['deck-13', 'leg-panther'])
+    expect(linkedHuntIds('leg-panther').sort()).toEqual(['deck-13', 'leg-panther'])
+    expect(linkedHuntIds('deck-1')).toEqual(['deck-1'])
+    expect(linkedHuntIds('leg-karkinos')).toEqual(['leg-karkinos'])
+    expect(isHuntDone(['leg-panther'], 'deck-13')).toBe(true)
+    expect(isHuntDone(['deck-14'], 'leg-coyote')).toBe(true)
+    expect(isHuntDone([], 'deck-1')).toBe(false)
+    expect(isHuntId('deck-99')).toBe(false)
+    expect(isHuntId('leg-fake')).toBe(false)
+
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      huntsDone: ['deck-1', 'deck-1', 'leg-karkinos', 'deck-99', 'leg-fake', 42, 'deck-13'],
+    })
+    expect(p?.huntsDone).toEqual(['deck-1', 'leg-karkinos', 'deck-13'])
+    // Perfis antigos sem huntsDone ganham lista vazia.
+    expect(validateProfile({ ...makeCleanProfile(), huntsDone: undefined })?.huntsDone).toEqual([])
+  })
+
+  it('busca global acha deck e animal lendário e filtra pelo tipo caça', () => {
+    const pantera = searchAll('Pantera Única', 24, 'caca')
+    expect(pantera.some((r) => r.id === 'caca:leg-panther' && r.href === '#/cacas?hunt=leg-panther')).toBe(true)
+    expect(pantera.every((r) => r.kind === 'caca')).toBe(true)
+    const deck15 = searchAll('Snapmatic White Fox').filter((r) => r.kind === 'caca')
+    expect(deck15.some((r) => r.id === 'caca:deck-15' && r.href === '#/cacas?deck=15')).toBe(true)
+    expect(deck15.some((r) => r.id === 'caca:leg-white-fox' && r.href === '#/cacas?hunt=leg-white-fox')).toBe(true)
+    expect(searchAll('Karkinos', 24, 'caca').some((r) => r.id === 'caca:leg-karkinos')).toBe(true)
+    expect(searchAll('Whitetail Buck', 24, 'caca').some((r) => r.id === 'caca:deck-1')).toBe(true)
   })
 })
 

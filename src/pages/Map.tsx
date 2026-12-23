@@ -19,6 +19,14 @@ import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../data/place
 import type { Place, PlaceCategory } from '../data/places'
 import { RANDY_CARS, randyById, randyKindLabel } from '../data/randy'
 import type { RandyCar } from '../data/randy'
+import {
+  HUNT_COLORS,
+  HUNT_MAP_SPOTS,
+  HUNT_SPOT_BY_ID,
+  MAP_HUNT_ICON,
+  isHuntDone,
+} from '../data/hunts'
+import type { HuntMapSpot } from '../data/hunts'
 import { useProfile } from '../state/ProfileContext'
 
 const W = MAP_ATLAS.width
@@ -78,7 +86,10 @@ function loadStoredMapUi(): StoredMapUi {
   }
 }
 
-type MapSuggestion = { kind: 'place'; place: Place } | { kind: 'randy'; car: RandyCar }
+type MapSuggestion =
+  | { kind: 'place'; place: Place }
+  | { kind: 'randy'; car: RandyCar }
+  | { kind: 'hunt'; spot: HuntMapSpot }
 
 // Pinos com ícone da categoria (18–21 px): aparecem quando a lista visível é pequena
 // (filtro de categoria/serviço/Randy) ou a partir deste zoom; antes disso ficam pontos
@@ -138,6 +149,7 @@ function zoomAt(v: View, factor: number, cx: number, cy: number, w: number, h: n
 const placeById = new Map(PLACES.map((p) => [p.id, p]))
 const placeAtlas = new Map(PLACES.map((p) => [p.id, placeToAtlas(p.x, p.y)]))
 const randyAtlas = new Map(RANDY_CARS.map((c) => [c.id, placeToAtlas(c.x, c.y)]))
+const huntAtlas = new Map(HUNT_MAP_SPOTS.map((s) => [s.id, placeToAtlas(s.x, s.y)]))
 
 function haystack(p: Place): string {
   return normalize([p.n, p.a, p.l, p.s ?? '', MAP_CAT_META[p.c].label].join(' '))
@@ -313,8 +325,81 @@ const RandyMarkerLayer = memo(function RandyMarkerLayer({
   )
 })
 
+interface HuntMarkerLayerProps {
+  spots: HuntMapSpot[]
+  done: Set<string>
+  selectedHuntId: string | null
+  scale: number
+}
+
+/** Pinos das caças do Bret (15 Target Decks + 8 lendários extras): pata sobre círculo. */
+const HuntMarkerLayer = memo(function HuntMarkerLayer({
+  spots,
+  done,
+  selectedHuntId,
+  scale,
+}: HuntMarkerLayerProps) {
+  const px = (v: number) => v / scale
+  return (
+    <svg
+      className="map-svg map-svg--hunts"
+      viewBox={`0 0 ${W} ${H}`}
+      width={W}
+      height={H}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {spots.map((s) => {
+        const pos = huntAtlas.get(s.id)
+        if (!pos) return null
+        const isSel = s.id === selectedHuntId
+        const isDone = done.has(s.id)
+        const color = HUNT_COLORS[s.kind]
+        const r = px(isSel ? 11.2 : 8.4)
+        const hit = px(14)
+        const iconBox = r * 1.46
+        return (
+          <g
+            key={s.id}
+            className={`map-marker map-marker--hunt map-marker--hunt-${s.kind} ${isSel ? 'is-selected' : ''}`}
+            data-hunt-kind={s.kind}
+            transform={`translate(${pos.u.toFixed(1)} ${pos.v.toFixed(1)})`}
+          >
+            <circle className="hunt-hit" data-hunt-id={s.id} r={hit} fill="transparent" />
+            <circle
+              r={r}
+              fill={color}
+              fillOpacity={isDone && !isSel ? 0.34 : 0.96}
+              stroke={isSel ? '#ffffff' : 'rgba(8, 6, 15, 0.86)'}
+              strokeWidth={px(isSel ? 2.2 : 1.15)}
+              pointerEvents="none"
+            />
+            <g
+              transform={`translate(${-iconBox / 2} ${-iconBox / 2}) scale(${iconBox / 24})`}
+              opacity={isDone && !isSel ? 0.55 : 1}
+              pointerEvents="none"
+            >
+              <path d={MAP_HUNT_ICON} fill={s.kind === 'legendary' ? '#0b2a12' : '#201503'} />
+            </g>
+            {isSel && (
+              <circle
+                r={r + px(4.5)}
+                fill="none"
+                stroke="#ffffff"
+                strokeOpacity={0.8}
+                strokeWidth={px(1.4)}
+                pointerEvents="none"
+              />
+            )}
+          </g>
+        )
+      })}
+    </svg>
+  )
+})
+
 export function MapPage() {
-  const { profile, setMapFound, clearMapFound, setRandyDone } = useProfile()
+  const { profile, setMapFound, clearMapFound, setRandyDone, setHuntDone } = useProfile()
   const [initialUi] = useState<StoredMapUi>(loadStoredMapUi)
   const [view, setView] = useState<View>({ scale: initialUi.view?.scale ?? 0.3, tx: 0, ty: 0 })
   const [cat, setCat] = useState<PlaceCategory | 'all'>(initialUi.cat ?? 'all')
@@ -323,7 +408,9 @@ export function MapPage() {
   const [searchActive, setSearchActive] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedRandyId, setSelectedRandyId] = useState<string | null>(null)
+  const [selectedHuntId, setSelectedHuntId] = useState<string | null>(null)
   const [randyOnly, setRandyOnly] = useState(false)
+  const [huntsOnly, setHuntsOnly] = useState(false)
   const [service, setService] = useState<string | null>(initialUi.service ?? null)
   const [hideFound, setHideFound] = useState(initialUi.hideFound ?? false)
   const [fullscreen, setFullscreen] = useState(false)
@@ -343,7 +430,7 @@ export function MapPage() {
   const fitRef = useRef<number>(0.3)
   const touchedRef = useRef(false)
   const movedRef = useRef(false)
-  const tapRef = useRef<{ kind: 'place' | 'randy'; id: string } | null>(null)
+  const tapRef = useRef<{ kind: 'place' | 'randy' | 'hunt'; id: string } | null>(null)
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
   const rectRef = useRef<DOMRect | null>(null)
   const gestureRef = useRef<
@@ -368,6 +455,15 @@ export function MapPage() {
 
   const randyFound = useMemo(() => new Set(profile.randyDone), [profile.randyDone])
 
+  // Ids de caças feitas (dec/legend linkados contam juntos via isHuntDone).
+  const huntsDoneSet = useMemo(() => {
+    const raw = profile.huntsDone ?? []
+    const s = new Set(raw)
+    for (const spot of HUNT_MAP_SPOTS) if (isHuntDone(raw, spot.id)) s.add(spot.id)
+    return s
+  }, [profile.huntsDone])
+  const huntsDoneCount = useMemo(() => HUNT_MAP_SPOTS.filter((s) => huntsDoneSet.has(s.id)).length, [huntsDoneSet])
+
   const serviceCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     for (const f of MAP_SERVICE_FILTERS) counts[f.id] = PLACES.filter(f.match).length
@@ -384,31 +480,41 @@ export function MapPage() {
   }, [cat, service])
 
   const visiblePlaces = useMemo(() => {
-    if (randyOnly) return []
+    if (randyOnly || huntsOnly) return []
     return hideFound ? basePlaces.filter((p) => !foundSet.has(p.id) || p.id === selectedId) : basePlaces
-  }, [basePlaces, randyOnly, hideFound, foundSet, selectedId])
+  }, [basePlaces, randyOnly, huntsOnly, hideFound, foundSet, selectedId])
 
   // Carros do Randy visíveis: "só não encontrados/entregues" esconde os já entregues
   // (mantendo o selecionado para o balão continuar ancorado).
   const visibleRandy = useMemo(() => {
+    if (huntsOnly) return []
     if (!hideFound) return RANDY_CARS
     return RANDY_CARS.filter((c) => !randyFound.has(c.id) || c.id === selectedRandyId)
-  }, [hideFound, randyFound, selectedRandyId])
+  }, [huntsOnly, hideFound, randyFound, selectedRandyId])
+
+  // Caças do Bret visíveis no modo "Caças do Bret" (15 Target Decks + 8 lendários extras).
+  const visibleHunts = useMemo(() => {
+    if (!huntsOnly) return []
+    if (!hideFound) return HUNT_MAP_SPOTS
+    return HUNT_MAP_SPOTS.filter((s) => !huntsDoneSet.has(s.id) || s.id === selectedHuntId)
+  }, [huntsOnly, hideFound, huntsDoneSet, selectedHuntId])
 
   const serviceLabel = service ? (MAP_SERVICE_FILTERS.find((f) => f.id === service)?.label ?? null) : null
   const catLabel = cat !== 'all' ? MAP_CAT_META[cat].label : null
-  const hintText = randyOnly
-    ? `${visibleRandy.length} carros do Randy${hideFound ? ' · só não entregues' : ''}`
-    : `${visiblePlaces.length} pontos${catLabel ? ` · ${catLabel}` : ''}${serviceLabel ? ` · ${serviceLabel}` : ''}${
-        hideFound ? ' · só não encontrados' : ''
-      } + ${visibleRandy.length} carros do Randy`
+  const hintText = huntsOnly
+    ? `${visibleHunts.length} caças do Bret${hideFound ? ' · só não caçadas' : ''}`
+    : randyOnly
+      ? `${visibleRandy.length} carros do Randy${hideFound ? ' · só não entregues' : ''}`
+      : `${visiblePlaces.length} pontos${catLabel ? ` · ${catLabel}` : ''}${serviceLabel ? ` · ${serviceLabel}` : ''}${
+          hideFound ? ' · só não encontrados' : ''
+        } + ${visibleRandy.length} carros do Randy`
   // Ícones dentro dos pinos: sempre com filtro ativo/lista pequena; no modo "Todos" só a partir do zoom.
   const showPlaceIcons = visiblePlaces.length <= ICON_MAX_PLACES || view.scale >= ICON_ZOOM
   const showRandyIcons = randyOnly || view.scale >= RANDY_ICON_ZOOM
 
   useEffect(() => {
     setCopiedLink(false)
-  }, [selectedId, selectedRandyId])
+  }, [selectedId, selectedRandyId, selectedHuntId])
 
   // Dimensiona o mapa ao viewport e reage a redimensionamentos.
   useEffect(() => {
@@ -513,13 +619,16 @@ export function MapPage() {
     // O toque num marcador é resolvido no pointerup (com captura de ponteiro o evento
     // "click" teria como alvo o viewport, não o marcador). Guardamos qual marcador foi
     // pressionado e só selecionamos se o dedo/mouse não tiver arrastado.
-    let tap: { kind: 'place' | 'randy'; id: string } | null = null
-    const markEl = target && target.closest ? (target.closest('.randy-hit') || target.closest('.map-hit')) : null
+    let tap: { kind: 'place' | 'randy' | 'hunt'; id: string } | null = null
+    const markEl =
+      target && target.closest ? target.closest('.randy-hit') || target.closest('.map-hit') || target.closest('.hunt-hit') : null
     if (markEl) {
       const rid = markEl.getAttribute('data-randy-id')
       const pid = markEl.getAttribute('data-place-id')
+      const hid = markEl.getAttribute('data-hunt-id')
       if (rid) tap = { kind: 'randy', id: rid }
       else if (pid) tap = { kind: 'place', id: pid }
+      else if (hid) tap = { kind: 'hunt', id: hid }
     }
     if (pointersRef.current.size === 0) {
       movedRef.current = false
@@ -629,6 +738,7 @@ export function MapPage() {
     (p: Place, reveal = false) => {
       setSelectedId(p.id)
       setSelectedRandyId(null)
+      setSelectedHuntId(null)
       centerOnPos(placeAtlas.get(p.id), reveal)
     },
     [centerOnPos],
@@ -639,7 +749,19 @@ export function MapPage() {
       if (!randyById[id]) return
       setSelectedRandyId(id)
       setSelectedId(null)
+      setSelectedHuntId(null)
       centerOnPos(randyAtlas.get(id), reveal)
+    },
+    [centerOnPos],
+  )
+
+  const selectHunt = useCallback(
+    (id: string, reveal = false) => {
+      if (!HUNT_SPOT_BY_ID.has(id)) return
+      setSelectedHuntId(id)
+      setSelectedId(null)
+      setSelectedRandyId(null)
+      centerOnPos(huntAtlas.get(id), reveal)
     },
     [centerOnPos],
   )
@@ -659,6 +781,8 @@ export function MapPage() {
       if (had && allowTap && !movedRef.current && tap) {
         if (tap.kind === 'randy') {
           selectRandy(tap.id)
+        } else if (tap.kind === 'hunt') {
+          selectHunt(tap.id)
         } else {
           const p = placeById.get(tap.id)
           if (p) selectAndCenter(p)
@@ -667,22 +791,50 @@ export function MapPage() {
     }
   }
 
-  // Links diretos: #/mapa?pin=randy-thrax (abre e centraliza o carro do Randy),
-  // #/mapa?place=L16 (abre um lugar pelo id) e #/mapa?randy=1 (mostra só os carros
-  // do Randy). Reage também a mudanças de hash enquanto o mapa já está aberto.
+  // Links diretos: #/mapa?pin=randy-thrax (carro do Randy), #/mapa?place=L16 (lugar),
+  // #/mapa?randy=1 (só Randy), #/mapa?hunt=deck-1|leg-buck (caça do Bret) e
+  // #/mapa?cacas=1 (só as 23 caças do Bret). Reage a mudanças de hash com o mapa aberto.
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash
+      const decode = (v: string) => {
+        try {
+          return decodeURIComponent(v)
+        } catch {
+          return v
+        }
+      }
+      const huntMatch = /[?&]hunt=([^&]+)/.exec(h)
+      const huntId = huntMatch ? decode(huntMatch[1]) : null
+      if (huntId && HUNT_SPOT_BY_ID.has(huntId)) {
+        setHuntsOnly(true)
+        setRandyOnly(false)
+        setService(null)
+        selectHunt(huntId, true)
+        return
+      }
+      if (/[?&]cacas=1/.test(h)) {
+        setHuntsOnly(true)
+        setRandyOnly(false)
+        setService(null)
+        setSelectedId(null)
+        setSelectedRandyId(null)
+        setSelectedHuntId(null)
+        fitToScreen()
+        return
+      }
       const pinMatch = /[?&]pin=([^&]+)/.exec(h)
-      const pin = pinMatch ? decodeURIComponent(pinMatch[1]) : null
+      const pin = pinMatch ? decode(pinMatch[1]) : null
       if (pin && randyById[pin]) {
+        setHuntsOnly(false)
         selectRandy(pin, true)
         return
       }
       const placeMatch = /[?&]place=([^&]+)/.exec(h)
-      const placeId = placeMatch ? decodeURIComponent(placeMatch[1]) : null
+      const placeId = placeMatch ? decode(placeMatch[1]) : null
       const place = placeId ? placeById.get(placeId) : null
       if (place) {
+        setHuntsOnly(false)
         setRandyOnly(false)
         setService(null)
         setCat((prev) => (prev !== 'all' && place.c !== prev ? 'all' : prev))
@@ -690,12 +842,15 @@ export function MapPage() {
         return
       }
       if (/[?&]randy=1/.test(h)) {
+        setHuntsOnly(false)
         setRandyOnly(true)
         setService(null)
         return
       }
       setRandyOnly(false)
-      // Link “Mapa” comum (sem filtro na URL): sai do modo “só carros do Randy” e mantém
+      setHuntsOnly(false)
+      setSelectedHuntId(null)
+      // Link “Mapa” comum (sem filtro na URL): sai dos modos “só Randy”/“só caças” e mantém
       // categoria/serviço/pendentes e a câmera lembrados da sessão (câmera restaurada no fit).
     }
     // Na montagem, espera o layout/ResizeObserver para ter o tamanho do viewport.
@@ -705,7 +860,7 @@ export function MapPage() {
       window.clearTimeout(t)
       window.removeEventListener('hashchange', applyHash)
     }
-  }, [selectAndCenter, selectRandy])
+  }, [selectAndCenter, selectRandy, selectHunt, fitToScreen])
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const { w, h } = sizeRef.current
@@ -742,6 +897,11 @@ export function MapPage() {
       const hay = normalize([c.name, c.official, 'randy', 'carro do randy'].join(' '))
       if (hay.includes(qn)) out.push({ kind: 'randy', car: c })
     }
+    for (const s of HUNT_MAP_SPOTS) {
+      if (out.length >= 14) break
+      const hay = normalize([s.label, s.sub, s.region, s.where, 'caca', 'caca lendaria', 'target deck', 'bret'].join(' '))
+      if (hay.includes(qn)) out.push({ kind: 'hunt', spot: s })
+    }
     return out
   }, [query])
 
@@ -749,11 +909,22 @@ export function MapPage() {
     setSearchOpen(false)
     setQuery('')
     setSearchActive(0)
+    if (s.kind === 'hunt') {
+      setHuntsOnly(true)
+      setRandyOnly(false)
+      setService(null)
+      setSelectedId(null)
+      setSelectedRandyId(null)
+      selectHunt(s.spot.id, true)
+      return
+    }
     if (s.kind === 'randy') {
+      setHuntsOnly(false)
       selectRandy(s.car.id, true)
       return
     }
     const p = s.place
+    setHuntsOnly(false)
     if (randyOnly) setRandyOnly(false)
     if (service) {
       const f = MAP_SERVICE_FILTERS.find((x) => x.id === service)
@@ -780,6 +951,9 @@ export function MapPage() {
   const selectedRandy: RandyCar | null = selectedRandyId ? (randyById[selectedRandyId] ?? null) : null
   const selectedRandyPos = selectedRandy ? randyAtlas.get(selectedRandy.id) : null
   const selectedRandyFound = selectedRandy ? randyFound.has(selectedRandy.id) : false
+  const selectedHunt: HuntMapSpot | null = selectedHuntId ? (HUNT_SPOT_BY_ID.get(selectedHuntId) ?? null) : null
+  const selectedHuntPos = selectedHunt ? huntAtlas.get(selectedHunt.id) : null
+  const selectedHuntDone = selectedHunt ? huntsDoneSet.has(selectedHunt.id) : false
 
   const quickPicks = MAP_QUICK_PICKS.map((qp) => ({ ...qp, place: placeById.get(qp.id) })).filter(
     (qp): qp is { id: string; label: string; place: Place } => !!qp.place,
@@ -797,7 +971,7 @@ export function MapPage() {
   }, [])
 
   // Balão ancorado no pino selecionado (acompanha pan/zoom; reposiciona para baixo se faltar espaço no topo).
-  const popupAnchor = selected ? selectedPos : selectedRandy ? selectedRandyPos : null
+  const popupAnchor = selected ? selectedPos : selectedRandy ? selectedRandyPos : selectedHunt ? selectedHuntPos : null
   const popup = (() => {
     if (!popupAnchor) return null
     const { w, h } = sizeRef.current
@@ -843,9 +1017,10 @@ export function MapPage() {
             turístico…); no mapa inteiro eles ficam como pontos coloridos. Dá para combinar <strong>categoria + serviço</strong>,
             esconder os já encontrados e buscar pelo nome (lugares ou carros do Randy) — toque em um resultado para ir até
             ele. Use <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
-            {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo. O botão de{' '}
-            <strong>tela cheia</strong> (⛶) amplia o mapa no celular; seus filtros e a posição ficam lembrados ao voltar
-            para esta aba.
+            {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo. O chip{' '}
+            <strong>Caças do Bret</strong> mostra as {HUNT_MAP_SPOTS.length} zonas de caça (15 Target Decks + 8 lendários
+            extras) com dica de arma e link para a ficha completa. O botão de <strong>tela cheia</strong> (⛶) amplia o mapa
+            no celular; seus filtros e a posição ficam lembrados ao voltar para esta aba.
           </p>
         </details>
 
@@ -898,14 +1073,23 @@ export function MapPage() {
             />
           </form>
           {searchOpen && query.trim().length >= 2 && (
-            <ul className="suggest" id="mapa-sugestoes" role="listbox" aria-label="Sugestões de lugares e carros do Randy">
+            <ul className="suggest" id="mapa-sugestoes" role="listbox" aria-label="Sugestões de lugares, carros do Randy e caças">
               {suggestions.length === 0 ? (
                 <li className="suggest__empty small muted">
-                  Nenhum lugar ou carro do Randy encontrado para “{query.trim()}”.
+                  Nenhum lugar, carro do Randy ou caça encontrado para “{query.trim()}”.
                 </li>
               ) : (
                 suggestions.map((s, i) => (
-                  <li key={s.kind === 'place' ? s.place.id : s.car.id} role="presentation">
+                  <li
+                    key={
+                      s.kind === 'place'
+                        ? s.place.id
+                        : s.kind === 'randy'
+                          ? s.car.id
+                          : `hunt-${s.spot.id}`
+                    }
+                    role="presentation"
+                  >
                     {s.kind === 'place' ? (
                       <button
                         type="button"
@@ -929,7 +1113,7 @@ export function MapPage() {
                           </span>
                         </span>
                       </button>
-                    ) : (
+                    ) : s.kind === 'randy' ? (
                       <button
                         type="button"
                         id={`mapa-sug-${i}`}
@@ -952,6 +1136,33 @@ export function MapPage() {
                           </span>
                         </span>
                       </button>
+                    ) : (
+                      <button
+                        type="button"
+                        id={`mapa-sug-${i}`}
+                        className={`suggest__item ${i === Math.min(searchActive, suggestions.length - 1) ? 'is-active' : ''}`}
+                        role="option"
+                        aria-selected={i === Math.min(searchActive, suggestions.length - 1)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseMove={() => setSearchActive(i)}
+                        onClick={() => chooseSuggestion(s)}
+                      >
+                        <span
+                          className="chip-ico"
+                          style={{ background: HUNT_COLORS[s.spot.kind] }}
+                          aria-hidden="true"
+                        >
+                          <svg viewBox="0 0 24 24" focusable="false">
+                            <path d={MAP_HUNT_ICON} fill="currentColor" />
+                          </svg>
+                        </span>
+                        <span className="suggest__txt">
+                          <strong>{s.spot.label}</strong>
+                          <span>
+                            Caça do Bret · {s.spot.region} · {s.spot.weaponName}
+                          </span>
+                        </span>
+                      </button>
                     )}
                   </li>
                 ))
@@ -963,13 +1174,14 @@ export function MapPage() {
         <div className="chips chips--scroll" style={{ marginTop: 10 }} role="group" aria-label="Filtrar lugares por categoria">
           <button
             type="button"
-            className={`chip chip--btn ${cat === 'all' && !randyOnly && !service ? 'is-active' : ''}`}
+            className={`chip chip--btn ${cat === 'all' && !randyOnly && !huntsOnly && !service ? 'is-active' : ''}`}
             onClick={() => {
               setCat('all')
               setRandyOnly(false)
+              setHuntsOnly(false)
               setService(null)
             }}
-            aria-pressed={cat === 'all' && !randyOnly && !service}
+            aria-pressed={cat === 'all' && !randyOnly && !huntsOnly && !service}
           >
             <span className="chip-ico chip-ico--all" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
@@ -983,9 +1195,11 @@ export function MapPage() {
             className={`chip chip--btn randy-chip ${randyOnly ? 'is-active' : ''}`}
             onClick={() => {
               setRandyOnly(true)
+              setHuntsOnly(false)
               setCat('all')
               setService(null)
               setSelectedId(null)
+              setSelectedHuntId(null)
             }}
             aria-pressed={randyOnly}
           >
@@ -1000,12 +1214,13 @@ export function MapPage() {
             <button
               type="button"
               key={c}
-              className={`chip chip--btn ${!randyOnly && cat === c ? 'is-active' : ''}`}
+              className={`chip chip--btn ${!randyOnly && !huntsOnly && cat === c ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
+                setHuntsOnly(false)
                 setCat(c)
               }}
-              aria-pressed={!randyOnly && cat === c}
+              aria-pressed={!randyOnly && !huntsOnly && cat === c}
             >
               <span className="chip-ico" style={{ background: MAP_CAT_META[c].color }} aria-hidden="true">
                 <svg viewBox="0 0 24 24" focusable="false">
@@ -1017,6 +1232,34 @@ export function MapPage() {
           ))}
         </div>
 
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Caças do Bret no mapa">
+          <button
+            type="button"
+            className={`chip chip--btn hunt-chip ${huntsOnly ? 'is-active' : ''}`}
+            onClick={() => {
+              setHuntsOnly((v) => !v)
+              setRandyOnly(false)
+              setCat('all')
+              setService(null)
+              setSelectedId(null)
+              setSelectedRandyId(null)
+              setSelectedHuntId(null)
+            }}
+            aria-pressed={huntsOnly}
+            title="Mostra no mapa as 23 zonas de caça do Bret: 15 Target Decks + 8 lendários extras"
+          >
+            <span className="chip-ico chip-ico--hunt" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_HUNT_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            Caças do Bret ({HUNT_MAP_SPOTS.length})
+          </button>
+          <span className="small muted" style={{ alignSelf: 'center' }}>
+            {huntsDoneCount} de {HUNT_MAP_SPOTS.length} já caçadas · toque num pino para a ficha
+          </span>
+        </div>
+
         <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Mostrar só pendentes">
           <button
             type="button"
@@ -1024,9 +1267,11 @@ export function MapPage() {
             onClick={() => setHideFound((v) => !v)}
             aria-pressed={hideFound}
             title={
-              randyOnly
-                ? 'Esconde os carros do Randy já entregues'
-                : 'Esconde os lugares já marcados como encontrados (e os carros do Randy já entregues)'
+              huntsOnly
+                ? 'Esconde as caças do Bret já marcadas como feitas'
+                : randyOnly
+                  ? 'Esconde os carros do Randy já entregues'
+                  : 'Esconde os lugares já marcados como encontrados (e os carros do Randy já entregues)'
             }
           >
             <span className="chip-ico chip-ico--all" aria-hidden="true">
@@ -1034,9 +1279,11 @@ export function MapPage() {
                 <path d={MAP_HIDE_ICON} fill="currentColor" />
               </svg>
             </span>
-            {randyOnly
-              ? `Só não entregues (${visibleRandy.length})`
-              : `Só não encontrados (${PLACES.length - foundCount})`}
+            {huntsOnly
+              ? `Só não caçadas (${HUNT_MAP_SPOTS.length - huntsDoneCount})`
+              : randyOnly
+                ? `Só não entregues (${visibleRandy.length})`
+                : `Só não encontrados (${PLACES.length - foundCount})`}
           </button>
         </div>
 
@@ -1049,6 +1296,7 @@ export function MapPage() {
               className={`chip chip--btn ${service === f.id ? 'is-active' : ''}`}
               onClick={() => {
                 setRandyOnly(false)
+                setHuntsOnly(false)
                 setService(service === f.id ? null : f.id)
               }}
               aria-pressed={service === f.id}
@@ -1122,18 +1370,28 @@ export function MapPage() {
                   scale={view.scale}
                   showIcons={showRandyIcons}
                 />
+                <HuntMarkerLayer
+                  spots={visibleHunts}
+                  done={huntsDoneSet}
+                  selectedHuntId={selectedHuntId}
+                  scale={view.scale}
+                />
               </div>
             </div>
 
-            {popup && (selected || selectedRandy) && (
+            {popup && (selected || selectedRandy || selectedHunt) && (
               <div
                 className={`map-popup ${popup.below ? 'map-popup--below' : ''}`}
                 style={popup.style}
                 role="dialog"
                 aria-label={
-                  selected ? `Informações de ${selected.n}` : `Informações de ${selectedRandy?.name ?? 'carro do Randy'}`
+                  selected
+                    ? `Informações de ${selected.n}`
+                    : selectedRandy
+                      ? `Informações de ${selectedRandy.name}`
+                      : `Informações de ${selectedHunt?.label ?? 'caça do Bret'}`
                 }
-                data-popup-for={selected ? selected.id : selectedRandy?.id}
+                data-popup-for={selected ? selected.id : selectedRandy ? selectedRandy.id : selectedHunt?.id}
               >
                 {selected ? (
                   <>
@@ -1222,6 +1480,55 @@ export function MapPage() {
                       </button>
                     </div>
                   </>
+                ) : selectedHunt ? (
+                  <>
+                    <div className="map-popup__head">
+                      <span
+                        className="map-popup__icon map-popup__icon--hunt"
+                        style={{ background: HUNT_COLORS[selectedHunt.kind] }}
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 24 24" focusable="false">
+                          <path d={MAP_HUNT_ICON} fill="currentColor" />
+                        </svg>
+                      </span>
+                      <div className="map-popup__body">
+                        <strong className="map-popup__title">{selectedHunt.label}</strong>
+                        <span className="map-popup__meta">
+                          {selectedHunt.kind === 'legendary' ? 'Caça lendária' : 'Target Deck'} ·{' '}
+                          {selectedHunt.weaponName}
+                          {selectedHunt.secret ? ' · secreto' : ''}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="map-popup__close"
+                        onClick={() => setSelectedHuntId(null)}
+                        aria-label="Fechar balão da caça"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <p className="map-popup__where">
+                      📍 {selectedHunt.region}
+                      {selectedHuntDone ? ' · ✓ caçado' : ''}
+                    </p>
+                    <div className="map-popup__actions">
+                      <a className="btn btn--sm btn--brand" href={selectedHunt.href}>
+                        Ficha e dicas
+                      </a>
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${selectedHuntDone ? 'btn--ok' : ''}`}
+                        onClick={() => setHuntDone(selectedHunt.id, !selectedHuntDone)}
+                      >
+                        {selectedHuntDone ? '✓ Caçado' : 'Marcar caçado'}
+                      </button>
+                      <button type="button" className="btn btn--sm" onClick={scrollToDetail}>
+                        Detalhes ↓
+                      </button>
+                    </div>
+                  </>
                 ) : null}
               </div>
             )}
@@ -1250,9 +1557,9 @@ export function MapPage() {
           <div className="map-hint" aria-hidden="true">
             {hintText} · {Math.round(view.scale * 100)}% de zoom
           </div>
-          {!randyOnly && visiblePlaces.length === 0 && (
+          {((!randyOnly && !huntsOnly && visiblePlaces.length === 0) || (huntsOnly && visibleHunts.length === 0)) && (
             <div className="map-empty" role="status">
-              <strong>Nenhum lugar combina esses filtros.</strong>
+              <strong>{huntsOnly ? 'Todas as caças do Bret já foram marcadas.' : 'Nenhum lugar combina esses filtros.'}</strong>
               <button
                 type="button"
                 className="btn btn--sm"
@@ -1262,7 +1569,7 @@ export function MapPage() {
                   setHideFound(false)
                 }}
               >
-                Limpar filtros
+                {huntsOnly ? 'Mostrar todas as caças' : 'Limpar filtros'}
               </button>
             </div>
           )}
@@ -1277,6 +1584,8 @@ export function MapPage() {
               className="chip chip--btn"
               onClick={() => {
                 setRandyOnly(false)
+                setHuntsOnly(false)
+                setSelectedHuntId(null)
                 setService(null)
                 if (cat !== 'all' && qp.place.c !== cat) setCat('all')
                 selectAndCenter(qp.place, true)
@@ -1301,7 +1610,70 @@ export function MapPage() {
       </section>
 
       <section className="card map-detail" aria-live="polite">
-        {selectedRandy ? (
+        {selectedHunt ? (
+          <>
+            <div className="sec-head" style={{ marginBottom: 6 }}>
+              <div>
+                <p className="map-detail__cat" style={{ color: HUNT_COLORS[selectedHunt.kind] }}>
+                  <span className="suggest__dot" style={{ background: HUNT_COLORS[selectedHunt.kind] }} aria-hidden="true" />
+                  {selectedHunt.kind === 'legendary' ? 'Caça lendária' : 'Target Deck'} · {selectedHunt.weaponName}
+                  {selectedHunt.secret ? ' · secreto (sem dica)' : ''}
+                </p>
+                <h2 className="h2" style={{ margin: 0 }}>
+                  {selectedHunt.label}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => setSelectedHuntId(null)}
+                aria-label="Fechar detalhes da caça"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="small" style={{ marginBottom: 6 }}>
+              <strong>📍 Onde caçar:</strong> {selectedHunt.where}
+            </p>
+            <p className="small muted" style={{ marginBottom: 6 }}>
+              {selectedHunt.region} · 💰 {selectedHunt.pay}
+              {selectedHuntPos ? ` · mapa: X ${Math.round(selectedHunt.x)} m · Y ${Math.round(selectedHunt.y)} m` : ''}
+            </p>
+            {selectedHunt.animals && (
+              <p className="small muted" style={{ marginBottom: 6 }}>
+                <strong>Alvos:</strong> {selectedHunt.animals.join(' · ')}
+              </p>
+            )}
+            <ul className="tips" style={{ marginTop: 6 }}>
+              {selectedHunt.tips.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+            <div className="row wrap" style={{ marginTop: 10 }}>
+              <a className="btn btn--sm btn--brand" href={selectedHunt.href}>
+                📖 Ficha completa e dicas →
+              </a>
+              <button
+                type="button"
+                className={`btn btn--sm ${selectedHuntDone ? 'btn--ok' : ''}`}
+                onClick={() => setHuntDone(selectedHunt.id, !selectedHuntDone)}
+              >
+                {selectedHuntDone ? '✓ Caçado — desmarcar' : 'Marcar como caçado'}
+              </button>
+              <button type="button" className="btn btn--sm" onClick={() => selectHunt(selectedHunt.id)}>
+                Centralizar
+              </button>
+              <button
+                type="button"
+                className={`btn btn--sm ${copiedLink ? 'btn--ok' : ''}`}
+                onClick={() => copyMapLink(`hunt=${selectedHunt.id}`)}
+                aria-label={`Copiar link da caça ${selectedHunt.label} no mapa`}
+              >
+                {copiedLink ? '✓ Link copiado' : '🔗 Copiar link'}
+              </button>
+            </div>
+          </>
+        ) : selectedRandy ? (
           <>
             <div className="sec-head" style={{ marginBottom: 6 }}>
               <div>
@@ -1413,8 +1785,9 @@ export function MapPage() {
         ) : (
           <p className="small muted" style={{ margin: 0 }}>
             Toque em um ponto do mapa, busque um lugar ou toque em um <strong>losango dourado</strong> para ver um carro
-            do Randy. Marque lugares como encontrados para acompanhar sua exploração — <strong>{foundCount}</strong> de{' '}
-            {PLACES.length} já marcados.
+            do Randy. O chip <strong>Caças do Bret</strong> mostra os Target Decks e lendários (com arma e dicas). Marque
+            lugares como encontrados para acompanhar sua exploração — <strong>{foundCount}</strong> de {PLACES.length} já
+            marcados.
           </p>
         )}
         {foundCount > 0 && (
@@ -1438,6 +1811,27 @@ export function MapPage() {
       <section className="card">
         <h2 className="h2">Legenda do mapa</h2>
         <ul className="legend">
+          <li>
+            <span className="legend__pin legend__pin--hunt" style={{ background: HUNT_COLORS.deck }} aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_HUNT_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            Target Decks do Bret <span className="muted">({HUNT_MAP_SPOTS.filter((s) => s.kind === 'deck').length})</span>
+          </li>
+          <li>
+            <span
+              className="legend__pin legend__pin--hunt"
+              style={{ background: HUNT_COLORS.legendary }}
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d={MAP_HUNT_ICON} fill="currentColor" />
+              </svg>
+            </span>
+            Caças lendárias extras{' '}
+            <span className="muted">({HUNT_MAP_SPOTS.filter((s) => s.kind === 'legendary').length})</span>
+          </li>
           <li>
             <span className="legend__pin legend__pin--randy" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">

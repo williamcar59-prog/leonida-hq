@@ -8,6 +8,20 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.16.0',
+    date: '23/12/2026',
+    title: 'Nova aba Caças lendárias: 15 Target Decks, animais Snapmatic, mapa e dicas para carcaça Pristine',
+    items: [
+      'Nova aba Caças (no menu, entre Randy e Mapa): 26 fichas completas — os 15 Target Decks de Bret Vogel (38 animais, todos contam para 100%) e os 11 animais lendários/notáveis Snapmatic (9 com dica do Bret, sendo 3 os decks 13–15, mais 2 secretos: Karkinos e Pantera de Gangue). Cada ficha mostra onde caçar, animais e variantes raras, arma recomendada, valores Pristine/Good, recompensa e dicas específicas.',
+      'Guia da carcaça perfeita (Pristine): 5 passos (estudar, arma certa, Focus no ponto vermelho, tiro de longe, sem explosivos), tabela das 3 armas (SM-69, W-22 e Mediator) e dicas de entrega (Hunter Drop Off, foto para animais grandes, noite/chuva, roupa camuflada do Deck 4, Bret’s Rebel no Deck 15). Filtros Todos / Target Decks / Lendários / Só pendentes, progresso 0/15 e 0/11 e links diretos #/cacas?deck=N e #/cacas?hunt=<id>.',
+      'Progresso salvo no perfil (huntsDone, viaja no backup JSON e no link de transferência; validado na importação; perfis antigos ganham lista vazia). Decks 13–15 e Pantera/Coiote/Raposa Branca são ligados: marcar um marca o outro. Dá para marcar direto na ficha, no balão do mapa ou no cartão de detalhes do mapa.',
+      'Mapa: novo chip “Caças do Bret (23)” (15 Target Decks + 8 lendários extras) com pinos de pata (laranja = decks; verde = lendários), filtro “Só não caçadas”, balão e cartão de detalhes com dicas, “Ficha e dicas”, “Marcar caçado” e Copiar link. Links #/mapa?cacas=1 e #/mapa?hunt=<id>; a busca do mapa e a busca global (novo filtro de tipo “Caças”) encontram decks e lendários. Legenda ganhou os dois pinos.',
+      'Início: atalho “Caças lendárias” na grade Explorar. Aba 100%: o contador “Caçadas do Bret (Target Decks)” agora aponta para a nova aba (“Ver caças lendárias”).',
+      'Coordenadas das 23 zonas são aproximadas (região/ilha descrita pelos guias; o jogo marca a área roxa exata quando o deck está ativo). Fontes: PowerPyx, XboxPlay, GameChecklists, DamnModz, TechTudo, GTA6.house e GameRant.',
+      'Testes: unidade para os 15 decks/38 animais/11 lendários/23 pontos, vínculo deck ↔ lendário, validação de huntsDone e busca (79 testes) e QA novo (qa14) cobrindo a aba, guia, filtros, links diretos, progresso, mapa de caças (pinos, balão, ações, deep links, busca), busca global e mobile.',
+    ],
+  },
+  {
     version: '0.15.0',
     date: '22/12/2026',
     title: 'Aba Configurações com tudo do app e ajuste de tela (80% a 150%)',

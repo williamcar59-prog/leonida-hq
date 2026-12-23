@@ -56,7 +56,8 @@ export const counters100: CounterItem[] = [
     id: 'bret-hunts',
     label: 'Caçadas do Bret (Target Decks)',
     target: 15,
-    hint: '15 caçadas da strand Veteran Hunted (Fair Game) — recompensa a variante Killtelligence SM-69.',
+    hint: '15 caçadas da strand Veteran Hunted (Fair Game) - recompensa a variante Killtelligence SM-69. Veja onde e como fazer Pristine na aba Caças.',
+    link: { href: '#/cacas', label: 'Ver caças lendárias' },
   },
   {
     id: 'strands',

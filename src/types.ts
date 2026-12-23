@@ -54,6 +54,8 @@ export interface Profile {
   mapFound: string[]
   /** Ids dos carros do Randy já entregues (prefixo randy-). */
   randyDone: string[]
+  /** Ids dos Target Decks (deck-1…deck-15) e lendários (leg-…) já caçados. */
+  huntsDone: string[]
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState

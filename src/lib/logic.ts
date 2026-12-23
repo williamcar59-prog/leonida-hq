@@ -1,5 +1,6 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
 import { isChoiceId, isChoiceSide } from '../data/choices'
+import { isHuntId } from '../data/huntsMeta'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
@@ -243,6 +244,17 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // huntsDone: Target Decks e animais lendários já caçados (somente ids conhecidos).
+  const huntsDone: string[] = []
+  if (Array.isArray(raw.huntsDone)) {
+    const seenHunts = new Set<string>()
+    for (const id of raw.huntsDone.slice(0, 100)) {
+      if (typeof id !== 'string' || seenHunts.has(id) || !isHuntId(id)) continue
+      seenHunts.add(id)
+      huntsDone.push(id)
+    }
+  }
+
   const missions: Record<string, MissionStatus> = {}
   if (isObj(raw.missions)) {
     for (const [k, v] of Object.entries(raw.missions)) {
@@ -339,6 +351,7 @@ export function validateProfile(raw: unknown): Profile | null {
     myCars,
     mapFound,
     randyDone,
+    huntsDone,
     missions,
     missed,
     money,

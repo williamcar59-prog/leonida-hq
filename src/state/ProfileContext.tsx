@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
 import { isChoiceId } from '../data/choices'
+import { isHuntId, linkedHuntIds } from '../data/huntsMeta'
 import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
 import type { ChoiceSide, MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
@@ -44,6 +45,7 @@ interface ProfileContextValue {
   setMapFound: (placeId: string, found: boolean) => void
   clearMapFound: () => void
   setRandyDone: (id: string, done: boolean) => void
+  setHuntDone: (id: string, done: boolean) => void
   setChecklistCounter: (id: string, value: number) => void
   setChecklistCheck: (id: string, done: boolean) => void
   setChoice: (id: string, side: ChoiceSide | null) => void
@@ -223,6 +225,26 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const setHuntDone = useCallback((id: string, done: boolean) => {
+    if (!isHuntId(id)) return
+    const ids = linkedHuntIds(id)
+    setProfile((p) => {
+      const cur = new Set(p.huntsDone ?? [])
+      let changed = false
+      for (const x of ids) {
+        if (done && !cur.has(x)) {
+          cur.add(x)
+          changed = true
+        } else if (!done && cur.has(x)) {
+          cur.delete(x)
+          changed = true
+        }
+      }
+      if (!changed) return p
+      return { ...p, origin: 'proprio', huntsDone: [...cur] }
+    })
+  }, [setProfile])
+
   const setChecklistCounter = useCallback((id: string, value: number) => {
     setProfile((p) => {
       const next = clampCounter(id, value)
@@ -341,6 +363,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setMapFound,
       clearMapFound,
       setRandyDone,
+      setHuntDone,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,
@@ -375,6 +398,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setMapFound,
       clearMapFound,
       setRandyDone,
+      setHuntDone,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,
