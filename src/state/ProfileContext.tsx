@@ -2,7 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
 import { isChoiceId } from '../data/choices'
-import { isHuntId, linkedHuntIds } from '../data/huntsMeta'
+import {
+  HUNT_ANIMAL_DECK,
+  HUNT_DECK_ANIMALS,
+  HUNT_DECK_IDS,
+  isHuntAnimalId,
+  isHuntId,
+  linkedHuntIds,
+} from '../data/huntsMeta'
 import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
 import type { ChoiceSide, MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
@@ -46,6 +53,7 @@ interface ProfileContextValue {
   clearMapFound: () => void
   setRandyDone: (id: string, done: boolean) => void
   setHuntDone: (id: string, done: boolean) => void
+  setAnimalHunted: (animalId: string, done: boolean) => void
   setChecklistCounter: (id: string, value: number) => void
   setChecklistCheck: (id: string, done: boolean) => void
   setChoice: (id: string, side: ChoiceSide | null) => void
@@ -55,6 +63,21 @@ interface ProfileContextValue {
 }
 
 const Ctx = createContext<ProfileContextValue | null>(null)
+
+function sameSet(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const v of a) if (!b.has(v)) return false
+  return true
+}
+
+/** Mantém o contador do checklist de 100% (“Caçadas do Bret”) igual aos decks concluídos. */
+function syncBretCounter(p: Profile, hunts: string[]): Profile {
+  const deckDone = HUNT_DECK_IDS.filter((d) => linkedHuntIds(d).some((x) => hunts.includes(x))).length
+  const counters = { ...p.checklist.counters }
+  if (deckDone > 0) counters['bret-hunts'] = deckDone
+  else delete counters['bret-hunts']
+  return { ...p, checklist: { ...p.checklist, counters } }
+}
 
 function newId(): string {
   try {
@@ -227,25 +250,64 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const setHuntDone = useCallback((id: string, done: boolean) => {
     if (!isHuntId(id)) return
-    const ids = linkedHuntIds(id)
     setProfile((p) => {
       const cur = new Set(p.huntsDone ?? [])
-      let changed = false
-      for (const x of ids) {
-        if (done && !cur.has(x)) {
-          cur.add(x)
-          changed = true
-        } else if (!done && cur.has(x)) {
-          cur.delete(x)
-          changed = true
+      const animals = new Set(p.huntedAnimals ?? [])
+      const initH = new Set(cur)
+      const initA = new Set(animals)
+      for (const linked of linkedHuntIds(id)) {
+        if (done) cur.add(linked)
+        else cur.delete(linked)
+        if (linked.startsWith('deck-')) {
+          for (const x of linkedHuntIds(linked)) {
+            if (done) cur.add(x)
+            else cur.delete(x)
+          }
+          for (const a of HUNT_DECK_ANIMALS[linked] ?? []) {
+            if (done) animals.add(a)
+            else animals.delete(a)
+          }
         }
       }
-      if (!changed) return p
-      return { ...p, origin: 'proprio', huntsDone: [...cur] }
+      if (sameSet(cur, initH) && sameSet(animals, initA)) return p
+      const huntsNext = [...cur]
+      return syncBretCounter(
+        { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
+        huntsNext,
+      )
+    })
+  }, [setProfile])
+
+  const setAnimalHunted = useCallback((animalId: string, done: boolean) => {
+    if (!isHuntAnimalId(animalId)) return
+    const deck = HUNT_ANIMAL_DECK[animalId]
+    if (!deck) return
+    setProfile((p) => {
+      const cur = new Set(p.huntsDone ?? [])
+      const animals = new Set(p.huntedAnimals ?? [])
+      const initH = new Set(cur)
+      const initA = new Set(animals)
+      if (done) animals.add(animalId)
+      else animals.delete(animalId)
+      const ids = HUNT_DECK_ANIMALS[deck] ?? []
+      const complete = ids.length > 0 && ids.every((a) => animals.has(a))
+      if (complete && done) {
+        for (const x of linkedHuntIds(deck)) cur.add(x)
+      } else {
+        for (const x of linkedHuntIds(deck)) cur.delete(x)
+      }
+      if (sameSet(cur, initH) && sameSet(animals, initA)) return p
+      const huntsNext = [...cur]
+      return syncBretCounter(
+        { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
+        huntsNext,
+      )
     })
   }, [setProfile])
 
   const setChecklistCounter = useCallback((id: string, value: number) => {
+    // “Caçadas do Bret” é automático (decks concluídos na aba Caças); não aceita edição manual.
+    if (id === 'bret-hunts') return
     setProfile((p) => {
       const next = clampCounter(id, value)
       const prev = p.checklist.counters[id] ?? 0
@@ -364,6 +426,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       clearMapFound,
       setRandyDone,
       setHuntDone,
+      setAnimalHunted,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,
@@ -399,6 +462,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       clearMapFound,
       setRandyDone,
       setHuntDone,
+      setAnimalHunted,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,

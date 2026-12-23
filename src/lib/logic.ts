@@ -1,6 +1,6 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
 import { isChoiceId, isChoiceSide } from '../data/choices'
-import { isHuntId } from '../data/huntsMeta'
+import { HUNT_DECK_ANIMALS, isHuntAnimalId, isHuntId, linkedHuntIds } from '../data/huntsMeta'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
@@ -255,6 +255,26 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // huntedAnimals: animais individuais dos decks já caçados (somente ids conhecidos).
+  const huntedAnimals: string[] = []
+  if (Array.isArray(raw.huntedAnimals)) {
+    const seenAnimals = new Set<string>()
+    for (const id of raw.huntedAnimals.slice(0, 100)) {
+      if (typeof id !== 'string' || seenAnimals.has(id) || !isHuntAnimalId(id)) continue
+      seenAnimals.add(id)
+      huntedAnimals.push(id)
+    }
+  } else {
+    // Perfis da v0.16.0 (sem huntedAnimals): os animais dos decks já concluídos entram marcados.
+    for (const id of huntsDone) {
+      for (const linked of linkedHuntIds(id)) {
+        const animals = HUNT_DECK_ANIMALS[linked]
+        if (!animals) continue
+        for (const a of animals) if (!huntedAnimals.includes(a)) huntedAnimals.push(a)
+      }
+    }
+  }
+
   const missions: Record<string, MissionStatus> = {}
   if (isObj(raw.missions)) {
     for (const [k, v] of Object.entries(raw.missions)) {
@@ -352,6 +372,7 @@ export function validateProfile(raw: unknown): Profile | null {
     mapFound,
     randyDone,
     huntsDone,
+    huntedAnimals,
     missions,
     missed,
     money,

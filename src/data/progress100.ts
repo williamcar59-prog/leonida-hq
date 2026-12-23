@@ -9,6 +9,8 @@ export interface CounterItem {
   label: string
   target: number
   hint: string
+  /** Preenchido automaticamente por outra tela (ex.: bret-hunts pela aba Caças). */
+  auto?: boolean
   link?: { href: string; label: string }
 }
 
@@ -56,7 +58,8 @@ export const counters100: CounterItem[] = [
     id: 'bret-hunts',
     label: 'Caçadas do Bret (Target Decks)',
     target: 15,
-    hint: '15 caçadas da strand Veteran Hunted (Fair Game) - recompensa a variante Killtelligence SM-69. Veja onde e como fazer Pristine na aba Caças.',
+    auto: true,
+    hint: '15 caçadas da strand Veteran Hunted (Fair Game) - recompensa a variante Killtelligence SM-69. Contador automático: marque os Target Decks (ou os 38 animais) na aba Caças; aqui ele só acompanha.',
     link: { href: '#/cacas', label: 'Ver caças lendárias' },
   },
   {

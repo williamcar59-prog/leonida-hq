@@ -4337,6 +4337,87 @@ a.pill--profile:hover {
   border-color: rgba(255, 209, 102, 0.35);
   background: rgba(255, 209, 102, 0.08);
 }
+.hunt-animals li.is-hunted {
+  background: rgba(67, 224, 160, 0.08);
+  border-color: rgba(67, 224, 160, 0.34);
+}
+.hunt-animals li.is-hunted .hunt-animal__name {
+  color: var(--ok);
+  text-decoration: line-through;
+  text-decoration-color: rgba(67, 224, 160, 0.55);
+}
+.hunt-animal__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  cursor: pointer;
+}
+.hunt-animal__check input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ok);
+  cursor: pointer;
+}
+.hunt-card__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.hunt-card__main {
+  min-width: 0;
+}
+.hunt-mini {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  aspect-ratio: 2 / 1;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.hunt-mini:hover,
+.hunt-mini:focus-visible {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+.hunt-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hunt-mini--legendary {
+  border-color: rgba(157, 255, 122, 0.32);
+}
+.hunt-mini__cap {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #f4f1ff;
+  background: rgba(8, 6, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+@media (min-width: 721px) {
+  .hunt-card__cols {
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 14px;
+  }
+}
+.hunt-progress__item[data-progress='animals'] .hunt-progress__top strong {
+  color: #ffd166;
+}
 .hunt-card__reward {
   margin: 9px 0 0;
   font-size: 0.82rem;

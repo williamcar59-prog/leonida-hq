@@ -129,6 +129,19 @@ export function Progress100() {
                   <div className="progress__fill" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="p100-item__controls">
+                  {c.auto ? (
+                    <>
+                      <span className="small muted">
+                        Automático: acompanha os Target Decks concluídos na aba Caças.
+                      </span>
+                      {c.link && (
+                        <a className="p100-item__link" href={c.link.href}>
+                          {c.link.label} →
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <>
                   <button
                     type="button"
                     className="stepbtn p100-btn"
@@ -183,6 +196,8 @@ export function Progress100() {
                     <a className="p100-item__link" href={c.link.href}>
                       {c.link.label} →
                     </a>
+                  )}
+                    </>
                   )}
                 </div>
               </li>

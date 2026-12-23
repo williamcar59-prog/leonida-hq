@@ -56,6 +56,8 @@ export interface Profile {
   randyDone: string[]
   /** Ids dos Target Decks (deck-1…deck-15) e lendários (leg-…) já caçados. */
   huntsDone: string[]
+  /** Ids dos animais individuais dos Target Decks já caçados (animal-…; 38 no total). */
+  huntedAnimals: string[]
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState

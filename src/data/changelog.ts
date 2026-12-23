@@ -8,6 +8,20 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.17.0',
+    date: '23/12/2026',
+    title: 'Caças 2.0: checklist dos 38 animais, contador automático no 100%, mini-mapas nas fichas e zonas aproximadas no mapa',
+    items: [
+      'Checklist individual dos 38 animais dos Target Decks: cada bicho ganhou caixa de seleção (marcar “Cariacu Macho”, “Javali Selvagem”, etc. fica salvo no perfil em huntedAnimals). Marcar todos os animais de um deck conclui o deck automaticamente; desmarcar um reabre o deck. Os decks 13–15 continuam ligados ao lendário correspondente (Pantera, Coiote e Raposa Branca).',
+      'Novo indicador “Animais dos decks (checklist) 0/38” no topo da aba Caças, ao lado de Target Decks 0/15 e Animais lendários 0/11. O campo huntedAnimals viaja no backup JSON e no link de transferência; perfis da v0.16.0 migram os animais dos decks já concluídos e uma lista vazia é respeitada.',
+      'Na aba 100%, o contador “Caçadas do Bret (Target Decks)” virou automático: acompanha os decks concluídos na aba Caças (não tem mais − / + / campo / Marcar tudo) e traz o link “Ver caças lendárias”.',
+      'Miniaturas do mapa em todas as 26 fichas (15 decks + 11 lendários): recorte de 440×220 do mapa de Leonida com o pino da caça e o círculo tracejado da zona aproximada, clique para abrir #/mapa?hunt=<id>. No celular fica abaixo do texto; no desktop, à direita.',
+      'Novos filtros na aba Caças: arma (SM-69, W-22 ou Mediator), “Só noturnos” e “Só raros/variantes”, combináveis com Todos / Target Decks / Lendários / Só pendentes, com botão “Limpar filtros” e contagem de decks/lendários que combinam. Links diretos ?deck=N e ?hunt=<id> limpam os filtros antes de destacar a ficha.',
+      'Mapa: o modo Caças do Bret agora desenha círculos tracejados com a área aproximada de busca ao redor dos 23 pinos (raio de 88 px do atlas ≈ 235 m para Target Decks e 70 px ≈ 185 m para os lendários extras), com realce no pino selecionado e traço mais discreto nos já caçados. Texto de ajuda atualizado.',
+      'Testes: unidade para os 38 ids de animais, vínculo deck ↔ lendário, validação/migração de huntedAnimals e contador automático (82 testes) e QA novo (qa15) cobrindo checklist, contador automático, miniaturas, filtros, zonas no mapa e mobile.',
+    ],
+  },
+  {
     version: '0.16.0',
     date: '23/12/2026',
     title: 'Nova aba Caças lendárias: 15 Target Decks, animais Snapmatic, mapa e dicas para carcaça Pristine',

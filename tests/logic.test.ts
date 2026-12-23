@@ -44,8 +44,10 @@ import { RANDY_CARS, isRandyCarId, randyAfter, randyById, randyRules } from '../
 import { missionTips } from '../src/data/missionTips'
 import { normalizarEscala, ESCALA_MAX, ESCALA_MIN, ESCALA_PADRAO } from '../src/lib/escala'
 import {
+  HUNT_ANIMALS,
   HUNT_MAP_SPOTS,
   HUNT_SPOT_BY_ID,
+  HUNT_ZONE_RADIUS,
   LEGENDARY_ANIMALS,
   MAP_HUNT_ICON,
   TARGET_DECKS,
@@ -53,6 +55,13 @@ import {
   isHuntId,
   linkedHuntIds,
 } from '../src/data/hunts'
+import {
+  HUNT_ANIMAL_DECK,
+  HUNT_ANIMAL_IDS,
+  HUNT_DECK_ANIMALS,
+  LEGENDARY_BY_DECK,
+  isHuntAnimalId,
+} from '../src/data/huntsMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
   countRoadmapSteps,
@@ -1205,6 +1214,77 @@ describe('caças lendárias (Bret Vogel)', () => {
     expect(p?.huntsDone).toEqual(['deck-1', 'leg-karkinos', 'deck-13'])
     // Perfis antigos sem huntsDone ganham lista vazia.
     expect(validateProfile({ ...makeCleanProfile(), huntsDone: undefined })?.huntsDone).toEqual([])
+  })
+
+  it('checklist dos 38 animais: ids únicos, estáveis e ligados ao deck', () => {
+    expect(HUNT_ANIMALS).toHaveLength(38)
+    expect(HUNT_ANIMAL_IDS).toHaveLength(38)
+    expect(new Set(HUNT_ANIMAL_IDS).size).toBe(38)
+    for (const a of HUNT_ANIMALS) {
+      expect(a.id, a.en).toMatch(/^animal-[a-z0-9-]+$/)
+      expect(isHuntAnimalId(a.id), a.id).toBe(true)
+      expect(HUNT_DECK_ANIMALS[a.deckId], a.id).toContain(a.id)
+      expect(HUNT_ANIMAL_DECK[a.id], a.id).toBe(a.deckId)
+    }
+    expect(HUNT_DECK_ANIMALS['deck-1']).toEqual(['animal-whitetail-buck', 'animal-whitetail-doe'])
+    expect(HUNT_DECK_ANIMALS['deck-13']).toEqual(['animal-unique-panther'])
+    expect(HUNT_DECK_ANIMALS['deck-14']).toEqual(['animal-unique-coyote'])
+    expect(HUNT_DECK_ANIMALS['deck-15']).toEqual(['animal-unique-white-fox'])
+    expect(Object.keys(HUNT_DECK_ANIMALS)).toHaveLength(15)
+    expect(isHuntAnimalId('animal-fake')).toBe(false)
+    expect(isHuntAnimalId('deck-1')).toBe(false)
+    // Todo deck tem pelo menos um animal e todo animal tem arma/valor coerentes.
+    for (const d of TARGET_DECKS) {
+      const ids = HUNT_DECK_ANIMALS[d.id]
+      expect(ids, d.id).toHaveLength(d.animals.length)
+      expect(ids.every((id) => isHuntAnimalId(id)), d.id).toBe(true)
+    }
+    // Círculos das zonas aproximadas no mapa (raios em pixels do atlas).
+    expect(HUNT_ZONE_RADIUS.deck).toBeGreaterThan(HUNT_ZONE_RADIUS.legendary)
+    expect(HUNT_ZONE_RADIUS.legendary).toBeGreaterThan(30)
+    expect(HUNT_ZONE_RADIUS.deck).toBeLessThan(140)
+    // Vínculo deck 13–15 ↔ lendário correspondente.
+    expect(LEGENDARY_BY_DECK['deck-13']).toBe('leg-panther')
+    expect(LEGENDARY_BY_DECK['deck-14']).toBe('leg-coyote')
+    expect(LEGENDARY_BY_DECK['deck-15']).toBe('leg-white-fox')
+  })
+
+  it('valida huntedAnimals no perfil, migra decks concluídos e aceita lista vazia', () => {
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      huntedAnimals: [
+        'animal-whitetail-buck',
+        'animal-whitetail-buck',
+        'animal-unique-white-fox',
+        'animal-fake',
+        42,
+        'deck-1',
+      ],
+    })
+    expect(p?.huntedAnimals).toEqual(['animal-whitetail-buck', 'animal-unique-white-fox'])
+    // Lista vazia explícita é respeitada (mesmo com deck concluído).
+    const empty = validateProfile({
+      ...makeCleanProfile(),
+      huntsDone: ['deck-1'],
+      huntedAnimals: [],
+    })
+    expect(empty?.huntedAnimals).toEqual([])
+    // Perfil da v0.16.0 (sem o campo): animais dos decks concluídos entram marcados.
+    const old = validateProfile({
+      ...makeCleanProfile(),
+      huntsDone: ['deck-1', 'leg-karkinos', 'deck-15'],
+      huntedAnimals: undefined,
+    })
+    expect(old?.huntedAnimals.sort()).toEqual(
+      ['animal-whitetail-buck', 'animal-whitetail-doe', 'animal-unique-white-fox'].sort(),
+    )
+  })
+
+  it('contador de 100% “Caçadas do Bret” é automático na tela de progresso', () => {
+    const bret = counters100.find((c) => c.id === 'bret-hunts')
+    expect(bret?.target).toBe(15)
+    expect(bret?.auto).toBe(true)
+    expect(counters100.filter((c) => c.auto).map((c) => c.id)).toEqual(['bret-hunts'])
   })
 
   it('busca global acha deck e animal lendário e filtra pelo tipo caça', () => {

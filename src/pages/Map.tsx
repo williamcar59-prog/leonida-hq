@@ -23,6 +23,7 @@ import {
   HUNT_COLORS,
   HUNT_MAP_SPOTS,
   HUNT_SPOT_BY_ID,
+  HUNT_ZONE_RADIUS,
   MAP_HUNT_ICON,
   isHuntDone,
 } from '../data/hunts'
@@ -332,7 +333,7 @@ interface HuntMarkerLayerProps {
   scale: number
 }
 
-/** Pinos das caças do Bret (15 Target Decks + 8 lendários extras): pata sobre círculo. */
+/** Camada das caças do Bret: área aproximada (círculo tracejado) + pata sobre círculo. */
 const HuntMarkerLayer = memo(function HuntMarkerLayer({
   spots,
   done,
@@ -349,6 +350,32 @@ const HuntMarkerLayer = memo(function HuntMarkerLayer({
       aria-hidden="true"
       focusable="false"
     >
+      <g className="hunt-zones" aria-hidden="true">
+        {spots.map((s) => {
+          const pos = huntAtlas.get(s.id)
+          if (!pos) return null
+          const isSel = s.id === selectedHuntId
+          const isDone = done.has(s.id)
+          const color = HUNT_COLORS[s.kind]
+          return (
+            <circle
+              key={`zone-${s.id}`}
+              className="hunt-zone"
+              data-zone-for={s.id}
+              cx={pos.u}
+              cy={pos.v}
+              r={HUNT_ZONE_RADIUS[s.kind]}
+              fill={color}
+              fillOpacity={isDone ? 0.04 : isSel ? 0.16 : 0.09}
+              stroke={color}
+              strokeOpacity={isDone ? 0.3 : isSel ? 1 : 0.66}
+              strokeWidth={isSel ? 5 : 3}
+              strokeDasharray={isSel ? undefined : '11 9'}
+              pointerEvents="none"
+            />
+          )
+        })}
+      </g>
       {spots.map((s) => {
         const pos = huntAtlas.get(s.id)
         if (!pos) return null
@@ -1019,7 +1046,8 @@ export function MapPage() {
             ele. Use <strong>Copiar link</strong> para compartilhar um lugar. Os <strong>losangos dourados</strong> são os{' '}
             {RANDY_CARS.length} carros do Randy — toque neles para ver o balão e abrir as dicas de roubo. O chip{' '}
             <strong>Caças do Bret</strong> mostra as {HUNT_MAP_SPOTS.length} zonas de caça (15 Target Decks + 8 lendários
-            extras) com dica de arma e link para a ficha completa. O botão de <strong>tela cheia</strong> (⛶) amplia o mapa
+            extras), cada uma com um <strong>círculo tracejado</strong> da área aproximada de busca, dica de arma e link
+            para a ficha completa. O botão de <strong>tela cheia</strong> (⛶) amplia o mapa
             no celular; seus filtros e a posição ficam lembrados ao voltar para esta aba.
           </p>
         </details>

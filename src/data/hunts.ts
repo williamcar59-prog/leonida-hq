@@ -79,6 +79,8 @@ export const HUNT_DELIVERY_TIPS: string[] = [
 ]
 
 export interface HuntAnimal {
+  /** Id estável gerado do nome em inglês (`animal-whitetail-buck` etc.). */
+  id: string
   /** Nome em PT-BR (exibição). */
   name: string
   /** Nome em inglês no jogo. */
@@ -131,7 +133,24 @@ export interface LegendaryAnimal {
   night?: boolean
 }
 
-export const TARGET_DECKS: TargetDeck[] = [
+interface HuntAnimalSeed extends Omit<HuntAnimal, 'id'> {
+  id?: string
+}
+
+interface TargetDeckSeed extends Omit<TargetDeck, 'animals'> {
+  animals: HuntAnimalSeed[]
+}
+
+function animalSlug(en: string): string {
+  return en
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const DECK_SEEDS: TargetDeckSeed[] = [
   {
     id: 'deck-1',
     n: 1,
@@ -466,6 +485,30 @@ export const TARGET_DECKS: TargetDeck[] = [
   },
 ]
 
+/** Os 15 Target Decks com os ids dos 38 animais preenchidos. */
+export const TARGET_DECKS: TargetDeck[] = DECK_SEEDS.map((d) => ({
+  ...d,
+  animals: d.animals.map((a) => ({ ...a, id: a.id ?? `animal-${animalSlug(a.en)}` })),
+}))
+
+/** Lista plana dos 38 animais dos Target Decks (para o checklist individual). */
+export interface HuntAnimalFull extends HuntAnimal {
+  deckId: string
+  deckN: number
+  deckNamePt: string
+  region: string
+}
+
+export const HUNT_ANIMALS: HuntAnimalFull[] = TARGET_DECKS.flatMap((d) =>
+  d.animals.map((a) => ({
+    ...a,
+    deckId: d.id,
+    deckN: d.n,
+    deckNamePt: d.namePt,
+    region: d.region,
+  })),
+)
+
 export const LEGENDARY_ANIMALS: LegendaryAnimal[] = [
   {
     id: 'leg-buck',
@@ -649,8 +692,8 @@ export const LEGENDARY_ANIMALS: LegendaryAnimal[] = [
     region: 'Frampton Islands · sudeste da ilha principal (nordeste de Lummox)',
     where:
       'Ilhas Frampton, na costa nordeste de Lummox County: procure na parte sudeste da maior ilha, no capim alto. Não tem dica do Bret.',
-    x: -1550,
-    y: 7680,
+    x: -1200,
+    y: 7800,
     weapon: 'SM-69',
     pay: 'US$ 13.000',
     secret: true,
@@ -736,6 +779,9 @@ export const MAP_HUNT_ICON =
 
 /** Cores dos pinos de caça no mapa. */
 export const HUNT_COLORS = { deck: '#ffb454', legendary: '#9dff7a' }
+
+/** Raio (em pixels do atlas) dos círculos tracejados de área aproximada de cada caça no mapa. */
+export const HUNT_ZONE_RADIUS = { deck: 88, legendary: 70 } as const
 
 export const HUNT_SOURCE_NOTE =
   'Locais aproximados das zonas de caça descritas pelos guias (PowerPyx, XboxPlay, GameChecklists, DamnModz, TechTudo, GTA6.house, GameRant). O jogo marca a área roxa no mapa quando o deck está ativo; coordenadas e valores podem mudar com patches.'

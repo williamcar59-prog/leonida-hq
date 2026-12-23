@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  HUNT_ANIMALS,
   HUNT_DELIVERY_TIPS,
   HUNT_PRISTINE_STEPS,
   HUNT_SOURCE_NOTE,
@@ -8,19 +9,26 @@ import {
   TARGET_DECKS,
   isHuntDone,
 } from '../data/hunts'
+import type { WeaponKey } from '../data/hunts'
 import { useProfile } from '../state/ProfileContext'
 
 type HuntFilter = 'all' | 'decks' | 'leg'
+const WEAPON_KEYS: WeaponKey[] = ['SM-69', 'W-22', 'Mediator']
 
 function classWeapon(w: string): string {
   return `weapon-badge weapon-badge--${w.toLowerCase().replace(/[^a-z0-9]/g, '')}`
 }
 
 export function Hunts() {
-  const { profile, setHuntDone } = useProfile()
+  const { profile, setHuntDone, setAnimalHunted } = useProfile()
   const done = useMemo(() => profile.huntsDone ?? [], [profile.huntsDone])
+  const hunted = useMemo(() => profile.huntedAnimals ?? [], [profile.huntedAnimals])
+  const huntedSet = useMemo(() => new Set(hunted), [hunted])
   const [filter, setFilter] = useState<HuntFilter>('all')
   const [pendingOnly, setPendingOnly] = useState(false)
+  const [weapon, setWeapon] = useState<WeaponKey | 'all'>('all')
+  const [nightOnly, setNightOnly] = useState(false)
+  const [rareOnly, setRareOnly] = useState(false)
   const [guideOpen, setGuideOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 721px)').matches,
   )
@@ -28,6 +36,7 @@ export function Hunts() {
 
   const decksDone = useMemo(() => TARGET_DECKS.filter((d) => isHuntDone(done, d.id)).length, [done])
   const legendsDone = useMemo(() => LEGENDARY_ANIMALS.filter((l) => isHuntDone(done, l.id)).length, [done])
+  const animalsDone = useMemo(() => HUNT_ANIMALS.filter((a) => huntedSet.has(a.id)).length, [huntedSet])
 
   // Links diretos: #/cacas?deck=N e #/cacas?hunt=<id> (usados pelo mapa e pela busca global).
   useEffect(() => {
@@ -39,6 +48,9 @@ export function Hunts() {
         if (d) {
           setFilter('all')
           setPendingOnly(false)
+          setWeapon('all')
+          setNightOnly(false)
+          setRareOnly(false)
           setTarget({ id: d.id, tick: Date.now() })
           return
         }
@@ -55,6 +67,9 @@ export function Hunts() {
         if (l) {
           setFilter('all')
           setPendingOnly(false)
+          setWeapon('all')
+          setNightOnly(false)
+          setRareOnly(false)
           setTarget({ id: l.id, tick: Date.now() })
           return
         }
@@ -72,12 +87,34 @@ export function Hunts() {
       document.getElementById(target.id)?.scrollIntoView({ behavior: 'instant', block: 'center' })
     }, 180)
     return () => window.clearTimeout(t)
-  }, [target, filter, pendingOnly])
+  }, [target, filter, pendingOnly, weapon, nightOnly, rareOnly])
 
-  const decks = TARGET_DECKS.filter((d) => !pendingOnly || !isHuntDone(done, d.id))
-  const legends = LEGENDARY_ANIMALS.filter((l) => !pendingOnly || !isHuntDone(done, l.id))
+  const deckMatches = (d: (typeof TARGET_DECKS)[number]) =>
+    (!pendingOnly || !isHuntDone(done, d.id)) &&
+    (weapon === 'all' || d.animals.some((a) => a.weapon === weapon)) &&
+    (!nightOnly || !!d.night || d.animals.some((a) => a.night)) &&
+    (!rareOnly || d.animals.some((a) => a.rare))
+
+  const legendMatches = (l: (typeof LEGENDARY_ANIMALS)[number]) =>
+    (!pendingOnly || !isHuntDone(done, l.id)) &&
+    (weapon === 'all' || l.weapon === weapon) &&
+    (!nightOnly || !!l.night) &&
+    (!rareOnly || true) // todo lendário é uma variante rara/única
+
+  const decks = TARGET_DECKS.filter(deckMatches)
+  const legends = LEGENDARY_ANIMALS.filter(legendMatches)
+  const extraFilters = weapon !== 'all' || nightOnly || rareOnly
+  const anyFilter = pendingOnly || extraFilters
+  const clearFilters = () => {
+    setFilter('all')
+    setPendingOnly(false)
+    setWeapon('all')
+    setNightOnly(false)
+    setRareOnly(false)
+  }
   const pctDecks = Math.round((decksDone / TARGET_DECKS.length) * 100)
   const pctLegends = Math.round((legendsDone / LEGENDARY_ANIMALS.length) * 100)
+  const pctAnimals = Math.round((animalsDone / HUNT_ANIMALS.length) * 100)
 
   return (
     <div className="stack hunt-page">
@@ -94,9 +131,11 @@ export function Hunts() {
         <p className="small muted">
           A cadeia de caça do Bret Vogel: <strong>15 Target Decks</strong> (38 animais, todos contam para 100%) e os{' '}
           <strong>11 animais lendários/notáveis Snapmatic</strong> — 9 com dica do Bret (3 deles são os decks 13–15) e 2
-          secretos. Cada card mostra <strong>onde caçar no mapa</strong>, a <strong>arma recomendada</strong> e dicas para
-          uma carcaça <strong>Pristine (perfeita)</strong>. Caça liberada no Capítulo 2, após <em>Veteran Hunted</em>, só
-          com o <strong>Jason</strong>.
+          secretos. Cada card mostra <strong>onde caçar no mapa</strong> (com miniatura da zona), a{' '}
+          <strong>arma recomendada</strong> e dicas para uma carcaça <strong>Pristine (perfeita)</strong>. Marque os{' '}
+          <strong>38 animais um a um</strong> (ou o deck inteiro) e acompanhe tudo aqui; o contador de 100% das caçadas
+          do Bret é atualizado sozinho. Caça liberada no Capítulo 2, após <em>Veteran Hunted</em>, só com o{' '}
+          <strong>Jason</strong>.
         </p>
         <div className="hunt-progress">
           <div className="hunt-progress__item">
@@ -119,6 +158,17 @@ export function Hunts() {
             </div>
             <div className="progress" aria-hidden="true">
               <div className="progress__fill" style={{ width: `${pctLegends}%` }} />
+            </div>
+          </div>
+          <div className="hunt-progress__item" data-progress="animals">
+            <div className="hunt-progress__top">
+              <span className="small muted">Animais dos decks (checklist)</span>
+              <strong>
+                {animalsDone}/{HUNT_ANIMALS.length}
+              </strong>
+            </div>
+            <div className="progress" aria-hidden="true">
+              <div className="progress__fill" style={{ width: `${pctAnimals}%` }} />
             </div>
           </div>
         </div>
@@ -199,10 +249,55 @@ export function Hunts() {
             ◌ Só pendentes
           </button>
         </div>
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Filtrar caças por arma">
+          <span className="small chips__label">Arma:</span>
+          <button
+            type="button"
+            className={`chip chip--btn ${weapon === 'all' ? 'is-active' : ''}`}
+            onClick={() => setWeapon('all')}
+            aria-pressed={weapon === 'all'}
+          >
+            Todas as armas
+          </button>
+          {WEAPON_KEYS.map((w) => (
+            <button
+              key={w}
+              type="button"
+              className={`chip chip--btn ${weapon === w ? 'is-active' : ''}`}
+              onClick={() => setWeapon(w)}
+              aria-pressed={weapon === w}
+            >
+              <span className={classWeapon(w)}>{HUNT_WEAPONS[w].short}</span>
+            </button>
+          ))}
+        </div>
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Filtrar caças por raridade e horário">
+          <button
+            type="button"
+            className={`chip chip--btn ${nightOnly ? 'is-active' : ''}`}
+            onClick={() => setNightOnly((v) => !v)}
+            aria-pressed={nightOnly}
+          >
+            🌙 Só noturnos
+          </button>
+          <button
+            type="button"
+            className={`chip chip--btn ${rareOnly ? 'is-active' : ''}`}
+            onClick={() => setRareOnly((v) => !v)}
+            aria-pressed={rareOnly}
+          >
+            ✦ Só raros/variantes
+          </button>
+          {anyFilter && (
+            <button type="button" className="linkbtn" onClick={clearFilters}>
+              Limpar filtros
+            </button>
+          )}
+        </div>
         <p className="small muted" style={{ margin: '8px 0 0' }}>
           Valores em <strong>P</strong> = Pristine (perfeita) e <strong>G</strong> = Good (boa), aproximados. A zona exata
-          aparece no mapa do jogo (Map → Activities → Target Deck) quando o deck está ativo; os pinos daqui são a região
-          aproximada de cada caça.
+          aparece no mapa do jogo (Map → Activities → Target Deck) quando o deck está ativo; a miniatura e o pino daqui
+          são a região aproximada de cada caça. Marcar todos os animais de um deck conclui o deck (e o contador de 100%).
         </p>
       </section>
 
@@ -222,19 +317,30 @@ export function Hunts() {
           {decks.length === 0 ? (
             <div className="card">
               <p className="muted" style={{ margin: 0 }}>
-                Todos os Target Decks foram marcados como feitos. ✓
+                {TARGET_DECKS.every((d) => isHuntDone(done, d.id))
+                  ? 'Todos os Target Decks foram marcados como feitos. ✓'
+                  : 'Nenhum Target Deck combina com esses filtros.'}
               </p>
+              {anyFilter && (
+                <button type="button" className="linkbtn" style={{ marginTop: 6 }} onClick={clearFilters}>
+                  Limpar filtros
+                </button>
+              )}
             </div>
           ) : (
             <div className="hunt-list">
               {decks.map((d) => {
                 const isDone = isHuntDone(done, d.id)
+                const weapons = [...new Set(d.animals.map((a) => a.weapon))].join(' ')
                 return (
                   <article
                     key={d.id}
                     id={d.id}
                     className={`card hunt-card ${isDone ? 'is-done' : ''} ${target?.id === d.id ? 'is-target' : ''}`}
                     data-hunt-id={d.id}
+                    data-weapons={weapons}
+                    data-night={d.night || d.animals.some((a) => a.night) ? 'true' : 'false'}
+                    data-rare={d.animals.some((a) => a.rare) ? 'true' : 'false'}
                   >
                     <div className="hunt-card__head">
                       <span className="hunt-card__num" aria-hidden="true">
@@ -250,26 +356,60 @@ export function Hunts() {
                         {isDone ? '✓ Feito' : d.night ? '🌙 Noturno' : 'Pendente'}
                       </span>
                     </div>
-                    <p className="hunt-card__where">{d.where}</p>
-                    <ul className="hunt-animals">
-                      {d.animals.map((a) => (
-                        <li key={a.en} className={a.rare ? 'is-rare' : ''}>
-                          <span className="hunt-animal__name">
-                            {a.name} <em>{a.en}</em>
-                            {a.rare && <span className="hunt-tag hunt-tag--rare">raro</span>}
-                            {a.night && <span className="hunt-tag">noturno</span>}
-                          </span>
-                          <span className={classWeapon(a.weapon)}>{HUNT_WEAPONS[a.weapon].short}</span>
-                          {a.pay && <span className="hunt-animal__pay">{a.pay}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="hunt-card__reward">💰 {d.reward}</p>
-                    <ul className="tips hunt-tips">
-                      {d.tips.map((t, i) => (
-                        <li key={i}>{t}</li>
-                      ))}
-                    </ul>
+                    <div className="hunt-card__cols">
+                      <div className="hunt-card__main">
+                        <p className="hunt-card__where">{d.where}</p>
+                        <ul className="hunt-animals">
+                          {d.animals.map((a) => {
+                            const animalDone = huntedSet.has(a.id)
+                            return (
+                              <li
+                                key={a.id}
+                                className={`${a.rare ? 'is-rare' : ''} ${animalDone ? 'is-hunted' : ''}`}
+                                data-animal-id={a.id}
+                              >
+                                <label className="hunt-animal__check">
+                                  <input
+                                    type="checkbox"
+                                    checked={animalDone}
+                                    onChange={(e) => setAnimalHunted(a.id, e.target.checked)}
+                                    aria-label={`Marcar ${a.name} como caçado`}
+                                  />
+                                  <span className="hunt-animal__name">
+                                    {a.name} <em>{a.en}</em>
+                                    {a.rare && <span className="hunt-tag hunt-tag--rare">raro</span>}
+                                    {a.night && <span className="hunt-tag">noturno</span>}
+                                  </span>
+                                </label>
+                                <span className={classWeapon(a.weapon)}>{HUNT_WEAPONS[a.weapon].short}</span>
+                                {a.pay && <span className="hunt-animal__pay">{a.pay}</span>}
+                              </li>
+                            )
+                          })}
+                        </ul>
+                        <p className="hunt-card__reward">💰 {d.reward}</p>
+                        <ul className="tips hunt-tips">
+                          {d.tips.map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <a
+                        className="hunt-mini"
+                        href={`#/mapa?hunt=${d.id}`}
+                        aria-label={`Ver no mapa a zona aproximada do Target Deck ${d.n}`}
+                      >
+                        <img
+                          src={`${import.meta.env.BASE_URL}cacas/${d.id}.webp`}
+                          width={440}
+                          height={220}
+                          loading="lazy"
+                          decoding="async"
+                          alt={`Mapa da zona aproximada do Target Deck ${d.n} — ${d.region}`}
+                        />
+                        <span className="hunt-mini__cap">abrir no mapa ↗</span>
+                      </a>
+                    </div>
                     <div className="row wrap hunt-card__actions">
                       <a className="btn btn--sm btn--brand" href={`#/mapa?hunt=${d.id}`}>
                         📍 Ver no mapa
@@ -331,6 +471,9 @@ export function Hunts() {
                     id={l.id}
                     className={`card hunt-card hunt-card--legendary ${isDone ? 'is-done' : ''} ${target?.id === l.id ? 'is-target' : ''}`}
                     data-hunt-id={l.id}
+                    data-weapons={l.weapon}
+                    data-night={l.night ? 'true' : 'false'}
+                    data-rare="true"
                   >
                     <div className="hunt-card__head">
                       <span className="hunt-card__num hunt-card__num--paw" aria-hidden="true">
@@ -346,24 +489,43 @@ export function Hunts() {
                         {isDone ? '✓ Caçado' : l.secret ? 'Secreto' : 'Pendente'}
                       </span>
                     </div>
-                    <div className="hunt-badges">
-                      {l.secret ? (
-                        <span className="pill pill--warn">Secreto · sem dica</span>
-                      ) : deck ? (
-                        <span className="pill pill--info">Target Deck #{deck.n}</span>
-                      ) : (
-                        <span className="pill pill--info">Snapmatic · dica do Bret</span>
-                      )}
-                      {l.night && <span className="pill pill--muted">🌙 à noite</span>}
-                      <span className="pill pill--muted">💰 {l.pay}</span>
-                      <span className={classWeapon(l.weapon)}>{HUNT_WEAPONS[l.weapon].name}</span>
+                    <div className="hunt-card__cols">
+                      <div className="hunt-card__main">
+                        <div className="hunt-badges">
+                          {l.secret ? (
+                            <span className="pill pill--warn">Secreto · sem dica</span>
+                          ) : deck ? (
+                            <span className="pill pill--info">Target Deck #{deck.n}</span>
+                          ) : (
+                            <span className="pill pill--info">Snapmatic · dica do Bret</span>
+                          )}
+                          {l.night && <span className="pill pill--muted">🌙 à noite</span>}
+                          <span className="pill pill--muted">💰 {l.pay}</span>
+                          <span className={classWeapon(l.weapon)}>{HUNT_WEAPONS[l.weapon].name}</span>
+                        </div>
+                        <p className="hunt-card__where">{l.where}</p>
+                        <ul className="tips hunt-tips">
+                          {l.tips.map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <a
+                        className="hunt-mini hunt-mini--legendary"
+                        href={`#/mapa?hunt=${mapId}`}
+                        aria-label={`Ver no mapa a zona aproximada de ${l.name}`}
+                      >
+                        <img
+                          src={`${import.meta.env.BASE_URL}cacas/${mapId}.webp`}
+                          width={440}
+                          height={220}
+                          loading="lazy"
+                          decoding="async"
+                          alt={`Mapa da zona aproximada de ${l.name} — ${l.region}`}
+                        />
+                        <span className="hunt-mini__cap">abrir no mapa ↗</span>
+                      </a>
                     </div>
-                    <p className="hunt-card__where">{l.where}</p>
-                    <ul className="tips hunt-tips">
-                      {l.tips.map((t, i) => (
-                        <li key={i}>{t}</li>
-                      ))}
-                    </ul>
                     <div className="row wrap hunt-card__actions">
                       <a className="btn btn--sm btn--brand" href={`#/mapa?hunt=${mapId}`}>
                         📍 Ver no mapa
