@@ -276,6 +276,15 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // huntQuality: melhor qualidade de carcaça por animal (animal-…) ou lendário (leg-…).
+  const huntQuality: Record<string, 'pristine' | 'good'> = {}
+  if (isObj(raw.huntQuality)) {
+    for (const [k, v] of Object.entries(raw.huntQuality).slice(0, 80)) {
+      if ((v !== 'pristine' && v !== 'good') || !(isHuntAnimalId(k) || (k.startsWith('leg-') && isHuntId(k)))) continue
+      huntQuality[k] = v
+    }
+  }
+
   const missions: Record<string, MissionStatus> = {}
   if (isObj(raw.missions)) {
     for (const [k, v] of Object.entries(raw.missions)) {
@@ -402,6 +411,7 @@ export function validateProfile(raw: unknown): Profile | null {
     randyDone,
     huntsDone,
     huntedAnimals,
+    huntQuality,
     faunaDone,
     faunaOther,
     missions,

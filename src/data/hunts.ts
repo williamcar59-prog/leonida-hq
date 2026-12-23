@@ -783,5 +783,88 @@ export const HUNT_COLORS = { deck: '#ffb454', legendary: '#9dff7a' }
 /** Raio (em pixels do atlas) dos círculos tracejados de área aproximada de cada caça no mapa. */
 export const HUNT_ZONE_RADIUS = { deck: 88, legendary: 70 } as const
 
+export interface HuntRouteStop {
+  id: string
+  order: number
+  name: string
+  region: string
+  deckIds: string[]
+  tip: string
+}
+
+/**
+ * Rota sugerida (7 paradas) para os 15 Target Decks: começa no sudoeste (Port Gellhorn/Kelly),
+ * sobe para Leonard e Mount Kalaga, desce para Mariana/Grassrivers e termina nas Keys/Capri.
+ * Os decks 13–15 (Pantera, Coiote e Raposa Branca) entram como paradas próprias.
+ */
+export const HUNT_ROUTE: HuntRouteStop[] = [
+  {
+    id: 'gellhorn',
+    order: 1,
+    name: 'Port Gellhorn e Frogswater',
+    region: 'Sul de Kelly County',
+    deckIds: ['deck-4'],
+    tip: 'Comece pelo sudoeste: cascavel-diamante e tatu perto de Gellhorn/Frogswater.',
+  },
+  {
+    id: 'buckskin',
+    order: 2,
+    name: 'Buckskin Swamp e Pelican Valley',
+    region: 'Centro-oeste de Kelly County',
+    deckIds: ['deck-3', 'deck-5'],
+    tip: 'Sapo-cururu em Buckskin e urso-negro/raposas raras em Pelican Valley.',
+  },
+  {
+    id: 'kelly-river',
+    order: 3,
+    name: 'Kelly River, Gullet Marsh e Lago Leonida',
+    region: 'Norte de Kelly County e Leonard County',
+    deckIds: ['deck-12', 'deck-7', 'deck-10'],
+    tip: 'Peles raras do norte de Kelly, depois Gullet Marsh (12) e Lago Leonida/Buckskin (10).',
+  },
+  {
+    id: 'leonard',
+    order: 4,
+    name: 'Emerald Springs e norte de Belville',
+    region: 'Leonard County',
+    deckIds: ['deck-15', 'deck-14'],
+    tip: 'Raposa Branca Única em Emerald Springs e Coiote Único nas fazendas ao norte de Belville.',
+  },
+  {
+    id: 'mount-kalaga',
+    order: 5,
+    name: 'Mount Kalaga e Lummox',
+    region: 'Lummox County',
+    deckIds: ['deck-2', 'deck-1', 'deck-8'],
+    tip: 'Subida para o norte: perus/javali em Adler Creek (2), cervos em Mount Kalaga (1) e o sudoeste de Lummox (8).',
+  },
+  {
+    id: 'grassrivers',
+    order: 6,
+    name: 'Cottonmouth Lake, Grassrivers e Hamlet',
+    region: 'Mariana County',
+    deckIds: ['deck-6', 'deck-11'],
+    tip: 'Desça para Mariana: crocodilo/cobra-d’água (6) e iguaria azul/tartarugas em Hamlet e Atlee River (11).',
+  },
+  {
+    id: 'keys',
+    order: 7,
+    name: 'Leonida Keys e Capri',
+    region: 'Leonida Keys e Capri',
+    deckIds: ['deck-9', 'deck-13'],
+    tip: 'Feche nas Keys: Bobcat Key/Tola Bay (9) e a Pantera Única em Belpoint Island, oeste de Capri (13, à noite).',
+  },
+]
+
+/** Posição sequencial (1..15) de cada deck na rota sugerida. */
+export const HUNT_ROUTE_POS: Record<string, number> = Object.fromEntries(
+  HUNT_ROUTE.flatMap((stop, si) => stop.deckIds.map((id, i) => [id, si * 100 + i])),
+)
+
+/** Parada da rota a que cada deck pertence. */
+export const HUNT_ROUTE_STOP: Record<string, HuntRouteStop> = Object.fromEntries(
+  HUNT_ROUTE.flatMap((stop) => stop.deckIds.map((id) => [id, stop])),
+)
+
 export const HUNT_SOURCE_NOTE =
   'Locais aproximados das zonas de caça descritas pelos guias (PowerPyx, XboxPlay, GameChecklists, DamnModz, TechTudo, GTA6.house, GameRant). O jogo marca a área roxa no mapa quando o deck está ativo; coordenadas e valores podem mudar com patches.'

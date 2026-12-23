@@ -46,6 +46,9 @@ import { normalizarEscala, ESCALA_MAX, ESCALA_MIN, ESCALA_PADRAO } from '../src/
 import {
   HUNT_ANIMALS,
   HUNT_MAP_SPOTS,
+  HUNT_ROUTE,
+  HUNT_ROUTE_POS,
+  HUNT_ROUTE_STOP,
   HUNT_SPOT_BY_ID,
   HUNT_ZONE_RADIUS,
   LEGENDARY_ANIMALS,
@@ -1493,12 +1496,74 @@ describe('fauna e peixes (v0.18.0)', () => {
   })
 })
 
+describe('qualidade da carcaça e rota por região (v0.19.0)', () => {
+  it('rota sugerida cobre os 15 Target Decks em 7 paradas, sem repetir nem faltar deck', () => {
+    expect(HUNT_ROUTE).toHaveLength(7)
+    expect(HUNT_ROUTE.map((s) => s.order)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    const ids = HUNT_ROUTE.flatMap((s) => s.deckIds)
+    expect(ids).toHaveLength(15)
+    expect(new Set(ids).size).toBe(15)
+    expect([...ids].sort()).toEqual(TARGET_DECKS.map((d) => d.id).sort())
+    for (const s of HUNT_ROUTE) {
+      expect(s.name.length, s.id).toBeGreaterThan(5)
+      expect(s.region.length, s.id).toBeGreaterThan(4)
+      expect(s.tip.length, s.id).toBeGreaterThan(15)
+      expect(s.deckIds.length, s.id).toBeGreaterThan(0)
+      for (const d of s.deckIds) {
+        expect(HUNT_ROUTE_STOP[d]?.id, d).toBe(s.id)
+        expect(HUNT_ROUTE_STOP[d]?.order, d).toBe(s.order)
+        expect(HUNT_ROUTE_POS[d], d).toBeGreaterThanOrEqual(0)
+      }
+    }
+    const positions = Object.values(HUNT_ROUTE_POS).sort((a, b) => a - b)
+    expect(new Set(positions).size).toBe(15)
+    const ordered = Object.entries(HUNT_ROUTE_POS).sort((a, b) => a[1] - b[1]).map(([id]) => id)
+    expect(ordered[0]).toBe('deck-4') // começa em Port Gellhorn/Frogswater
+    expect(ordered[14]).toBe('deck-13') // termina na Pantera Única (Belpoint/Capri)
+    expect(HUNT_ROUTE[0].deckIds).toEqual(['deck-4'])
+    expect(HUNT_ROUTE[6].deckIds).toEqual(['deck-9', 'deck-13'])
+    // todos os 15 ids de deck conhecidos estão na rota
+    for (const d of TARGET_DECKS) expect(HUNT_ROUTE_POS[d.id], d.id).toBeDefined()
+  })
+
+  it('valida huntQuality (P/G) por animal e lendário, ignora ids/valores inválidos e perfis antigos ganham {}', () => {
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      huntsDone: ['deck-1', 'leg-karkinos'],
+      huntedAnimals: ['animal-whitetail-buck', 'animal-whitetail-doe'],
+      huntQuality: {
+        'animal-whitetail-buck': 'pristine',
+        'animal-whitetail-doe': 'good',
+        'leg-karkinos': 'pristine',
+        'leg-panther': 'good',
+        'deck-1': 'pristine',
+        'animal-fake': 'pristine',
+        'leg-fake': 'good',
+        'fauna-fish-bluegill': 'pristine',
+        'animal-wild-boar': 'ruined',
+        'animal-northern-coyote': null,
+      },
+    })
+    expect(p?.huntQuality).toEqual({
+      'animal-whitetail-buck': 'pristine',
+      'animal-whitetail-doe': 'good',
+      'leg-karkinos': 'pristine',
+      'leg-panther': 'good',
+    })
+    expect(validateProfile({ ...makeCleanProfile(), huntQuality: undefined })?.huntQuality).toEqual({})
+    expect(validateProfile({ ...makeCleanProfile(), huntQuality: 'lixo' })?.huntQuality).toEqual({})
+    expect(validateProfile({ ...makeCleanProfile(), huntQuality: [] })?.huntQuality).toEqual({})
+    expect(validateProfile({ ...makeCleanProfile(), huntQuality: null })?.huntQuality).toEqual({})
+  })
+})
+
 describe('link de transferência do save', () => {
   it('empacota e desempacota o perfil preservando os dados', async () => {
     const p = makeAuthorProfile()
     p.checklist = { counters: { waink: 150, garages: 4 }, checks: ['postgame'] }
     p.seenVersion = '0.6.1'
     p.randyDone = ['randy-thrax']
+    p.huntQuality = { 'animal-whitetail-buck': 'pristine', 'leg-panther': 'good' }
     p.choices = { 'hey-arnold': 'clean', 'bad-driver': 'harsh' }
     const code = await packProfile(p)
     expect(code.startsWith('1.')).toBe(true)

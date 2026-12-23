@@ -4,6 +4,8 @@ export type MissedStatus = 'pending' | 'done' | 'lost'
 export type Origin = 'autor' | 'proprio'
 /** Lado de uma escolha catalogada no verificador de finais. */
 export type ChoiceSide = 'clean' | 'harsh'
+/** Melhor qualidade de carcaça registrada para uma caça: Pristine (perfeita) ou Good (boa). */
+export type HuntQuality = 'pristine' | 'good'
 
 export interface BagEntry {
   q: number
@@ -58,6 +60,8 @@ export interface Profile {
   huntsDone: string[]
   /** Ids dos animais individuais dos Target Decks já caçados (animal-…; 38 no total). */
   huntedAnimals: string[]
+  /** Qualidade da carcaça registrada por animal (animal-…) ou lendário (leg-…): 'pristine' | 'good'. */
+  huntQuality: Record<string, HuntQuality>
   /** Ids das espécies do catálogo de Fauna (61 animais de caça + 35 peixes) já estudadas. */
   faunaDone: string[]
   /** Outras espécies estudadas fora das listas (aves, mamíferos, pets…), 0–100, para fechar as 100 do contador. */

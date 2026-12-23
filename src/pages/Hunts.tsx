@@ -3,6 +3,9 @@ import {
   HUNT_ANIMALS,
   HUNT_DELIVERY_TIPS,
   HUNT_PRISTINE_STEPS,
+  HUNT_ROUTE,
+  HUNT_ROUTE_POS,
+  HUNT_ROUTE_STOP,
   HUNT_SOURCE_NOTE,
   HUNT_WEAPONS,
   LEGENDARY_ANIMALS,
@@ -10,6 +13,7 @@ import {
   isHuntDone,
 } from '../data/hunts'
 import type { WeaponKey } from '../data/hunts'
+import type { HuntQuality } from '../types'
 import { useProfile } from '../state/ProfileContext'
 
 type HuntFilter = 'all' | 'decks' | 'leg'
@@ -20,15 +24,18 @@ function classWeapon(w: string): string {
 }
 
 export function Hunts() {
-  const { profile, setHuntDone, setAnimalHunted } = useProfile()
+  const { profile, setHuntDone, setAnimalHunted, setHuntQuality } = useProfile()
   const done = useMemo(() => profile.huntsDone ?? [], [profile.huntsDone])
   const hunted = useMemo(() => profile.huntedAnimals ?? [], [profile.huntedAnimals])
   const huntedSet = useMemo(() => new Set(hunted), [hunted])
+  const qualityMap = useMemo<Record<string, HuntQuality>>(() => profile.huntQuality ?? {}, [profile.huntQuality])
   const [filter, setFilter] = useState<HuntFilter>('all')
   const [pendingOnly, setPendingOnly] = useState(false)
   const [weapon, setWeapon] = useState<WeaponKey | 'all'>('all')
   const [nightOnly, setNightOnly] = useState(false)
   const [rareOnly, setRareOnly] = useState(false)
+  const [pristineOnly, setPristineOnly] = useState(false)
+  const [routeMode, setRouteMode] = useState(false)
   const [guideOpen, setGuideOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 721px)').matches,
   )
@@ -37,6 +44,22 @@ export function Hunts() {
   const decksDone = useMemo(() => TARGET_DECKS.filter((d) => isHuntDone(done, d.id)).length, [done])
   const legendsDone = useMemo(() => LEGENDARY_ANIMALS.filter((l) => isHuntDone(done, l.id)).length, [done])
   const animalsDone = useMemo(() => HUNT_ANIMALS.filter((a) => huntedSet.has(a.id)).length, [huntedSet])
+  const pristineAnimals = useMemo(
+    () => HUNT_ANIMALS.filter((a) => qualityMap[a.id] === 'pristine').length,
+    [qualityMap],
+  )
+  const goodAnimals = useMemo(() => HUNT_ANIMALS.filter((a) => qualityMap[a.id] === 'good').length, [qualityMap])
+  const pristineDecks = useMemo(
+    () => TARGET_DECKS.filter((d) => d.animals.some((a) => qualityMap[a.id] === 'pristine')).length,
+    [qualityMap],
+  )
+  const pristineLegends = useMemo(
+    () => LEGENDARY_ANIMALS.filter((l) => qualityMap[l.id] === 'pristine').length,
+    [qualityMap],
+  )
+
+  const deckPristine = (d: (typeof TARGET_DECKS)[number]) =>
+    d.animals.filter((a) => qualityMap[a.id] === 'pristine').length
 
   // Links diretos: #/cacas?deck=N e #/cacas?hunt=<id> (usados pelo mapa e pela busca global).
   useEffect(() => {
@@ -51,6 +74,7 @@ export function Hunts() {
           setWeapon('all')
           setNightOnly(false)
           setRareOnly(false)
+          setPristineOnly(false)
           setTarget({ id: d.id, tick: Date.now() })
           return
         }
@@ -70,6 +94,7 @@ export function Hunts() {
           setWeapon('all')
           setNightOnly(false)
           setRareOnly(false)
+          setPristineOnly(false)
           setTarget({ id: l.id, tick: Date.now() })
           return
         }
@@ -87,23 +112,26 @@ export function Hunts() {
       document.getElementById(target.id)?.scrollIntoView({ behavior: 'instant', block: 'center' })
     }, 180)
     return () => window.clearTimeout(t)
-  }, [target, filter, pendingOnly, weapon, nightOnly, rareOnly])
+  }, [target, filter, pendingOnly, weapon, nightOnly, rareOnly, pristineOnly, routeMode])
 
   const deckMatches = (d: (typeof TARGET_DECKS)[number]) =>
     (!pendingOnly || !isHuntDone(done, d.id)) &&
     (weapon === 'all' || d.animals.some((a) => a.weapon === weapon)) &&
     (!nightOnly || !!d.night || d.animals.some((a) => a.night)) &&
-    (!rareOnly || d.animals.some((a) => a.rare))
+    (!rareOnly || d.animals.some((a) => a.rare)) &&
+    (!pristineOnly || d.animals.some((a) => qualityMap[a.id] === 'pristine'))
 
   const legendMatches = (l: (typeof LEGENDARY_ANIMALS)[number]) =>
     (!pendingOnly || !isHuntDone(done, l.id)) &&
     (weapon === 'all' || l.weapon === weapon) &&
     (!nightOnly || !!l.night) &&
-    (!rareOnly || true) // todo lendário é uma variante rara/única
+    (!rareOnly || true) && // todo lendário é uma variante rara/única
+    (!pristineOnly || qualityMap[l.id] === 'pristine')
 
   const decks = TARGET_DECKS.filter(deckMatches)
+  if (routeMode) decks.sort((a, b) => (HUNT_ROUTE_POS[a.id] ?? 999) - (HUNT_ROUTE_POS[b.id] ?? 999))
   const legends = LEGENDARY_ANIMALS.filter(legendMatches)
-  const extraFilters = weapon !== 'all' || nightOnly || rareOnly
+  const extraFilters = weapon !== 'all' || nightOnly || rareOnly || pristineOnly
   const anyFilter = pendingOnly || extraFilters
   const clearFilters = () => {
     setFilter('all')
@@ -111,10 +139,22 @@ export function Hunts() {
     setWeapon('all')
     setNightOnly(false)
     setRareOnly(false)
+    setPristineOnly(false)
+  }
+  // Vai até um deck da rota limpando filtros que poderiam escondê-lo.
+  const jumpToDeck = (deckId: string) => {
+    setFilter('all')
+    setPendingOnly(false)
+    setWeapon('all')
+    setNightOnly(false)
+    setRareOnly(false)
+    setPristineOnly(false)
+    setTarget({ id: deckId, tick: Date.now() })
   }
   const pctDecks = Math.round((decksDone / TARGET_DECKS.length) * 100)
   const pctLegends = Math.round((legendsDone / LEGENDARY_ANIMALS.length) * 100)
   const pctAnimals = Math.round((animalsDone / HUNT_ANIMALS.length) * 100)
+  const pctPristine = Math.round((pristineAnimals / HUNT_ANIMALS.length) * 100)
 
   return (
     <div className="stack hunt-page">
@@ -133,9 +173,10 @@ export function Hunts() {
           <strong>11 animais lendários/notáveis Snapmatic</strong> — 9 com dica do Bret (3 deles são os decks 13–15) e 2
           secretos. Cada card mostra <strong>onde caçar no mapa</strong> (com miniatura da zona), a{' '}
           <strong>arma recomendada</strong> e dicas para uma carcaça <strong>Pristine (perfeita)</strong>. Marque os{' '}
-          <strong>38 animais um a um</strong> (ou o deck inteiro) e acompanhe tudo aqui; o contador de 100% das caçadas
-          do Bret é atualizado sozinho. Caça liberada no Capítulo 2, após <em>Veteran Hunted</em>, só com o{' '}
-          <strong>Jason</strong>.
+          <strong>38 animais um a um</strong> (ou o deck inteiro), registre a <strong>qualidade da carcaça</strong> (P =
+          Pristine, G = Good) e acompanhe tudo aqui; o contador de 100% das caçadas do Bret é atualizado sozinho. A{' '}
+          <strong>rota por região</strong> sugere a ordem de visita aos 15 decks. Caça liberada no Capítulo 2, após{' '}
+          <em>Veteran Hunted</em>, só com o <strong>Jason</strong>.
         </p>
         <div className="hunt-progress">
           <div className="hunt-progress__item">
@@ -169,6 +210,17 @@ export function Hunts() {
             </div>
             <div className="progress" aria-hidden="true">
               <div className="progress__fill" style={{ width: `${pctAnimals}%` }} />
+            </div>
+          </div>
+          <div className="hunt-progress__item" data-progress="quality">
+            <div className="hunt-progress__top">
+              <span className="small muted">Pristine nos decks (melhor resultado)</span>
+              <strong>
+                {pristineAnimals}/{HUNT_ANIMALS.length}
+              </strong>
+            </div>
+            <div className="progress" aria-hidden="true">
+              <div className="progress__fill progress__fill--pristine" style={{ width: `${pctPristine}%` }} />
             </div>
           </div>
         </div>
@@ -294,10 +346,90 @@ export function Hunts() {
             </button>
           )}
         </div>
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Filtrar caças por qualidade">
+          <span className="small chips__label">Qualidade:</span>
+          <button
+            type="button"
+            className={`chip chip--btn ${pristineOnly ? 'is-active' : ''}`}
+            onClick={() => setPristineOnly((v) => !v)}
+            aria-pressed={pristineOnly}
+            title="Mostra decks e lendários com pelo menos um resultado Pristine registrado"
+          >
+            💎 Só Pristine ({pristineDecks + pristineLegends})
+          </button>
+          <span className="small muted" style={{ alignSelf: 'center' }}>
+            {pristineAnimals} P · {goodAnimals} G nos 38 animais dos decks
+          </span>
+        </div>
+        <div className="chips" style={{ marginTop: 8 }} role="group" aria-label="Ordenar caças">
+          <span className="small chips__label">Ordem:</span>
+          <button
+            type="button"
+            className={`chip chip--btn ${!routeMode ? 'is-active' : ''}`}
+            onClick={() => setRouteMode(false)}
+            aria-pressed={!routeMode}
+          >
+            🔢 Decks 1–15
+          </button>
+          <button
+            type="button"
+            className={`chip chip--btn ${routeMode ? 'is-active' : ''}`}
+            onClick={() => setRouteMode(true)}
+            aria-pressed={routeMode}
+          >
+            🗺️ Rota por região
+          </button>
+        </div>
+        {routeMode && (
+          <div className="hunt-route" data-route>
+            <p className="small" style={{ margin: '10px 0 6px' }}>
+              <strong>🗺️ Rota sugerida ({HUNT_ROUTE.length} paradas):</strong>{' '}
+              <span className="muted">
+                do sudoeste (Port Gellhorn) às Keys/Capri. Os decks abaixo seguem esta ordem; toque em uma parada ou num
+                deck para ir até ele.
+              </span>
+            </p>
+            <ul className="hunt-route__list">
+              {HUNT_ROUTE.map((stop) => (
+                <li key={stop.id} className="hunt-route__stop" data-route-stop={stop.id}>
+                  <div className="hunt-route__line">
+                    <button type="button" className="hunt-route__name" onClick={() => jumpToDeck(stop.deckIds[0])}>
+                      <strong>
+                        {stop.order}. {stop.name}
+                      </strong>
+                    </button>
+                    <span className="hunt-route__decks">
+                      {stop.deckIds.map((id) => {
+                        const d = TARGET_DECKS.find((x) => x.id === id)
+                        return d ? (
+                          <button
+                            key={id}
+                            type="button"
+                            className="hunt-route__deck"
+                            onClick={() => jumpToDeck(id)}
+                            aria-label={`Ir para o Target Deck ${d.n} na parada ${stop.order}`}
+                          >
+                            Deck #{d.n}
+                          </button>
+                        ) : null
+                      })}
+                    </span>
+                  </div>
+                  <span className="small muted hunt-route__tip">
+                    {stop.region} — {stop.tip}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="small muted" style={{ margin: '8px 0 0' }}>
-          Valores em <strong>P</strong> = Pristine (perfeita) e <strong>G</strong> = Good (boa), aproximados. A zona exata
-          aparece no mapa do jogo (Map → Activities → Target Deck) quando o deck está ativo; a miniatura e o pino daqui
-          são a região aproximada de cada caça. Marcar todos os animais de um deck conclui o deck (e o contador de 100%).
+          Valores em <strong>P</strong> = Pristine (perfeita) e <strong>G</strong> = Good (boa), aproximados. Use os
+          botões <strong>P</strong> e <strong>G</strong> em cada animal (ou no card do lendário) para registrar a qualidade
+          da carcaça: isso marca a caça como feita e guarda o melhor resultado no perfil (P/G nova substitui a anterior;
+          desmarcar a caça limpa a qualidade). A zona exata aparece no mapa do jogo (Map → Activities → Target Deck) quando
+          o deck está ativo; a miniatura e o pino daqui são a região aproximada de cada caça. Marcar todos os animais de um
+          deck conclui o deck (e o contador de 100%).
         </p>
       </section>
 
@@ -332,6 +464,8 @@ export function Hunts() {
               {decks.map((d) => {
                 const isDone = isHuntDone(done, d.id)
                 const weapons = [...new Set(d.animals.map((a) => a.weapon))].join(' ')
+                const routeStop = HUNT_ROUTE_STOP[d.id]
+                const dPristine = deckPristine(d)
                 return (
                   <article
                     key={d.id}
@@ -341,6 +475,9 @@ export function Hunts() {
                     data-weapons={weapons}
                     data-night={d.night || d.animals.some((a) => a.night) ? 'true' : 'false'}
                     data-rare={d.animals.some((a) => a.rare) ? 'true' : 'false'}
+                    data-route-pos={HUNT_ROUTE_POS[d.id] ?? ''}
+                    data-route-stop={routeStop?.id ?? ''}
+                    data-pristine={dPristine > 0 ? 'true' : 'false'}
                   >
                     <div className="hunt-card__head">
                       <span className="hunt-card__num" aria-hidden="true">
@@ -351,6 +488,11 @@ export function Hunts() {
                           {d.namePt} <span className="hunt-card__en">{d.name}</span>
                         </h3>
                         <p className="hunt-card__region">📍 {d.region}</p>
+                        {routeMode && routeStop && (
+                          <p className="hunt-route-tag">
+                            🗺️ Rota {routeStop.order} · {routeStop.name}
+                          </p>
+                        )}
                       </div>
                       <span className={`pill ${isDone ? 'pill--ok' : 'pill--muted'}`}>
                         {isDone ? '✓ Feito' : d.night ? '🌙 Noturno' : 'Pendente'}
@@ -362,11 +504,13 @@ export function Hunts() {
                         <ul className="hunt-animals">
                           {d.animals.map((a) => {
                             const animalDone = huntedSet.has(a.id)
+                            const aq = qualityMap[a.id] ?? null
                             return (
                               <li
                                 key={a.id}
-                                className={`${a.rare ? 'is-rare' : ''} ${animalDone ? 'is-hunted' : ''}`}
+                                className={`${a.rare ? 'is-rare' : ''} ${animalDone ? 'is-hunted' : ''} ${aq ? `is-${aq}` : ''}`}
                                 data-animal-id={a.id}
+                                data-quality={aq ?? ''}
                               >
                                 <label className="hunt-animal__check">
                                   <input
@@ -383,6 +527,37 @@ export function Hunts() {
                                 </label>
                                 <span className={classWeapon(a.weapon)}>{HUNT_WEAPONS[a.weapon].short}</span>
                                 {a.pay && <span className="hunt-animal__pay">{a.pay}</span>}
+                                <span
+                                  className="hunt-quality"
+                                  role="group"
+                                  aria-label={`Qualidade da carcaça de ${a.name}`}
+                                >
+                                  <button
+                                    type="button"
+                                    className={`hunt-qbtn hunt-qbtn--p ${aq === 'pristine' ? 'is-active' : ''}`}
+                                    onClick={() => setHuntQuality(a.id, aq === 'pristine' ? null : 'pristine')}
+                                    aria-pressed={aq === 'pristine'}
+                                    aria-label={`${aq === 'pristine' ? 'Limpar' : 'Marcar'} ${a.name} como Pristine`}
+                                    title="Pristine (perfeita): tiro único com a arma certa + Focus"
+                                  >
+                                    P
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`hunt-qbtn hunt-qbtn--g ${aq === 'good' ? 'is-active' : ''}`}
+                                    onClick={() => setHuntQuality(a.id, aq === 'good' ? null : 'good')}
+                                    aria-pressed={aq === 'good'}
+                                    aria-label={`${aq === 'good' ? 'Limpar' : 'Marcar'} ${a.name} como Good`}
+                                    title="Good (boa): carcaça em bom estado"
+                                  >
+                                    G
+                                  </button>
+                                  {aq && (
+                                    <span className={`hunt-qpill hunt-qpill--${aq}`}>
+                                      {aq === 'pristine' ? 'Pristine' : 'Good'}
+                                    </span>
+                                  )}
+                                </span>
                               </li>
                             )
                           })}
@@ -465,6 +640,7 @@ export function Hunts() {
                 const isDone = isHuntDone(done, l.id)
                 const deck = l.deckId ? TARGET_DECKS.find((d) => d.id === l.deckId) : null
                 const mapId = l.deckId ?? l.id
+                const lq = qualityMap[l.id] ?? null
                 return (
                   <article
                     key={l.id}
@@ -474,6 +650,8 @@ export function Hunts() {
                     data-weapons={l.weapon}
                     data-night={l.night ? 'true' : 'false'}
                     data-rare="true"
+                    data-quality={lq ?? ''}
+                    data-pristine={lq === 'pristine' ? 'true' : 'false'}
                   >
                     <div className="hunt-card__head">
                       <span className="hunt-card__num hunt-card__num--paw" aria-hidden="true">
@@ -502,6 +680,11 @@ export function Hunts() {
                           {l.night && <span className="pill pill--muted">🌙 à noite</span>}
                           <span className="pill pill--muted">💰 {l.pay}</span>
                           <span className={classWeapon(l.weapon)}>{HUNT_WEAPONS[l.weapon].name}</span>
+                          {lq && (
+                            <span className={`pill hunt-qpill hunt-qpill--${lq}`}>
+                              {lq === 'pristine' ? '💎 Pristine' : '✓ Good'}
+                            </span>
+                          )}
                         </div>
                         <p className="hunt-card__where">{l.where}</p>
                         <ul className="tips hunt-tips">
@@ -537,6 +720,26 @@ export function Hunts() {
                         aria-pressed={isDone}
                       >
                         {isDone ? '✓ Caçado — desmarcar' : 'Marcar como caçado'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn--sm hunt-qbtn-btn ${lq === 'pristine' ? 'btn--ok' : ''}`}
+                        onClick={() => setHuntQuality(l.id, lq === 'pristine' ? null : 'pristine')}
+                        aria-pressed={lq === 'pristine'}
+                        aria-label={`${lq === 'pristine' ? 'Limpar' : 'Marcar'} ${l.name} como Pristine`}
+                        title="Registrar carcaça Pristine (marca o lendário como caçado)"
+                      >
+                        💎 Pristine
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn--sm hunt-qbtn-btn ${lq === 'good' ? 'btn--ok' : ''}`}
+                        onClick={() => setHuntQuality(l.id, lq === 'good' ? null : 'good')}
+                        aria-pressed={lq === 'good'}
+                        aria-label={`${lq === 'good' ? 'Limpar' : 'Marcar'} ${l.name} como Good`}
+                        title="Registrar carcaça Good (marca o lendário como caçado)"
+                      >
+                        ✓ Good
                       </button>
                       {deck && (
                         <a className="btn btn--sm" href={`#/cacas?deck=${deck.n}`}>

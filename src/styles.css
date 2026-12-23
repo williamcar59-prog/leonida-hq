@@ -4651,6 +4651,156 @@ a.pill--profile:hover {
   width: 13px;
   height: 13px;
 }
+
+/* ---------- Caças 2.1: qualidade da carcaça (P/G) e rota por região ---------- */
+.hunt-quality {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.hunt-qbtn {
+  width: 25px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 850;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.hunt-qbtn:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand);
+  color: var(--text);
+}
+.hunt-qbtn--p.is-active {
+  background: linear-gradient(135deg, #8ef0ff, #4cc9f0);
+  border-color: #b6f5ff;
+  color: #06222b;
+  box-shadow: 0 0 0 2px rgba(76, 201, 240, 0.22);
+}
+.hunt-qbtn--g.is-active {
+  background: linear-gradient(135deg, #b6f58a, #43e0a0);
+  border-color: #d5ffc0;
+  color: #06251a;
+  box-shadow: 0 0 0 2px rgba(67, 224, 160, 0.22);
+}
+.hunt-qpill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.hunt-qpill--pristine {
+  background: rgba(76, 201, 240, 0.16);
+  border-color: rgba(76, 201, 240, 0.5);
+  color: #a8ecff;
+}
+.hunt-qpill--good {
+  background: rgba(67, 224, 160, 0.14);
+  border-color: rgba(67, 224, 160, 0.45);
+  color: #a5f5d8;
+}
+.hunt-animals li.is-pristine {
+  border-color: rgba(76, 201, 240, 0.4);
+  background: rgba(76, 201, 240, 0.06);
+}
+.hunt-animals li.is-good {
+  border-color: rgba(67, 224, 160, 0.34);
+  background: rgba(67, 224, 160, 0.05);
+}
+.progress__fill--pristine {
+  background: linear-gradient(90deg, #4cc9f0, #b6f5ff);
+}
+.hunt-card__actions .hunt-qbtn-btn[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25);
+}
+.hunt-route {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.hunt-route__list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.hunt-route__stop {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.hunt-route__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.hunt-route__name {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.hunt-route__name:hover strong,
+.hunt-route__name:focus-visible strong {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.hunt-route__decks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hunt-route__deck {
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffe0a3;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hunt-route__deck:hover {
+  background: rgba(255, 209, 102, 0.22);
+}
+.hunt-route__tip {
+  display: block;
+  margin-top: 2px;
+}
+.hunt-route-tag {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffd166;
+}
+@media (max-width: 520px) {
+  .hunt-quality {
+    margin-left: 0;
+  }
+}
 @media (max-width: 520px) {
   .fauna-card {
     padding: 10px 11px;

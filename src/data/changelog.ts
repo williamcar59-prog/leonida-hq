@@ -8,6 +8,18 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.19.0',
+    date: '23/12/2026',
+    title: 'Caças 2.1: qualidade da carcaça (Pristine/Good) por animal, filtro “Só Pristine” e rota sugerida por região',
+    items: [
+      'Qualidade da carcaça por animal: cada um dos 38 animais dos Target Decks ganhou os botões P (Pristine/perfeita) e G (Good/boa), e os 11 lendários ganharam “💎 Pristine” e “✓ Good”. O resultado fica salvo no perfil em huntQuality (ids animal-… e leg-…), aparece como selo no card (Pristine em azul, Good em verde) e pode ser trocado ou limpo clicando de novo no botão ativo.',
+      'Registrar P ou G já marca a caça como feita (e conclui o deck ou o lendário quando for o último animal); desmarcar a caça (checkbox, botão do deck ou do lendário) limpa a qualidade correspondente. O campo huntQuality viaja no backup JSON e no link de transferência; validateProfile aceita só ids e valores conhecidos e perfis antigos ganham {}.',
+      'Na aba Caças, o hero ganhou o 4º indicador “Pristine nos decks (melhor resultado) 0/38” e o grupo Qualidade traz o filtro “💎 Só Pristine (N)” (decks e lendários com pelo menos um resultado Pristine) com a contagem “X P · Y G nos 38 animais dos decks”; “Limpar filtros” também desliga o filtro de qualidade.',
+      'Rota sugerida por região em 7 paradas para os 15 Target Decks: 1) Port Gellhorn e Frogswater [Deck 4], 2) Buckskin Swamp e Pelican Valley [3, 5], 3) Kelly River, Gullet Marsh e Lago Leonida [12, 7, 10], 4) Emerald Springs e norte de Belville [15, 14], 5) Mount Kalaga e Lummox [2, 1, 8], 6) Cottonmouth Lake, Grassrivers e Hamlet [6, 11], 7) Leonida Keys e Capri [9, 13]. O grupo “Ordem” alterna entre “🔢 Decks 1–15” e “🗺️ Rota por região”: na rota, os cards são reordenados, cada deck mostra a etiqueta “Rota N · parada” e um painel lista as paradas com botões que rolam até o deck (limpando filtros que o esconderiam).',
+      'Testes: unidade para a rota (7 paradas cobrindo os 15 decks sem repetir, posições e extremos), validação de huntQuality (ids/valores válidos, lixo e perfis antigos) e round-trip de transferência com huntQuality (88 testes) + QA novo (qa17) cobrindo botões P/G, selos, filtro Só Pristine, contadores, limpeza ao desmarcar, rota, ordenação, links, persistência e mobile.',
+    ],
+  },
+  {
     version: '0.18.0',
     date: '23/12/2026',
     title: 'Nova aba Fauna e peixes: 61 animais de caça + 35 peixes, checklist e contador “Espécies estudadas” automático no 100%',

@@ -13,7 +13,7 @@ import {
 } from '../data/huntsMeta'
 import { clampCounter } from '../data/progress100'
 import { makeCleanProfile } from '../data/seed'
-import type { ChoiceSide, MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
+import type { ChoiceSide, HuntQuality, MissedStatus, MissionStatus, Profile, ProfileEntry, ProfileStore } from '../types'
 import {
   activeEntry,
   addProfile,
@@ -55,6 +55,7 @@ interface ProfileContextValue {
   setRandyDone: (id: string, done: boolean) => void
   setHuntDone: (id: string, done: boolean) => void
   setAnimalHunted: (animalId: string, done: boolean) => void
+  setHuntQuality: (id: string, quality: HuntQuality | null) => void
   setFaunaDone: (id: string, done: boolean) => void
   setFaunaOther: (value: number) => void
   setChecklistCounter: (id: string, value: number) => void
@@ -89,6 +90,79 @@ function syncAutoCounters(p: Profile, hunts: string[]): Profile {
   if (speciesDone > 0) counters['wildlife'] = speciesDone
   else delete counters['wildlife']
   return { ...p, checklist: { ...p.checklist, counters } }
+}
+
+function sameQuality(a: Record<string, HuntQuality>, b: Record<string, HuntQuality>): boolean {
+  const ak = Object.keys(a)
+  const bk = Object.keys(b)
+  return ak.length === bk.length && ak.every((k) => a[k] === b[k])
+}
+
+/** Marca/desmarca deck ou lendário (vínculos 13–15 ↔ lendário); desmarcar limpa a qualidade dos animais afetados. */
+function applyHuntDone(p: Profile, id: string, done: boolean): Profile {
+  if (!isHuntId(id)) return p
+  const cur = new Set(p.huntsDone ?? [])
+  const animals = new Set(p.huntedAnimals ?? [])
+  const q: Record<string, HuntQuality> = { ...(p.huntQuality ?? {}) }
+  const initH = new Set(cur)
+  const initA = new Set(animals)
+  const initQ = { ...q }
+  for (const linked of linkedHuntIds(id)) {
+    if (done) cur.add(linked)
+    else cur.delete(linked)
+    if (linked.startsWith('deck-')) {
+      for (const x of linkedHuntIds(linked)) {
+        if (done) cur.add(x)
+        else cur.delete(x)
+      }
+      for (const a of HUNT_DECK_ANIMALS[linked] ?? []) {
+        if (done) animals.add(a)
+        else {
+          animals.delete(a)
+          delete q[a]
+        }
+      }
+    } else if (!done) {
+      delete q[linked]
+    }
+  }
+  if (!done && !id.startsWith('deck-')) delete q[id]
+  if (sameSet(cur, initH) && sameSet(animals, initA) && sameQuality(q, initQ)) return p
+  const huntsNext = [...cur]
+  return syncAutoCounters(
+    { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals], huntQuality: q },
+    huntsNext,
+  )
+}
+
+/** Marca/desmarca um animal individual do deck; desmarcar limpa a qualidade dele e reabre o deck. */
+function applyAnimalHunted(p: Profile, animalId: string, done: boolean): Profile {
+  const deck = HUNT_ANIMAL_DECK[animalId]
+  if (!deck) return p
+  const cur = new Set(p.huntsDone ?? [])
+  const animals = new Set(p.huntedAnimals ?? [])
+  const q: Record<string, HuntQuality> = { ...(p.huntQuality ?? {}) }
+  const initH = new Set(cur)
+  const initA = new Set(animals)
+  const initQ = { ...q }
+  if (done) animals.add(animalId)
+  else {
+    animals.delete(animalId)
+    delete q[animalId]
+  }
+  const ids = HUNT_DECK_ANIMALS[deck] ?? []
+  const complete = ids.length > 0 && ids.every((a) => animals.has(a))
+  if (complete && done) {
+    for (const x of linkedHuntIds(deck)) cur.add(x)
+  } else {
+    for (const x of linkedHuntIds(deck)) cur.delete(x)
+  }
+  if (sameSet(cur, initH) && sameSet(animals, initA) && sameQuality(q, initQ)) return p
+  const huntsNext = [...cur]
+  return syncAutoCounters(
+    { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals], huntQuality: q },
+    huntsNext,
+  )
 }
 
 function newId(): string {
@@ -262,58 +336,30 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const setHuntDone = useCallback((id: string, done: boolean) => {
     if (!isHuntId(id)) return
-    setProfile((p) => {
-      const cur = new Set(p.huntsDone ?? [])
-      const animals = new Set(p.huntedAnimals ?? [])
-      const initH = new Set(cur)
-      const initA = new Set(animals)
-      for (const linked of linkedHuntIds(id)) {
-        if (done) cur.add(linked)
-        else cur.delete(linked)
-        if (linked.startsWith('deck-')) {
-          for (const x of linkedHuntIds(linked)) {
-            if (done) cur.add(x)
-            else cur.delete(x)
-          }
-          for (const a of HUNT_DECK_ANIMALS[linked] ?? []) {
-            if (done) animals.add(a)
-            else animals.delete(a)
-          }
-        }
-      }
-      if (sameSet(cur, initH) && sameSet(animals, initA)) return p
-      const huntsNext = [...cur]
-      return syncAutoCounters(
-        { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
-        huntsNext,
-      )
-    })
+    setProfile((p) => applyHuntDone(p, id, done))
   }, [setProfile])
 
   const setAnimalHunted = useCallback((animalId: string, done: boolean) => {
     if (!isHuntAnimalId(animalId)) return
-    const deck = HUNT_ANIMAL_DECK[animalId]
-    if (!deck) return
+    setProfile((p) => applyAnimalHunted(p, animalId, done))
+  }, [setProfile])
+
+  const setHuntQuality = useCallback((id: string, quality: HuntQuality | null) => {
+    const isAnimal = isHuntAnimalId(id)
+    const isLegend = id.startsWith('leg-') && isHuntId(id)
+    if (!isAnimal && !isLegend) return
     setProfile((p) => {
-      const cur = new Set(p.huntsDone ?? [])
-      const animals = new Set(p.huntedAnimals ?? [])
-      const initH = new Set(cur)
-      const initA = new Set(animals)
-      if (done) animals.add(animalId)
-      else animals.delete(animalId)
-      const ids = HUNT_DECK_ANIMALS[deck] ?? []
-      const complete = ids.length > 0 && ids.every((a) => animals.has(a))
-      if (complete && done) {
-        for (const x of linkedHuntIds(deck)) cur.add(x)
-      } else {
-        for (const x of linkedHuntIds(deck)) cur.delete(x)
-      }
-      if (sameSet(cur, initH) && sameSet(animals, initA)) return p
-      const huntsNext = [...cur]
-      return syncAutoCounters(
-        { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
-        huntsNext,
-      )
+      const curQ = p.huntQuality ?? {}
+      const prev = curQ[id] ?? null
+      const alreadyHunted = isAnimal ? (p.huntedAnimals ?? []).includes(id) : (p.huntsDone ?? []).includes(id)
+      if (prev === quality && (quality === null || alreadyHunted)) return p
+      const q: Record<string, HuntQuality> = { ...curQ }
+      if (quality === null) delete q[id]
+      else q[id] = quality
+      let next: Profile = { ...p, origin: 'proprio', huntQuality: q }
+      // Registrar a qualidade (P ou G) também marca a caça como feita (e conclui o deck se for o último animal).
+      if (quality !== null) next = isAnimal ? applyAnimalHunted(next, id, true) : applyHuntDone(next, id, true)
+      return next
     })
   }, [setProfile])
 
@@ -458,6 +504,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setHuntDone,
       setAnimalHunted,
+      setHuntQuality,
       setFaunaDone,
       setFaunaOther,
       setChecklistCounter,
@@ -496,6 +543,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setHuntDone,
       setAnimalHunted,
+      setHuntQuality,
       setFaunaDone,
       setFaunaOther,
       setChecklistCounter,
