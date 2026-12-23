@@ -62,6 +62,29 @@ import {
   LEGENDARY_BY_DECK,
   isHuntAnimalId,
 } from '../src/data/huntsMeta'
+import {
+  FAUNA,
+  FAUNA_ANIMALS,
+  FAUNA_BY_ID,
+  FAUNA_CATEGORIES,
+  FAUNA_COUNTS,
+  FAUNA_FISH,
+  FAUNA_SPOTS,
+  FAUNA_SPOT_BY_ID,
+  faunaAtSpot,
+  lureLabel,
+} from '../src/data/fauna'
+import {
+  FAUNA_ANIMAL_NAMES,
+  FAUNA_FISH_NAMES,
+  FAUNA_IDS,
+  FAUNA_TOTAL,
+  faunaAnimalId,
+  faunaFishId,
+  isFaunaAnimalId,
+  isFaunaFishId,
+  isFaunaId,
+} from '../src/data/faunaMeta'
 import { MAP_ATLAS, PLACES, PLACE_CATEGORIES, placeToAtlas } from '../src/data/places'
 import {
   countRoadmapSteps,
@@ -1029,13 +1052,14 @@ describe('busca global', () => {
       'caca',
       'cofre',
       'escolha',
+      'fauna',
       'lugar',
       'missao',
       'passo',
       'perdivel',
       'randy',
     ])
-    expect(idx).toHaveLength(1388)
+    expect(idx).toHaveLength(1484)
   })
 
   it('exige pelo menos 2 caracteres e respeita o limite', () => {
@@ -1280,11 +1304,15 @@ describe('caças lendárias (Bret Vogel)', () => {
     )
   })
 
-  it('contador de 100% “Caçadas do Bret” é automático na tela de progresso', () => {
+  it('contadores de 100% “Caçadas do Bret” e “Espécies estudadas” são automáticos na tela de progresso', () => {
     const bret = counters100.find((c) => c.id === 'bret-hunts')
+    const life = counters100.find((c) => c.id === 'wildlife')
     expect(bret?.target).toBe(15)
     expect(bret?.auto).toBe(true)
-    expect(counters100.filter((c) => c.auto).map((c) => c.id)).toEqual(['bret-hunts'])
+    expect(life?.target).toBe(100)
+    expect(life?.auto).toBe(true)
+    expect(life?.link?.href).toBe('#/fauna')
+    expect(counters100.filter((c) => c.auto).map((c) => c.id)).toEqual(['wildlife', 'bret-hunts'])
   })
 
   it('busca global acha deck e animal lendário e filtra pelo tipo caça', () => {
@@ -1296,6 +1324,172 @@ describe('caças lendárias (Bret Vogel)', () => {
     expect(deck15.some((r) => r.id === 'caca:leg-white-fox' && r.href === '#/cacas?hunt=leg-white-fox')).toBe(true)
     expect(searchAll('Karkinos', 24, 'caca').some((r) => r.id === 'caca:leg-karkinos')).toBe(true)
     expect(searchAll('Whitetail Buck', 24, 'caca').some((r) => r.id === 'caca:deck-1')).toBe(true)
+  })
+})
+
+describe('fauna e peixes (v0.18.0)', () => {
+  it('catálogo tem 61 animais de caça + 35 peixes, ids estáveis e bandeiras coerentes', () => {
+    expect(FAUNA_ANIMAL_NAMES).toHaveLength(61)
+    expect(FAUNA_FISH_NAMES).toHaveLength(35)
+    expect(FAUNA_TOTAL).toBe(96)
+    expect(FAUNA_IDS).toHaveLength(96)
+    expect(new Set(FAUNA_IDS).size).toBe(96)
+    expect(FAUNA_ANIMALS).toHaveLength(61)
+    expect(FAUNA_FISH).toHaveLength(35)
+    expect(FAUNA).toHaveLength(96)
+    expect(FAUNA_BY_ID.size).toBe(96)
+    expect(FAUNA_COUNTS).toMatchObject({
+      animals: 61,
+      fish: 35,
+      total: 96,
+      rare: 17,
+      unique: 8,
+      fresh: 10,
+      salt: 25,
+      small: 12,
+      medium: 13,
+      large: 9,
+      candy: 1,
+    })
+    for (const a of FAUNA_ANIMALS) {
+      expect(a.id, a.en).toBe(faunaAnimalId(a.en))
+      expect(isFaunaAnimalId(a.id), a.id).toBe(true)
+      expect(isFaunaFishId(a.id), a.id).toBe(false)
+      expect(isFaunaId(a.id), a.id).toBe(true)
+      expect(a.kind).toBe('animal')
+      expect(a.name.length, a.en).toBeGreaterThan(2)
+      expect(a.where.length, a.en).toBeGreaterThan(8)
+      expect(a.tips.length, a.en).toBeGreaterThan(0)
+      expect(a.weapon, a.en).toBeTruthy()
+      expect(FAUNA_CATEGORIES.some((c) => c.id === a.category), a.en).toBe(true)
+      expect(a.spotId ? FAUNA_SPOT_BY_ID.has(a.spotId) : true, a.en).toBe(true)
+    }
+    for (const f of FAUNA_FISH) {
+      expect(f.id, f.en).toBe(faunaFishId(f.en))
+      expect(isFaunaFishId(f.id), f.id).toBe(true)
+      expect(isFaunaAnimalId(f.id), f.id).toBe(false)
+      expect(f.kind).toBe('fish')
+      expect(['fresh', 'salt']).toContain(f.water)
+      expect(['small', 'medium', 'large', 'candy']).toContain(f.lure)
+      expect(f.where.length, f.en).toBeGreaterThan(4)
+      expect(f.tips.length, f.en).toBeGreaterThan(1)
+      expect(f.spotId && FAUNA_SPOT_BY_ID.has(f.spotId), f.en).toBe(true)
+    }
+    expect(FAUNA_ANIMAL_NAMES).toContain('Albino American Alligator')
+    expect(FAUNA_ANIMALS[0].en).toBe('Whitetail Deer')
+    expect(FAUNA_ANIMALS[60].en).toBe('Unique Panther')
+    expect(FAUNA_FISH[0].en).toBe('American Eel')
+    expect(FAUNA_FISH[34].en).toBe('Yellowtail Snapper')
+    expect(
+      FAUNA_ANIMALS.filter((a) => a.category === 'unique').every(
+        (a) => a.unique && a.huntHref && a.legendMapHref,
+      ),
+    ).toBe(true)
+    expect(isFaunaId('fauna-fish-fake')).toBe(false)
+    expect(isFaunaId('deck-1')).toBe(false)
+    expect(lureLabel('small', 'fresh')).toBe('Isca pequena de água doce')
+    expect(lureLabel('medium', 'salt')).toBe('Isca média de água salgada')
+    expect(lureLabel('candy', 'fresh')).toBe('Isca Candy Cane')
+  })
+
+  it('herda fichas das caças (42 animais) e pontos do mapa cobrem as 96 espécies', () => {
+    expect(FAUNA_ANIMALS.filter((a) => a.pay)).toHaveLength(42) // 34 dos decks 1–12 + 8 únicos
+    expect(FAUNA_ANIMALS.filter((a) => a.huntHref)).toHaveLength(42)
+    const whitetail = FAUNA_ANIMALS.find((a) => a.en === 'Whitetail Deer')
+    expect(whitetail?.name).toContain('Cariacu')
+    expect(whitetail?.pay).toContain('380')
+    expect(whitetail?.huntHref).toBe('#/cacas?deck=1')
+    const otter = FAUNA_ANIMALS.find((a) => a.en === 'White River Otter')
+    expect(otter?.rare).toBe(true)
+    expect(otter?.pay).toBeTruthy()
+    const panther = FAUNA_ANIMALS.find((a) => a.en === 'Unique Panther')
+    expect(panther?.weapon).toBe('SM-69')
+    expect(panther?.huntHref).toBe('#/cacas?hunt=leg-panther')
+    expect(panther?.legendMapHref).toBe('#/mapa?hunt=leg-panther')
+    expect(
+      FAUNA_CATEGORIES.reduce((n, c) => n + FAUNA_ANIMALS.filter((a) => a.category === c.id).length, 0),
+    ).toBe(61)
+    expect(FAUNA_SPOTS).toHaveLength(30)
+    expect(FAUNA_SPOT_BY_ID.size).toBe(30)
+    for (const s of FAUNA_SPOTS) {
+      expect(FAUNA_SPOTS.filter((x) => x.id === s.id)).toHaveLength(1)
+      expect(faunaAtSpot(s.id).length, s.id).toBeGreaterThan(0)
+      expect(s.href).toBe(`#/fauna?spot=${s.id}`)
+      expect(s.where.length, s.id).toBeGreaterThan(10)
+      const pos = placeToAtlas(s.x, s.y)
+      expect(pos.u, s.id).toBeGreaterThan(0)
+      expect(pos.u, s.id).toBeLessThan(MAP_ATLAS.width)
+      expect(pos.v, s.id).toBeGreaterThan(0)
+      expect(pos.v, s.id).toBeLessThan(MAP_ATLAS.height)
+    }
+    const fishSpots = new Set(FAUNA_FISH.map((f) => f.spotId))
+    expect(fishSpots.size).toBeGreaterThanOrEqual(20)
+    expect(FAUNA.filter((e) => !e.unique).every((e) => !!e.spotId)).toBe(true)
+    expect(FAUNA_ANIMALS.filter((a) => a.unique).every((a) => !!a.legendMapHref)).toBe(true)
+    expect(FAUNA_SPOTS.filter((s) => s.kind === 'land')).toHaveLength(3)
+    expect(FAUNA_SPOTS.filter((s) => s.kind === 'fresh')).toHaveLength(9)
+    expect(FAUNA_SPOTS.filter((s) => s.kind === 'salt')).toHaveLength(18)
+  })
+
+  it('valida faunaDone/faunaOther, migra o contador manual e recalcula os contadores automáticos', () => {
+    const p = validateProfile({
+      ...makeCleanProfile(),
+      faunaDone: ['fauna-fish-largemouth-bass', 'fauna-animal-cane-toad', 'fauna-fish-largemouth-bass', 'fauna-fake', 42],
+      faunaOther: 12.9,
+    })
+    expect(p?.faunaDone).toEqual(['fauna-fish-largemouth-bass', 'fauna-animal-cane-toad'])
+    expect(p?.faunaOther).toBe(12)
+    expect(p?.checklist.counters.wildlife).toBe(14)
+    expect(validateProfile({ ...makeCleanProfile(), faunaOther: 999 })?.faunaOther).toBe(100)
+    expect(validateProfile({ ...makeCleanProfile(), faunaOther: -5 })?.faunaOther).toBe(0)
+    expect(
+      validateProfile({ ...makeCleanProfile(), faunaDone: FAUNA_IDS, faunaOther: 20 })?.checklist.counters.wildlife,
+    ).toBe(100)
+    // Perfil antigo (v0.17.0): sem faunaDone/faunaOther, o valor manual de wildlife vira faunaOther
+    const oldRaw = { ...makeCleanProfile(), checklist: { counters: { waink: 200, wildlife: 57 }, checks: [] } }
+    delete (oldRaw as Record<string, unknown>).faunaDone
+    delete (oldRaw as Record<string, unknown>).faunaOther
+    const old = validateProfile(oldRaw)
+    expect(old?.faunaDone).toEqual([])
+    expect(old?.faunaOther).toBe(57)
+    expect(old?.checklist.counters.wildlife).toBe(57)
+    // Lista vazia explícita de fauna não é confundida com perfil antigo
+    const fresh = validateProfile({
+      ...makeCleanProfile(),
+      checklist: { counters: { wildlife: 57 }, checks: [] },
+      faunaDone: [],
+      faunaOther: 0,
+    })
+    expect(fresh?.faunaOther).toBe(0)
+    expect(fresh?.checklist.counters.wildlife).toBeUndefined()
+    // bret-hunts também é derivado de huntsDone no validate
+    const hunts = validateProfile({
+      ...makeCleanProfile(),
+      huntsDone: ['deck-1', 'deck-13', 'leg-karkinos'],
+      checklist: { counters: { 'bret-hunts': 99 }, checks: [] },
+    })
+    expect(hunts?.checklist.counters['bret-hunts']).toBe(2)
+  })
+
+  it('busca global acha fauna por nome PT/EN, isca e filtra pelo tipo Fauna', () => {
+    const bass = searchAll('Largemouth Bass', 24, 'fauna')
+    expect(
+      bass.some(
+        (r) =>
+          r.id === 'fauna:fauna-fish-largemouth-bass' &&
+          r.href === '#/fauna?item=fauna-fish-largemouth-bass' &&
+          /Peixe/.test(r.subtitle),
+      ),
+    ).toBe(true)
+    expect(bass.every((r) => r.kind === 'fauna')).toBe(true)
+    expect(searchAll('Achigã', 24, 'fauna').some((r) => r.id === 'fauna:fauna-fish-largemouth-bass')).toBe(true)
+    expect(
+      searchAll('Cariacu Malhado', 24, 'fauna').some(
+        (r) => r.id === 'fauna:fauna-animal-piebald-whitetail-buck' && /raro/.test(r.subtitle),
+      ),
+    ).toBe(true)
+    expect(searchAll('candy cane', 24, 'fauna').some((r) => r.id === 'fauna:fauna-fish-candy-fish')).toBe(true)
+    expect(searchAll('Karkinos', 24, 'fauna')).toEqual([])
   })
 })
 

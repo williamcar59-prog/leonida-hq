@@ -132,7 +132,9 @@ export function Progress100() {
                   {c.auto ? (
                     <>
                       <span className="small muted">
-                        Automático: acompanha os Target Decks concluídos na aba Caças.
+                        {c.id === 'wildlife'
+                          ? `Automático: ${(profile.faunaDone ?? []).length} do catálogo da aba Fauna (animais e peixes) + ${profile.faunaOther ?? 0} outras espécies fora das listas.`
+                          : 'Automático: acompanha os Target Decks concluídos na aba Caças.'}
                       </span>
                       {c.link && (
                         <a className="p100-item__link" href={c.link.href}>

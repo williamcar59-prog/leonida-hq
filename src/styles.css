@@ -4495,3 +4495,167 @@ a.pill--profile:hover {
 .map-svg--hunts {
   pointer-events: none;
 }
+
+/* ---------- Fauna e peixes (v0.18.0) ---------- */
+.fauna-page .hunt-progress {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.fauna-list {
+  display: grid;
+  gap: 10px;
+}
+.fauna-card {
+  scroll-margin-top: 140px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 55%), var(--surface);
+  padding: 12px 14px;
+}
+.fauna-card--fish {
+  border-left: 3px solid rgba(76, 201, 240, 0.5);
+}
+.fauna-card.is-target {
+  border-color: #ffd166 !important;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.32), 0 10px 26px rgba(0, 0, 0, 0.26);
+}
+.fauna-card.is-done {
+  background: linear-gradient(180deg, rgba(67, 224, 160, 0.06), transparent 55%), var(--surface);
+}
+.fauna-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fauna-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+.fauna-check input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--ok);
+  cursor: pointer;
+}
+.fauna-card__title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.fauna-card__title em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+.fauna-card.is-done .fauna-card__title {
+  color: var(--ok);
+}
+.fauna-card__head > .pill {
+  flex: 0 0 auto;
+}
+.fauna-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+  align-items: center;
+}
+.fauna-badges .pill {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+}
+.pill--fresh {
+  background: rgba(76, 201, 240, 0.14);
+  border-color: rgba(76, 201, 240, 0.45);
+  color: #a8e6ff;
+}
+.pill--salt {
+  background: rgba(46, 230, 166, 0.13);
+  border-color: rgba(46, 230, 166, 0.45);
+  color: #a5f5d8;
+}
+.fauna-card__region {
+  margin: 7px 0 0;
+  font-size: 0.75rem;
+  color: var(--teal);
+  font-weight: 650;
+}
+.fauna-card__where {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.fauna-card .hunt-tips {
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+.fauna-card__actions {
+  margin-top: 8px;
+  align-items: center;
+}
+.fauna-spot-banner {
+  margin-top: 10px;
+}
+.fauna-other__row {
+  margin-top: 4px;
+}
+.fauna-other__row .p100-input {
+  width: 64px;
+  text-align: center;
+}
+.fauna-lures .hunt-weapon span {
+  font-size: 0.72rem;
+}
+.fauna-section .sec-head {
+  margin-bottom: 8px;
+}
+.fauna-guide + .fauna-guide {
+  margin-top: 0;
+}
+/* ---------- Fauna no mapa (pinos, chip e legenda) ---------- */
+.chip-ico--fauna {
+  background: #4cc9f0;
+  color: #0b1220;
+  border-radius: 6px;
+  border-color: rgba(11, 18, 32, 0.55);
+}
+.chip--btn.is-active .chip-ico--fauna {
+  background: rgba(20, 8, 28, 0.22);
+  color: #14081c;
+  border-color: transparent;
+}
+.map-svg--fauna {
+  pointer-events: none;
+}
+.map-svg--fauna .fauna-hit {
+  cursor: pointer;
+  pointer-events: all;
+}
+.map-popup__icon--fauna {
+  color: #0b1220;
+}
+.legend__pin--fauna {
+  color: #0b1220;
+  border-radius: 7px;
+}
+.legend__pin--fauna svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 520px) {
+  .fauna-card {
+    padding: 10px 11px;
+  }
+  .fauna-card__title {
+    font-size: 0.86rem;
+  }
+}

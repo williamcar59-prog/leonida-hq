@@ -58,6 +58,10 @@ export interface Profile {
   huntsDone: string[]
   /** Ids dos animais individuais dos Target Decks já caçados (animal-…; 38 no total). */
   huntedAnimals: string[]
+  /** Ids das espécies do catálogo de Fauna (61 animais de caça + 35 peixes) já estudadas. */
+  faunaDone: string[]
+  /** Outras espécies estudadas fora das listas (aves, mamíferos, pets…), 0–100, para fechar as 100 do contador. */
+  faunaOther: number
   missions: Record<string, MissionStatus>
   missed: Record<string, MissedStatus>
   money: MoneyState

@@ -13,6 +13,7 @@ const KIND_FILTERS: { id: SearchKind | 'all'; label: string; icon?: string }[] =
   { id: 'lugar', label: 'Lugares', icon: '📍' },
   { id: 'randy', label: 'Randy', icon: '🏁' },
   { id: 'caca', label: 'Caças', icon: '🏹' },
+  { id: 'fauna', label: 'Fauna', icon: '🦌' },
   { id: 'missao', label: 'Missões', icon: '🎯' },
   { id: 'perdivel', label: 'Perdíveis', icon: '⚠️' },
   { id: 'passo', label: 'Roteiro', icon: '🧭' },

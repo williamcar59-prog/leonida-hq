@@ -1,5 +1,6 @@
 import { STORY_CHOICES } from '../data/choices'
 import { safeCodes } from '../data/extras'
+import { FAUNA, lureLabel, WATER_LABELS } from '../data/fauna'
 import { HUNT_WEAPONS, LEGENDARY_ANIMALS, TARGET_DECKS } from '../data/hunts'
 import { MAP_CAT_META } from '../data/mapMeta'
 import { allMissables } from '../data/missables'
@@ -10,7 +11,7 @@ import { PLACES } from '../data/places'
 import { randyKindLabel, RANDY_CARS } from '../data/randy'
 import { roadmapChapters, roadmapPhases, roadmapSteps } from '../data/roadmap'
 
-export type SearchKind = 'lugar' | 'randy' | 'caca' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
+export type SearchKind = 'lugar' | 'randy' | 'caca' | 'fauna' | 'missao' | 'perdivel' | 'passo' | 'cofre' | 'escolha'
 
 export interface SearchResult {
   id: string
@@ -31,6 +32,7 @@ const KIND_META: Record<SearchKind, { label: string; icon: string }> = {
   lugar: { label: 'Lugar', icon: '📍' },
   randy: { label: 'Randy', icon: '🏁' },
   caca: { label: 'Caça', icon: '🏹' },
+  fauna: { label: 'Fauna', icon: '🦌' },
   missao: { label: 'Missão', icon: '🎯' },
   perdivel: { label: 'Perdível', icon: '⚠️' },
   passo: { label: 'Roteiro', icon: '🧭' },
@@ -131,6 +133,35 @@ export function getSearchIndex(): SearchDoc[] {
         href: `#/cacas?hunt=${encodeURIComponent(l.id)}`,
       },
       [l.where, l.pay, HUNT_WEAPONS[l.weapon].name, ...l.tips].join(' '),
+    )
+  }
+
+  for (const f of FAUNA) {
+    const weaponShort = f.weapon ? (HUNT_WEAPONS[f.weapon]?.short ?? '') : ''
+    addToIndex(
+      docs,
+      {
+        id: `fauna:${f.id}`,
+        kind: 'fauna',
+        kindLabel: KIND_META.fauna.label,
+        icon: KIND_META.fauna.icon,
+        title: f.name,
+        subtitle:
+          f.kind === 'animal'
+            ? `Animal de caça · ${f.categoryLabel}${f.unique ? ' · único' : f.rare ? ' · raro' : ''}${weaponShort ? ` · ${weaponShort}` : ''}`
+            : `Peixe · ${f.water === 'fresh' ? 'água doce' : 'água salgada'} · ${lureLabel(f.lure ?? 'small', f.water)}`,
+        href: `#/fauna?item=${encodeURIComponent(f.id)}`,
+      },
+      [
+        f.en,
+        f.region,
+        f.where,
+        f.pay ?? '',
+        f.dare ?? '',
+        ...f.tips,
+        f.lure ? lureLabel(f.lure, f.water) : '',
+        f.water ? WATER_LABELS[f.water] : '',
+      ].join(' '),
     )
   }
 

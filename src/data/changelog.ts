@@ -8,6 +8,20 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.18.0',
+    date: '23/12/2026',
+    title: 'Nova aba Fauna e peixes: 61 animais de caça + 35 peixes, checklist e contador “Espécies estudadas” automático no 100%',
+    items: [
+      'Nova aba Fauna (no menu, entre Caças e Mapa; rota #/fauna, atalhos #/peixes, #/animais e #/wildlife): catálogo completo das listas do Progresso com os 61 animais de caça e as 35 espécies de peixe (96 no total), fichas com onde estudar, dicas de captura, arma recomendada (SM-69, W-22 ou Mediator), isca certa, valores P/G e desafios do Cal.',
+      'Os 42 animais que já aparecem nas Caças (34 dos Target Decks + os 8 únicos Snapmatic) reaproveitam automaticamente a ficha do Bret: região, descrição, arma, valores, dicas, link “Ficha em Caças” (#/cacas?deck=N ou #/cacas?hunt=<id>) e “Ver no mapa” para os únicos. Os outros 19 animais de caça e os 35 peixes ganharam fichas novas com localização aproximada.',
+      'Como estudar: animais entram no Progresso com os binóculos (zoom + segurar R1/RB) sem precisar matar; peixes contam ao mergulhar perto e segurar R1/RB (ou pescando). Guia recolhível explica Pristine, Veteran Hunted, Pro Angler e as 6 iscas (5 pequenas/médias de água doce, 7 pequenas/médias de água salgada, 9 médias de água salgada, 9 grandes de água salgada e 1 Candy Cane), com a lista de peixes de cada uma.',
+      'Checklist individual salvo no perfil em faunaDone (96 ids estáveis fauna-animal-…/fauna-fish-…; viaja no backup JSON e no link de transferência). Barras de progresso 0/61 animais, 0/35 peixes, 0/96 no catálogo e 0/100 para o 100%. Filtros Tudo / Animais / Peixes / Só pendentes, categorias (Grandes, Pequenos, Aves, Jacarés, Iguanas, Cobras, Tartarugas, Anfíbio, Únicos), Só raros (17) / Só únicos (8), água doce (10) / salgada (25) e isca (Pequena 12 / Média 13 / Grande 9 / Candy Cane 1), com “Limpar filtros”.',
+      'Contador “Espécies estudadas (binóculos)” do 100% agora é automático: soma as espécies do catálogo (faunaDone) com o campo “Outras espécies (fora das listas)” (faunaOther, 0–100, para aves/mamíferos/pets/aquáticos), limitado a 100; não aceita mais edição manual e ganhou o link “Ver fauna e peixes”. Perfis antigos (v0.17.0) migram o valor manual que já tinham para faunaOther sem perder o progresso.',
+      'Mapa: novo chip “Fauna e peixes (30)” com pinos por habitat — terra (3 pontos, pata laranja), água doce (9, peixe azul) e mar (18, peixe verde) —, filtro “Só com pendentes”, balão e cartão de detalhes com as espécies de cada ponto, links #/mapa?fauna=1 (todos) e #/mapa?fauna=<ponto> (um ponto), #/fauna?spot=<ponto> (aba Fauna filtrada pelo ponto) e Copiar link. A busca do mapa e a busca global (novo filtro “Fauna”, 10 no total; índice 1.484) encontram pontos e espécies por nome PT/EN, isca e região. Legenda ganhou os 3 pinos de fauna (17 no total).',
+      'Início: atalho “Fauna e peixes” na grade Explorar. Cobertura atualizada dos 3 pinos de fauna e do contador automático também nos testes (86 testes) e QA novo (qa16) cobrindo aba, 96 fichas, filtros, checklist, contador do 100%, migração, mapa de fauna, busca global e mobile.',
+    ],
+  },
+  {
     version: '0.17.0',
     date: '23/12/2026',
     title: 'Caças 2.0: checklist dos 38 animais, contador automático no 100%, mini-mapas nas fichas e zonas aproximadas no mapa',

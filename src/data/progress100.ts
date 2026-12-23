@@ -32,7 +32,9 @@ export const counters100: CounterItem[] = [
     id: 'wildlife',
     label: 'Espécies estudadas (binóculos)',
     target: 100,
-    hint: 'Observe 100 espécies de animais com os binóculos pelas regiões de Leonida.',
+    auto: true,
+    hint: 'Observe 100 espécies com os binóculos (R1/RB com zoom). Animais de caça e peixes do catálogo da aba Fauna (61 + 35 = 96) contam sozinhos; complete com as outras espécies do jogo (aves, mamíferos, pets, aquáticos…).',
+    link: { href: '#/fauna', label: 'Ver fauna e peixes' },
   },
   {
     id: 'meditations',

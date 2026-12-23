@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { allCarsById, isKnownCarId } from '../data/allCars'
 import { isChoiceId } from '../data/choices'
+import { isFaunaId } from '../data/faunaMeta'
 import {
   HUNT_ANIMAL_DECK,
   HUNT_DECK_ANIMALS,
@@ -54,6 +55,8 @@ interface ProfileContextValue {
   setRandyDone: (id: string, done: boolean) => void
   setHuntDone: (id: string, done: boolean) => void
   setAnimalHunted: (animalId: string, done: boolean) => void
+  setFaunaDone: (id: string, done: boolean) => void
+  setFaunaOther: (value: number) => void
   setChecklistCounter: (id: string, value: number) => void
   setChecklistCheck: (id: string, done: boolean) => void
   setChoice: (id: string, side: ChoiceSide | null) => void
@@ -70,12 +73,21 @@ function sameSet(a: Set<string>, b: Set<string>): boolean {
   return true
 }
 
-/** Mantém o contador do checklist de 100% (“Caçadas do Bret”) igual aos decks concluídos. */
-function syncBretCounter(p: Profile, hunts: string[]): Profile {
+/**
+ * Mantém os contadores automáticos do checklist de 100% iguais às outras abas:
+ * “Caçadas do Bret” = decks concluídos; “Espécies estudadas” = catálogo de Fauna + outras.
+ */
+function syncAutoCounters(p: Profile, hunts: string[]): Profile {
   const deckDone = HUNT_DECK_IDS.filter((d) => linkedHuntIds(d).some((x) => hunts.includes(x))).length
+  const speciesDone = Math.min(
+    100,
+    new Set(p.faunaDone ?? []).size + Math.max(0, Math.min(100, p.faunaOther ?? 0)),
+  )
   const counters = { ...p.checklist.counters }
   if (deckDone > 0) counters['bret-hunts'] = deckDone
   else delete counters['bret-hunts']
+  if (speciesDone > 0) counters['wildlife'] = speciesDone
+  else delete counters['wildlife']
   return { ...p, checklist: { ...p.checklist, counters } }
 }
 
@@ -271,7 +283,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
       if (sameSet(cur, initH) && sameSet(animals, initA)) return p
       const huntsNext = [...cur]
-      return syncBretCounter(
+      return syncAutoCounters(
         { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
         huntsNext,
       )
@@ -298,16 +310,35 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
       if (sameSet(cur, initH) && sameSet(animals, initA)) return p
       const huntsNext = [...cur]
-      return syncBretCounter(
+      return syncAutoCounters(
         { ...p, origin: 'proprio', huntsDone: huntsNext, huntedAnimals: [...animals] },
         huntsNext,
       )
     })
   }, [setProfile])
 
+  const setFaunaDone = useCallback((id: string, done: boolean) => {
+    if (!isFaunaId(id)) return
+    setProfile((p) => {
+      const cur = new Set(p.faunaDone ?? [])
+      if (done === cur.has(id)) return p
+      if (done) cur.add(id)
+      else cur.delete(id)
+      return syncAutoCounters({ ...p, origin: 'proprio', faunaDone: [...cur] }, p.huntsDone ?? [])
+    })
+  }, [setProfile])
+
+  const setFaunaOther = useCallback((value: number) => {
+    setProfile((p) => {
+      const next = Math.max(0, Math.min(100, Math.floor(Number.isFinite(value) ? value : 0)))
+      if (next === (p.faunaOther ?? 0)) return p
+      return syncAutoCounters({ ...p, origin: 'proprio', faunaOther: next }, p.huntsDone ?? [])
+    })
+  }, [setProfile])
+
   const setChecklistCounter = useCallback((id: string, value: number) => {
-    // “Caçadas do Bret” é automático (decks concluídos na aba Caças); não aceita edição manual.
-    if (id === 'bret-hunts') return
+    // “Caçadas do Bret” e “Espécies estudadas” são automáticos (abas Caças e Fauna); não aceitam edição manual.
+    if (id === 'bret-hunts' || id === 'wildlife') return
     setProfile((p) => {
       const next = clampCounter(id, value)
       const prev = p.checklist.counters[id] ?? 0
@@ -427,6 +458,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setHuntDone,
       setAnimalHunted,
+      setFaunaDone,
+      setFaunaOther,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,
@@ -463,6 +496,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setRandyDone,
       setHuntDone,
       setAnimalHunted,
+      setFaunaDone,
+      setFaunaOther,
       setChecklistCounter,
       setChecklistCheck,
       setChoice,

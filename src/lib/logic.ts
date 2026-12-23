@@ -1,6 +1,7 @@
 import { isKnownCarId, presetIds } from '../data/allCars'
 import { isChoiceId, isChoiceSide } from '../data/choices'
-import { HUNT_DECK_ANIMALS, isHuntAnimalId, isHuntId, linkedHuntIds } from '../data/huntsMeta'
+import { isFaunaId } from '../data/faunaMeta'
+import { HUNT_DECK_ANIMALS, HUNT_DECK_IDS, isHuntAnimalId, isHuntId, linkedHuntIds } from '../data/huntsMeta'
 import { clampCounter, isCheckId, isCounterId } from '../data/progress100'
 import { isRandyCarId } from '../data/randy'
 import type { Car } from '../data/cars'
@@ -337,6 +338,34 @@ export function validateProfile(raw: unknown): Profile | null {
     }
   }
 
+  // faunaDone: espécies do catálogo de Fauna já estudadas (somente ids conhecidos; 96 no total).
+  const faunaDone: string[] = []
+  if (Array.isArray(raw.faunaDone)) {
+    const seenFauna = new Set<string>()
+    for (const id of raw.faunaDone.slice(0, 200)) {
+      if (typeof id !== 'string' || seenFauna.has(id) || !isFaunaId(id)) continue
+      seenFauna.add(id)
+      faunaDone.push(id)
+    }
+  }
+  // faunaOther: outras espécies fora das listas (0–100). Perfis antigos sem os campos de Fauna
+  // preservam o valor que já tinham digitado no contador manual "Espécies estudadas".
+  let faunaOther = 0
+  if (typeof raw.faunaOther === 'number' && Number.isFinite(raw.faunaOther)) {
+    faunaOther = Math.max(0, Math.min(100, Math.floor(raw.faunaOther)))
+  } else if (raw.faunaDone === undefined) {
+    faunaOther = Math.max(0, Math.min(100, checklistCounters['wildlife'] ?? 0))
+  }
+
+  // Contadores automáticos (vindos de outras abas): recalculados a partir dos dados.
+  delete checklistCounters['bret-hunts']
+  delete checklistCounters['wildlife']
+  let bretDecksDone = 0
+  for (const d of HUNT_DECK_IDS) if (linkedHuntIds(d).some((x) => huntsDone.includes(x))) bretDecksDone++
+  if (bretDecksDone > 0) checklistCounters['bret-hunts'] = bretDecksDone
+  const speciesDone = Math.min(100, faunaDone.length + faunaOther)
+  if (speciesDone > 0) checklistCounters['wildlife'] = speciesDone
+
   // escolhas do verificador de finais: só ids/lados conhecidos.
   const choices: Profile['choices'] = {}
   if (isObj(raw.choices)) {
@@ -373,6 +402,8 @@ export function validateProfile(raw: unknown): Profile | null {
     randyDone,
     huntsDone,
     huntedAnimals,
+    faunaDone,
+    faunaOther,
     missions,
     missed,
     money,

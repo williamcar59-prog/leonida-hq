@@ -15,6 +15,7 @@ const Missables = lazy(() => import('./pages/Missables').then((m) => ({ default:
 const Progress100 = lazy(() => import('./pages/Progress100').then((m) => ({ default: m.Progress100 })))
 const Randy = lazy(() => import('./pages/Randy').then((m) => ({ default: m.Randy })))
 const Hunts = lazy(() => import('./pages/Hunts').then((m) => ({ default: m.Hunts })))
+const Fauna = lazy(() => import('./pages/Fauna').then((m) => ({ default: m.Fauna })))
 const Garage = lazy(() => import('./pages/Garage').then((m) => ({ default: m.Garage })))
 const Loot = lazy(() => import('./pages/Loot').then((m) => ({ default: m.Loot })))
 const Money = lazy(() => import('./pages/Money').then((m) => ({ default: m.Money })))
@@ -243,6 +244,7 @@ function Shell() {
           {tab === 'cem' && <Progress100 />}
           {tab === 'randy' && <Randy />}
           {tab === 'cacas' && <Hunts />}
+          {tab === 'fauna' && <Fauna />}
           {tab === 'mapa' && (
             <Suspense
               fallback={
