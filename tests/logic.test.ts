@@ -173,6 +173,7 @@ import {
   transferUrl,
   unpackProfile,
 } from '../src/lib/transfer'
+import { filterSafeCodes, matchesSafeCode } from '../src/lib/codes'
 import { applyMissionStatus, applyStepToggle, FIRST_MAIN_BY_CHAPTER } from '../src/lib/missionSync'
 import { resolveMissed, resolveMission } from '../src/lib/view'
 
@@ -822,6 +823,37 @@ describe('extras (cofres, perdíveis e desbloqueios)', () => {
     expect(searchAll('CLEAVES', 24, 'cofre').some((r) => /CLEAVES/.test(r.title))).toBe(true)
     expect(searchAll('010317', 24, 'cofre').some((r) => /Presidential Bunker/.test(r.title))).toBe(true)
     expect(searchAll('789987', 24, 'cofre').some((r) => /Black Eagle/.test(r.title))).toBe(true)
+  })
+
+  it('filtra códigos para o menu rápido por código, local, grupo, dica e alternativos', () => {
+    expect(safeCodeGroups.every((g) => g.short.length > 1 && g.label.length > 1)).toBe(true)
+    expect(filterSafeCodes('')).toHaveLength(53)
+    expect(filterSafeCodes('', 'treasure').map((s) => s.code)).toEqual(['Ligar a energia', 'CLEAVES', '0072', '0212'])
+    for (const [gid, n] of [
+      ['port-gellhorn', 4],
+      ['vice-city', 14],
+      ['story', 7],
+      ['inland', 15],
+      ['yasmani', 9],
+      ['treasure', 4],
+    ] as const) {
+      expect(filterSafeCodes('', gid), gid).toHaveLength(n)
+    }
+    expect(filterSafeCodes('23554').map((s) => s.code)).toEqual(['23554'])
+    expect(filterSafeCodes('deserted home').some((s) => s.code === '23554')).toBe(true)
+    expect(filterSafeCodes('porta do escritório').some((s) => s.code === '031462')).toBe(true)
+    expect(filterSafeCodes('porta do escritorio', 'vice-city').some((s) => s.code === '031462')).toBe(true)
+    expect(filterSafeCodes('789987').map((s) => s.code)).toEqual(['031462'])
+    expect(filterSafeCodes('010317').map((s) => s.code)).toEqual(['2975'])
+    expect(filterSafeCodes('cleaves', 'treasure').map((s) => s.code)).toEqual(['CLEAVES'])
+    expect(filterSafeCodes('interior').every((s) => s.group === 'inland')).toBe(true)
+    expect(filterSafeCodes('cofre', 'inland').every((s) => s.group === 'inland')).toBe(true)
+    expect(filterSafeCodes('yasmani', 'treasure')).toEqual([])
+    expect(filterSafeCodes('zzzzzz')).toEqual([])
+    const donovan = safeCodes.find((s) => s.code === '0104')!
+    expect(matchesSafeCode(donovan, 'zero à esquerda')).toBe(true)
+    expect(matchesSafeCode(donovan, 'Yasmani')).toBe(true)
+    expect(matchesSafeCode(donovan, '')).toBe(false)
   })
 
   it('cobre os 5 capítulos nos perdíveis e tem desbloqueios-chave', () => {

@@ -11,6 +11,7 @@ import {
   safeCodes,
 } from '../data/extras'
 import type { SafeCode } from '../data/extras'
+import { matchesSafeCode } from '../lib/codes'
 
 const SECTION_IDS: Record<string, string> = {
   cofres: 'ex-cofres',
@@ -96,18 +97,7 @@ export function Extras() {
   }, [])
 
   const qNorm = normalize(query)
-  const matchesCode = (s: SafeCode) => {
-    if (!qNorm) return false
-    const hay = [
-      s.code,
-      s.where,
-      s.note ?? '',
-      s.badge,
-      s.group,
-      ...(s.altCodes?.flatMap((a) => [a.label, a.code]) ?? []),
-    ].join(' ')
-    return normalize(hay).includes(qNorm)
-  }
+  const matchesCode = (s: SafeCode) => qNorm.length > 0 && matchesSafeCode(s, query)
   const matchedCodes = qNorm ? safeCodes.filter(matchesCode).length : 0
 
   return (

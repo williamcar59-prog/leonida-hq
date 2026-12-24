@@ -5116,3 +5116,222 @@ a.pill--profile:hover {
   height: 20px;
   border-radius: 6px;
 }
+
+/* ---------- Menu rápido de códigos (v0.24.0) ---------- */
+.top__codes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffe2a0;
+  font-weight: 720;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.top__codes:hover {
+  background: rgba(255, 209, 102, 0.18);
+}
+.top__codes kbd {
+  font-family: inherit;
+  font-size: 0.64rem;
+  font-weight: 780;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffe2a0;
+}
+@media (max-width: 720px) {
+  .top__codes-txt,
+  .top__codes-kbd {
+    display: none;
+  }
+  .top__codes {
+    padding: 5px 8px;
+  }
+}
+.search-dialog.quick-codes {
+  max-width: 720px;
+  margin-top: 4vh;
+  max-height: min(88dvh, 780px);
+  border-color: rgba(37, 230, 207, 0.32);
+}
+.quick-codes__head {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.quick-codes__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.quick-codes__title strong {
+  font-size: 0.9rem;
+}
+.quick-codes__chips {
+  margin: 0;
+}
+.quick-codes__chip-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.72rem;
+}
+.quick-codes__list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 8px 10px;
+  display: grid;
+  gap: 10px;
+}
+.quick-codes__group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 9px 5px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.quick-codes__group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.quick-codes__group-title .pill {
+  font-size: 0.66rem;
+  padding: 2px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.quick-codes__group-note {
+  margin: 3px 0 6px;
+  line-height: 1.4;
+}
+.quick-codes__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.quick-codes__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 7px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.quick-codes__info {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.quick-codes__where {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.quick-codes__badge {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+}
+.quick-codes__note {
+  margin-top: 2px;
+  font-size: 0.73rem;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.quick-codes__alts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+.quick-codes__alt {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.quick-codes__side {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.quick-codes__side .code-pill {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+}
+.quick-copy {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+}
+.quick-copy--sm {
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 0.64rem;
+  border-radius: 7px;
+}
+.quick-copy.is-copied {
+  color: var(--ok);
+  border-color: rgba(67, 224, 160, 0.5);
+  background: rgba(67, 224, 160, 0.12);
+}
+.quick-codes__foot {
+  font-size: 0.69rem;
+}
+.quick-codes__legend {
+  color: var(--faint);
+}
+.quick-codes__all {
+  font-size: 0.72rem;
+  color: var(--teal);
+}
+@media (max-width: 520px) {
+  .search-dialog.quick-codes {
+    margin-top: 0;
+    max-height: 90dvh;
+  }
+  .quick-codes__where {
+    font-size: 0.8rem;
+  }
+  .quick-codes__side {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}

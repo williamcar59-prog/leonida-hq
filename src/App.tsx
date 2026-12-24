@@ -29,6 +29,8 @@ const Backup = lazy(() => import('./pages/Backup').then((m) => ({ default: m.Bac
 const MapPage = lazy(() => import('./pages/Map').then((m) => ({ default: m.MapPage })))
 // A busca global também carrega sob demanda (índice com lugares, missões, roteiro, cofres etc.).
 const GlobalSearch = lazy(() => import('./components/GlobalSearch').then((m) => ({ default: m.GlobalSearch })))
+// Menu rápido de códigos (🔐 no topo / Alt+K): carrega sob demanda só quando aberto.
+const QuickCodes = lazy(() => import('./components/QuickCodes').then((m) => ({ default: m.QuickCodes })))
 
 /** Link de transferência de save: #/backup?perfil=<código> (não abre o assistente na 1ª visita). */
 function hasTransferHash(hash: string): boolean {
@@ -54,6 +56,7 @@ function Shell() {
   // o botão “Configurar meu save” abre o mesmo assistente em modo edição.
   const [setupEditOpen, setSetupEditOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [codesOpen, setCodesOpen] = useState(false)
   const [incomingTransfer, setIncomingTransfer] = useState(() => hasTransferHash(window.location.hash))
   const showSetup = (!profile.setupDone || setupEditOpen) && !incomingTransfer
   const openSetup = () => setSetupEditOpen(true)
@@ -69,7 +72,7 @@ function Shell() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  // Atalhos da busca global: Ctrl/Cmd+K alterna e “/” abre quando não está digitando.
+  // Atalhos: Ctrl/Cmd+K alterna a busca global, “/” abre a busca e Alt+K alterna o menu rápido de códigos.
   const canSearch = profile.setupDone && !setupEditOpen && !incomingTransfer
   useEffect(() => {
     if (!canSearch) return
@@ -79,10 +82,16 @@ function Shell() {
         setSearchOpen((open) => !open)
         return
       }
+      const t = e.target as HTMLElement | null
+      const tag = t?.tagName
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable === true
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyK' && !typing) {
+        e.preventDefault()
+        setCodesOpen((open) => !open)
+        return
+      }
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const t = e.target as HTMLElement | null
-        const tag = t?.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return
+        if (typing) return
         e.preventDefault()
         setSearchOpen(true)
       }
@@ -199,6 +208,17 @@ function Shell() {
               <span className="top__search-txt">Buscar</span>
               <kbd className="top__search-kbd">Ctrl K</kbd>
             </button>
+            <button
+              type="button"
+              className="top__codes"
+              onClick={() => setCodesOpen(true)}
+              aria-label="Abrir menu rápido de códigos (Alt+K)"
+              title="Códigos, cofres e senhas (Alt+K)"
+            >
+              <span aria-hidden="true">🔐</span>
+              <span className="top__codes-txt">Códigos</span>
+              <kbd className="top__codes-kbd">Alt K</kbd>
+            </button>
             <span className="top__pill" title="Passos do roteiro concluídos (Capítulos 1 a 5)">
               {steps.done}/{steps.total}
             </span>
@@ -295,6 +315,20 @@ function Shell() {
           }
         >
           <GlobalSearch onClose={() => setSearchOpen(false)} />
+        </Suspense>
+      )}
+
+      {codesOpen && (
+        <Suspense
+          fallback={
+            <div className="search-overlay" role="status" aria-live="polite">
+              <div className="search-dialog">
+                <p className="small muted search-loading">Carregando códigos…</p>
+              </div>
+            </div>
+          }
+        >
+          <QuickCodes onClose={() => setCodesOpen(false)} />
         </Suspense>
       )}
 

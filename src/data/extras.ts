@@ -3,6 +3,8 @@ export type SafeCodeGroupId = 'port-gellhorn' | 'vice-city' | 'story' | 'inland'
 export interface SafeCodeGroup {
   id: SafeCodeGroupId
   label: string
+  /** Rótulo curto para chips do menu rápido. */
+  short: string
   icon: string
   note?: string
 }
@@ -12,26 +14,36 @@ export const safeCodeGroups: SafeCodeGroup[] = [
   {
     id: 'port-gellhorn',
     label: 'Port Gellhorn',
+    short: 'Port Gellhorn',
     icon: '⚓',
     note: 'Os três códigos Kolt (6823, 6969 e 0300) estão no mesmo mapa, no andar de cima da Brooks Boatworks.',
   },
-  { id: 'vice-city', label: 'Vice City', icon: '🌆', note: 'Vice City, Little Cuba, Balsero, La Perle, Ocean Beach e arredores.' },
+  {
+    id: 'vice-city',
+    label: 'Vice City',
+    short: 'Vice City',
+    icon: '🌆',
+    note: 'Vice City, Little Cuba, Balsero, La Perle, Ocean Beach e arredores.',
+  },
   {
     id: 'story',
     label: 'História e missões',
+    short: 'História',
     icon: '🎯',
     note: 'Códigos de missões e extras do guia — inclui Lab Fees, laptop da Vanessa e garagem de La Perle, que não estão na folha.',
   },
-  { id: 'inland', label: 'Interior de Leonida e costa', icon: '🌿' },
+  { id: 'inland', label: 'Interior de Leonida e costa', short: 'Interior e costa', icon: '🌿' },
   {
     id: 'yasmani',
     label: 'Jobs do Yasmani',
+    short: 'Yasmani',
     icon: '💼',
     note: 'Só abrem durante o job ativo do Yasmani (quando o marcador da missão de joias está na tela).',
   },
   {
     id: 'treasure',
     label: 'Enigma de Treasure Island — Posto de Pelican Valley',
+    short: 'Treasure Island',
     icon: '🧩',
     note: 'Ligue a energia no disjuntor externo, faça login no computador, abra o cofre (0036 × 2) e a porta do cofre principal.',
   },

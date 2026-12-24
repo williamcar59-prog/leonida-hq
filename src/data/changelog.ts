@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.24.0',
+    date: '24/12/2026',
+    title: 'Menu rápido de códigos (🔐 no topo / Alt+K): 53 cofres, portas e senhas a um toque de qualquer aba',
+    items: [
+      'Novo menu rápido de códigos: o botão 🔐 Códigos no cabeçalho (ao lado de Buscar) e o atalho Alt+K abrem, de qualquer aba, um diálogo com os 53 códigos/pistas da folha de senhas + guias sem sair da tela em que você está. O componente QuickCodes.tsx carrega sob demanda (React.lazy), então não pesa no bundle inicial.',
+      'No diálogo dá para filtrar por texto (código, local, grupo, dica ou código alternativo — ex.: 23554, CLEAVES, 010317, 789987, “porta do escritório”, “Yasmani”, “Interior”) e por grupo nos chips Todos (53) + 6 grupos (Port Gellhorn, Vice City, História, Interior e costa, Yasmani, Treasure Island). Cada linha mostra badge, local, dica, † (reportado) e botão Copiar (os códigos alternativos têm Copiar próprio); Belpoint aparece como “LER DICA NO JOGO” e o disjuntor como ação “Ligar a energia”. O botão “Abrir lista completa em Extras →” fecha o menu e vai para #/extras?secao=cofres.',
+      'Acessibilidade e mobile: role=dialog/aria-modal, foco no campo de filtro ao abrir, Esc/✕/clique no fundo fecham, scroll do fundo travado, chips roláveis e linhas sem overflow; no celular o botão do topo fica só com o ícone. A lógica de filtro foi centralizada em src/lib/codes.ts (normalizeCodeText, matchesSafeCode, filterSafeCodes, safeCodeHaystack) e também é usada pelos destaques da aba Extras; safeCodeGroups ganhou o rótulo curto short para os chips.',
+      'Testes: filtro do menu por código/local/grupo/dica/alternativos (102 testes) + QA novo (qa22) cobrindo botão no topo, Alt+K, 53 linhas/6 chips, filtro por texto e grupo, cópia de código e alternativo, †, pista/ação, estado vazio, link para Extras, Esc/✕/fundo, bloqueio de scroll, sem overflow e mobile.',
+    ],
+  },
+  {
     version: '0.23.0',
     date: '24/12/2026',
     title: 'Cofres, portas e senhas: guia com 53 códigos em 6 grupos (folha de senhas por local + enigma de Treasure Island)',
