@@ -25,6 +25,7 @@ import {
   renameProfile as renameProfileInStore,
   switchActive,
 } from '../lib/profiles'
+import { applyMissionStatus, applyStepToggle } from '../lib/missionSync'
 import { isMapEntityId } from '../lib/logic'
 import { loadStore, saveStore } from '../lib/storage'
 
@@ -204,14 +205,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  // Passos e missões ligados (ROADMAP_STEP_MISSIONS) andam juntos: ver src/lib/missionSync.ts.
   const toggleStep = useCallback((key: string, done: boolean) => {
-    setProfile((p) => {
-      const steps = { ...p.steps }
-      if (done) steps[key] = true
-      else delete steps[key]
-      return { ...p, origin: 'proprio', steps }
-    })
-  }, [])
+    setProfile((p) => ({ ...applyStepToggle(p, key, done), origin: 'proprio' }))
+  }, [setProfile])
 
   const addCar = useCallback((id: string) => {
     if (!isKnownCarId(id)) return
@@ -267,12 +264,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setMission = useCallback((id: string, status: MissionStatus) => {
-    setProfile((p) => ({
-      ...p,
-      origin: 'proprio',
-      missions: { ...p.missions, [id]: status },
-    }))
-  }, [])
+    setProfile((p) => ({ ...applyMissionStatus(p, id, status), origin: 'proprio' }))
+  }, [setProfile])
 
   const setMissed = useCallback((id: string, status: MissedStatus) => {
     setProfile((p) => ({

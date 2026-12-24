@@ -92,7 +92,8 @@ export function Roadmap() {
         </div>
         <p className="small muted">
           Todo o caminho do GTA 6 em ordem: o que fazer, o que dá para perder, códigos e saves recomendados. Marque cada
-          passo — o progresso fica salvo neste navegador e vale para o seu perfil.
+          passo — o progresso fica salvo neste navegador e vale para o seu perfil. Passos que são missões também marcam a
+          missão como <strong>feita</strong> na aba Missões (e marcar a missão lá marca o passo aqui).
         </p>
 
         <div className="chapter-tabs" role="tablist" aria-label="Escolher capítulo">

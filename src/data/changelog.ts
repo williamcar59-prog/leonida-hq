@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.22.0',
+    date: '24/12/2026',
+    title: 'Roteiro e Missões sincronizados: marcar um passo de missão marca a missão como feita (e vice-versa)',
+    items: [
+      'Corrigido o caso em que a missão era concluída no Roteiro e continuava aparecendo como “Bloqueada” em Missões: novo vínculo `ROADMAP_STEP_MISSIONS` em `src/data/roadmapMissions.ts` liga 118 dos 147 passos do Roteiro a 122 das 162 missões. Exemplos: c1-1 “Gone Fishing” → c1-gone-fishing, c1-24 “Deposit Cash Into BuckMe + Save for the Future” → as duas missões, c2-3 “Girls’ Trip” → c2-girls-trip, c3-33 “The Cartel Heist” → c3-the-cartel-heist, “1” “It’s a Date! + rodada de casal” → its-a-date, “4” “Pagar os 75k do Abe” → pay-abes-fee, “7” “The Last Mile: Passing the Torch” → passing-the-torch, “8” “Backseat Pilot + Pete’s Deliveries” → as duas, “11” “Delivery Day → Collect the Tempesta” → as duas, “12” “Bret / Billy” → as duas, “15” “Blood Sweat and Gear” → blood-sweat-and-gear e c5-5…c5-15 → as 10 missões do Cap. 5. Passos de save manual, checklist, coleta e preparação não entram no vínculo.',
+      'Marcar um passo ligado no Roteiro agora grava a(s) missão(ões) como **feita(s)** em `profile.missions`; desmarcar devolve ao status derivado do roteiro (mantendo “perdida” quando era perdida). Na aba Missões, marcar a missão como feita marca o passo ligado no Roteiro (e as missões do mesmo passo, nos passos em lote); desmarcar desmarca o passo e ajusta as outras. As ações passam pelos helpers `applyStepToggle`/`applyMissionStatus` em `src/lib/missionSync.ts`, chamados pelo `ProfileContext` (`toggleStep` e `setMission`).',
+      '`resolveMission` passou a considerar a missão feita quando o passo ligado já está marcado, mesmo que o status salvo ainda diga “bloqueada” — assim os perfis já existentes (incluindo quem já tinha marcado o passo) aparecem certos em Missões, no contador de missões principais feitas do Início e no 100%, sem precisar migrar dados. Textos de ajuda do Roteiro e de Missões explicam a sincronização.',
+      'Testes: integridade do vínculo (todos os passos e missões existem, capítulos batem, 118 passos e 122 missões ligadas, passos de save/checklist/coleta fora), `resolveMission` com passo marcado, ida e volta das ações (passo → missão, missão → passo, passo em lote, desmarcar, missão perdida, missão sem passo) + QA novo (qa20) cobrindo a sincronização nas duas direções, passo em lote, missão sem passo, persistência/recarregar, contadores do Início/100%, ajuda e mobile.',
+    ],
+  },
+  {
     version: '0.21.0',
     date: '23/12/2026',
     title: 'Nova aba Desafios (80 desafios em 8 categorias) + pinos do mapa com o ícone e a cor do filtro de serviço',

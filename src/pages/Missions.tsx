@@ -165,6 +165,8 @@ export function Missions() {
           (perdido vira disponível ao clicar). Filtre por <strong>capítulo</strong> e por tipo; em cada missão, abra{' '}
           <strong>“💡 Como fazer”</strong> para ver a ordem recomendada e as dicas — dá para seguir só se você quiser. Os
           nomes originais em inglês aparecem com uma <strong>tradução livre em português entre parênteses</strong>.
+          Missões com passo no Roteiro ficam <strong>sincronizadas</strong>: marcar o passo no Roteiro marca a missão como
+          feita aqui (e marcar a missão como feita marca o passo lá; desmarcar desfaz os dois).
         </p>
 
         <div className="chips" style={{ marginTop: 10 }}>

@@ -120,6 +120,12 @@ import {
   totalRoadmapSteps,
 } from '../src/data/roadmap'
 import { makeAuthorProfile, makeCleanProfile, seedGarage } from '../src/data/seed'
+import {
+  MISSION_ROADMAP_STEPS,
+  ROADMAP_STEP_MISSIONS,
+  missionsForStep,
+  stepsForMission,
+} from '../src/data/roadmapMissions'
 import { steps, totalSteps } from '../src/data/steps'
 import {
   SAVINGS_TARGET,
@@ -165,6 +171,7 @@ import {
   transferUrl,
   unpackProfile,
 } from '../src/lib/transfer'
+import { applyMissionStatus, applyStepToggle, FIRST_MAIN_BY_CHAPTER } from '../src/lib/missionSync'
 import { resolveMissed, resolveMission } from '../src/lib/view'
 
 describe('números', () => {
@@ -2235,5 +2242,207 @@ describe('pinos de serviço no mapa com o ícone e a cor do filtro (v0.21.0)', (
       expect(placeVisual(h).icon, h.id).toBe(MAP_CAT_ICONS.hotel)
       expect(placeVisual(h).color, h.id).toBe(MAP_CAT_META.hotel.color)
     }
+  })
+})
+
+describe('roteiro e missões sincronizados (v0.22.0)', () => {
+  it('liga 118 passos do Roteiro a 122 missões existentes, do mesmo capítulo, sem passos de save/checklist', () => {
+    const stepByKey = new Map(roadmapSteps.map((s) => [s.key, s]))
+    const missionById = new Map(allMissions.map((m) => [m.id, m]))
+    const entries = Object.entries(ROADMAP_STEP_MISSIONS)
+    expect(entries).toHaveLength(118)
+    const linkedMissions = new Set<string>()
+    let links = 0
+    for (const [key, ids] of entries) {
+      const step = stepByKey.get(key)
+      expect(step, key).toBeDefined()
+      expect(ids.length, key).toBeGreaterThan(0)
+      expect(missionsForStep(key), key).toEqual(ids)
+      for (const id of ids) {
+        const m = missionById.get(id)
+        expect(m, `${key} → ${id}`).toBeDefined()
+        expect(m?.chapter ?? 4, `${key} → ${id}`).toBe(step?.chapter)
+        expect(stepsForMission(id), id).toEqual([key])
+        linkedMissions.add(id)
+        links++
+      }
+    }
+    expect(links).toBe(122)
+    expect(linkedMissions.size).toBe(122)
+    expect(Object.keys(MISSION_ROADMAP_STEPS)).toHaveLength(122)
+    expect(missionsForStep('nao-existe')).toEqual([])
+    expect(stepsForMission('nao-existe')).toEqual([])
+
+    // todos os passos de save manual / checklist ficam de fora
+    for (const s of roadmapSteps) {
+      if (/^(save manual|checklist)/i.test(s.title)) expect(missionsForStep(s.key), `${s.key}: ${s.title}`).toEqual([])
+    }
+    // passos que não são missão (coleta, compras, extras, preparação, pós-jogo)
+    for (const key of [
+      'c1-11',
+      'c1-12',
+      'c1-19',
+      'c1-34',
+      'c2-13',
+      'c2-14',
+      'c2-17',
+      'c2-18',
+      'c3-2',
+      'c3-29',
+      'c3-30',
+      'c3-31',
+      'c3-32',
+      '2',
+      '13',
+      '31',
+      '33',
+      '36',
+      '37',
+      '38',
+      '39',
+      '40',
+      '41',
+      'c5-1',
+      'c5-2',
+      'c5-3',
+      'c5-4',
+      'c5-13',
+      'c5-16',
+    ]) {
+      expect(missionsForStep(key), key).toEqual([])
+    }
+    // exemplos de passos ligados (incluindo os que agrupam duas missões)
+    expect(missionsForStep('c1-1')).toEqual(['c1-gone-fishing'])
+    expect(missionsForStep('c1-24')).toEqual(['c1-deposit-cash-into-buckme', 'c1-save-for-the-future'])
+    expect(missionsForStep('c2-3')).toEqual(['c2-girls-trip'])
+    expect(missionsForStep('c3-33')).toEqual(['c3-the-cartel-heist'])
+    expect(missionsForStep('1')).toEqual(['its-a-date'])
+    expect(missionsForStep('4')).toEqual(['pay-abes-fee'])
+    expect(missionsForStep('7')).toEqual(['passing-the-torch'])
+    expect(missionsForStep('8')).toEqual(['backseat-pilot', 'petes-deliveries'])
+    expect(missionsForStep('11')).toEqual(['delivery-day', 'collect-the-tempesta'])
+    expect(missionsForStep('12')).toEqual(['bret', 'billy'])
+    expect(missionsForStep('15')).toEqual(['blood-sweat-and-gear'])
+    expect(missionsForStep('32')).toEqual(['vcia-takedown'])
+    expect(missionsForStep('43')).toEqual(['starting-from-zero'])
+    expect(missionsForStep('c5-15')).toEqual(['c5-the-end-of-the-road'])
+    expect(stepsForMission('c2-girls-trip')).toEqual(['c2-3'])
+    expect(stepsForMission('petes-deliveries')).toEqual(['8'])
+
+    // todas as missões dos Cap. 1 e 5 têm passo; 40 missões ficam sem passo no Roteiro
+    for (const m of allMissions.filter((x) => (x.chapter ?? 4) === 1 || (x.chapter ?? 4) === 5)) {
+      expect(stepsForMission(m.id).length, m.id).toBeGreaterThan(0)
+    }
+    expect(allMissions.length - linkedMissions.size).toBe(40)
+    // a primeira missão principal de cada capítulo (usada no fallback da sincronização) bate com o catálogo
+    for (const ch of [1, 2, 3, 4, 5]) {
+      expect(allMissions.find((m) => (m.chapter ?? 4) === ch && m.kind === 'main')?.id, `cap ${ch}`).toBe(
+        FIRST_MAIN_BY_CHAPTER[ch],
+      )
+    }
+  })
+
+  it('resolveMission considera feita a missão cujo passo já está marcado (perfis antigos)', () => {
+    const p = makeCleanProfile()
+    const byId = (id: string) => allMissions.find((m) => m.id === id)!
+    expect(p.missions['c1-gone-fishing']).toBe('open')
+    p.steps['c1-1'] = true
+    // o status salvo continua antigo…
+    expect(p.missions['c1-gone-fishing']).toBe('open')
+    // …mas o passo marcado vale como missão feita
+    expect(resolveMission(p, byId('c1-gone-fishing'))).toBe('done')
+    expect(resolveMission(p, byId('c1-gear-up'))).toBe('locked')
+    // passo opcional e passo em lote
+    p.steps['c1-7'] = true
+    expect(resolveMission(p, byId('c1-get-shirleys-rum'))).toBe('done')
+    p.steps['c1-24'] = true
+    expect(resolveMission(p, byId('c1-deposit-cash-into-buckme'))).toBe('done')
+    expect(resolveMission(p, byId('c1-save-for-the-future'))).toBe('done')
+    // passo sem missão não interfere
+    p.steps['c1-11'] = true
+    expect(resolveMission(p, byId('c1-gear-up'))).toBe('locked')
+    // missão sem passo ligado mantém o status salvo
+    p.missions['ocean-beach'] = 'open'
+    expect(resolveMission(p, byId('ocean-beach'))).toBe('open')
+    // marcar o passo seguinte vale mesmo com o status salvo bloqueado
+    p.steps['c1-2'] = true
+    expect(resolveMission(p, byId('c1-gear-up'))).toBe('done')
+    expect(p.missions['c1-gear-up']).toBe('locked')
+  })
+
+  it('applyStepToggle marca e desmarca as missões ligadas, inclusive passos em lote', () => {
+    let p = makeCleanProfile()
+    p = applyStepToggle(p, 'c1-1', true)
+    expect(p.steps['c1-1']).toBe(true)
+    expect(p.missions['c1-gone-fishing']).toBe('done')
+    // passo sem missão só mexe no roteiro
+    p = applyStepToggle(p, 'c1-11', true)
+    expect(p.steps['c1-11']).toBe(true)
+    expect(p.missions['c1-hey-arnold']).toBe('locked')
+    // lote: c1-24 marca as duas missões
+    p = applyStepToggle(p, 'c1-24', true)
+    expect(p.steps['c1-24']).toBe(true)
+    expect(p.missions['c1-deposit-cash-into-buckme']).toBe('done')
+    expect(p.missions['c1-save-for-the-future']).toBe('done')
+    // desmarcar c1-1 devolve Gone Fishing ao derivado (primeira principal → Disponível)
+    p = applyStepToggle(p, 'c1-1', false)
+    expect(p.steps['c1-1']).toBeUndefined()
+    expect(p.missions['c1-gone-fishing']).toBe('open')
+    expect(resolveMission(p, allMissions.find((m) => m.id === 'c1-gone-fishing')!)).toBe('open')
+    // desmarcar c1-24 devolve as duas (opcionais) ao derivado
+    p = applyStepToggle(p, 'c1-24', false)
+    expect(p.missions['c1-deposit-cash-into-buckme']).toBe('locked')
+    expect(p.missions['c1-save-for-the-future']).toBe('locked')
+    // missão marcada como perdida continua perdida ao desmarcar o passo
+    const lost = makeCleanProfile()
+    lost.steps['c1-7'] = true
+    lost.missions['c1-get-shirleys-rum'] = 'lost'
+    const afterUncheck = applyStepToggle(lost, 'c1-7', false)
+    expect(afterUncheck.missions['c1-get-shirleys-rum']).toBe('lost')
+    expect(afterUncheck.steps['c1-7']).toBeUndefined()
+  })
+
+  it('applyMissionStatus marca o passo no Roteiro e desfaz ao sair de feito; missão sem passo só muda o status', () => {
+    let p = makeCleanProfile()
+    // missão sem passo no Roteiro
+    p = applyMissionStatus(p, 'ocean-beach', 'done')
+    expect(p.missions['ocean-beach']).toBe('done')
+    expect(Object.keys(p.steps)).toEqual([])
+    // missão ligada individual → marca o passo
+    p = applyMissionStatus(p, 'c1-gear-up', 'done')
+    expect(p.steps['c1-2']).toBe(true)
+    expect(p.missions['c1-gear-up']).toBe('done')
+    // lote: marcar uma missão marca o passo e a outra missão do passo
+    p = applyMissionStatus(p, 'c1-deposit-cash-into-buckme', 'done')
+    expect(p.steps['c1-24']).toBe(true)
+    expect(p.missions['c1-save-for-the-future']).toBe('done')
+    // sair de feito desmarca o passo e devolve a outra missão do passo ao derivado
+    p = applyMissionStatus(p, 'c1-deposit-cash-into-buckme', 'locked')
+    expect(p.steps['c1-24']).toBeUndefined()
+    expect(p.missions['c1-deposit-cash-into-buckme']).toBe('locked')
+    expect(p.missions['c1-save-for-the-future']).toBe('locked')
+    expect(resolveMission(p, allMissions.find((m) => m.id === 'c1-save-for-the-future')!)).toBe('locked')
+    // ligar pela outra missão do lote marca as duas de novo
+    p = applyMissionStatus(p, 'c1-save-for-the-future', 'done')
+    expect(p.steps['c1-24']).toBe(true)
+    expect(p.missions['c1-deposit-cash-into-buckme']).toBe('done')
+    // missão sem passo ligado só mexe no mapa de missões
+    const notLinked = applyMissionStatus(p, 'nao-existe', 'done')
+    expect(notLinked.steps).toEqual(p.steps)
+    // Cap. 4 (chaves "1"…) com passos em lote
+    let c4 = makeCleanProfile()
+    c4 = applyMissionStatus(c4, 'backseat-pilot', 'done')
+    expect(c4.steps['8']).toBe(true)
+    expect(c4.missions['petes-deliveries']).toBe('done')
+    c4 = applyMissionStatus(c4, 'bret', 'done')
+    expect(c4.steps['12']).toBe(true)
+    expect(c4.missions['billy']).toBe('done')
+    // ida e volta: passo → missão feita → missão bloqueada desmarca o passo
+    let c5 = makeCleanProfile()
+    c5 = applyStepToggle(c5, 'c5-15', true)
+    expect(resolveMission(c5, allMissions.find((m) => m.id === 'c5-the-end-of-the-road')!)).toBe('done')
+    c5 = applyMissionStatus(c5, 'c5-the-end-of-the-road', 'locked')
+    expect(c5.steps['c5-15']).toBeUndefined()
+    expect(resolveMission(c5, allMissions.find((m) => m.id === 'c5-the-end-of-the-road')!)).toBe('locked')
   })
 })
