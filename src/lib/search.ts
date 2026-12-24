@@ -1,6 +1,6 @@
 import { CHALLENGES, challengeCategory } from '../data/challenges'
 import { STORY_CHOICES } from '../data/choices'
-import { safeCodes } from '../data/extras'
+import { safeCodeGroups, safeCodes } from '../data/extras'
 import { FAUNA, lureLabel, WATER_LABELS } from '../data/fauna'
 import { HUNT_WEAPONS, LEGENDARY_ANIMALS, TARGET_DECKS } from '../data/hunts'
 import { MAP_CAT_META } from '../data/mapMeta'
@@ -246,7 +246,10 @@ export function getSearchIndex(): SearchDoc[] {
     )
   }
 
+  const safeCodeGroupLabel = new Map(safeCodeGroups.map((g) => [g.id, g.label]))
   safeCodes.forEach((s, i) => {
+    const groupLabel = safeCodeGroupLabel.get(s.group) ?? ''
+    const alts = (s.altCodes ?? []).map((a) => `${a.label} ${a.code}`).join(' ')
     addToIndex(
       docs,
       {
@@ -255,10 +258,19 @@ export function getSearchIndex(): SearchDoc[] {
         kindLabel: KIND_META.cofre.label,
         icon: KIND_META.cofre.icon,
         title: `${s.code} — ${plain(s.where)}`,
-        subtitle: `${s.chapter} · ${plain(s.note ?? 'Cofre / senha')}`,
+        subtitle: `${groupLabel}${s.reported ? ' · † reportado' : ''} — ${plain(
+          s.note ?? (s.kind === 'clue' ? 'Ler a dica no jogo' : s.kind === 'action' ? 'Ação no local' : 'Cofre / senha'),
+        )}`,
         href: `#/extras?secao=cofres&q=${encodeURIComponent(s.code)}`,
       },
-      `${s.chapter} cofre senha keypad codigo`,
+      [
+        groupLabel,
+        s.badge,
+        s.kind ?? '',
+        s.reported ? 'reportado codigo variavel' : '',
+        alts,
+        'cofre senha keypad codigo porta',
+      ].join(' '),
     )
   })
 

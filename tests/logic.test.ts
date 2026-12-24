@@ -29,6 +29,8 @@ import {
   missablesByChapter,
   postGameSummary,
   postGameUnlocks,
+  safeCodeGroups,
+  safeCodeSheetNote,
   safeCodes,
 } from '../src/data/extras'
 import { choiceSummary, isChoiceId, isChoiceSide, STORY_CHOICES } from '../src/data/choices'
@@ -708,17 +710,118 @@ describe('carros do Randy (Wish List + chamadas especiais)', () => {
 })
 
 describe('extras (cofres, perdíveis e desbloqueios)', () => {
-  it('lista códigos de cofre e senhas dos capítulos 1 a 4', () => {
-    expect(safeCodes.length).toBeGreaterThanOrEqual(12)
+  it('lista os 53 códigos/pistas em 6 grupos (folha de senhas + guias dos Caps. 1 a 4)', () => {
+    expect(safeCodes).toHaveLength(53)
+    expect(safeCodeGroups.map((g) => g.id)).toEqual([
+      'port-gellhorn',
+      'vice-city',
+      'story',
+      'inland',
+      'yasmani',
+      'treasure',
+    ])
+    const groupIds = new Set(safeCodeGroups.map((g) => g.id))
+    const counts: Record<string, number> = {}
+    for (const s of safeCodes) {
+      expect(groupIds.has(s.group), s.where).toBe(true)
+      counts[s.group] = (counts[s.group] ?? 0) + 1
+      expect(s.where.length, s.code).toBeGreaterThan(3)
+      expect(s.code.length, s.where).toBeGreaterThan(0)
+      expect(s.badge.length, s.code).toBeGreaterThan(0)
+      for (const a of s.altCodes ?? []) {
+        expect(a.code.length, `${s.where} ${a.label}`).toBeGreaterThan(0)
+        expect(a.label.length, a.code).toBeGreaterThan(1)
+      }
+    }
+    expect(counts).toEqual({ 'port-gellhorn': 4, 'vice-city': 14, story: 7, inland: 15, yasmani: 9, treasure: 4 })
+
     const codes = safeCodes.map((s) => s.code)
-    for (const c of ['0420', '7700', '6823', '6969', '0300', '3718', '92665', '0104', 'Muffins – Queen – 15']) {
+    for (const c of [
+      '0420',
+      '7700',
+      '6823',
+      '6969',
+      '0300',
+      '3718',
+      '92665',
+      '0104',
+      'Muffins – Queen – 15',
+      '23554',
+      '4444',
+      '4124',
+      '9790',
+      '1965',
+      '8046',
+      '1122',
+      '9256',
+      '031462',
+      '5800',
+      '955214',
+      '7869',
+      '1739',
+      '02605',
+      '9010',
+      '2008',
+      '4207',
+      '7777',
+      '6769',
+      '44017',
+      '1982',
+      '2121',
+      '62412',
+      '4242',
+      '1818',
+      '1819',
+      '0135',
+      '1886',
+      '2975',
+      '80085',
+      '0521',
+      '1680',
+      '6815',
+      '5853',
+      '2532',
+      '1632',
+      '0502',
+      '7256',
+      '9283',
+      'CLEAVES',
+      '0072',
+      '0212',
+    ]) {
       expect(codes, c).toContain(c)
     }
+    expect(new Set(codes).size).toBe(codes.length)
     expect(codes.filter((c) => c === '3718')).toHaveLength(1)
     expect(codes.filter((c) => c === '0104')).toHaveLength(1)
     const donovan = safeCodes.find((s) => s.code === '0104')
     expect(donovan?.where).toMatch(/Donovan Banks/)
     expect(donovan?.note).toMatch(/zero à esquerda/)
+    expect(donovan?.group).toBe('yasmani')
+
+    // Destaques da folha de senhas: † (reportados), códigos alternativos, pista sem código e ação
+    expect(safeCodes.filter((s) => s.reported)).toHaveLength(9)
+    const deserted = safeCodes.find((s) => s.code === '23554')
+    expect(deserted?.reported).toBe(true)
+    expect(deserted?.where).toMatch(/Deserted Home/)
+    const eagle = safeCodes.find((s) => s.code === '031462')
+    expect(eagle?.altCodes).toEqual([{ label: 'Porta do escritório', code: '789987' }])
+    const bunker = safeCodes.find((s) => s.code === '2975')
+    expect(bunker?.altCodes).toEqual([{ label: 'Entrada do bunker', code: '010317' }])
+    const clue = safeCodes.find((s) => s.kind === 'clue')
+    expect(clue?.where).toMatch(/Belpoint Shipwreck/)
+    expect(clue?.code).toBe('LER DICA NO JOGO')
+    const action = safeCodes.find((s) => s.kind === 'action')
+    expect(action?.code).toBe('Ligar a energia')
+    expect(action?.group).toBe('treasure')
+    expect(safeCodeSheetNote).toMatch(/45 combinações/)
+    expect(safeCodeSheetNote).toMatch(/Zeros à esquerda/)
+
+    // Busca global acha os códigos novos (inclusive alternativos) filtrando por Cofre
+    expect(searchAll('23554', 24, 'cofre').some((r) => /Deserted Home/.test(r.title))).toBe(true)
+    expect(searchAll('CLEAVES', 24, 'cofre').some((r) => /CLEAVES/.test(r.title))).toBe(true)
+    expect(searchAll('010317', 24, 'cofre').some((r) => /Presidential Bunker/.test(r.title))).toBe(true)
+    expect(searchAll('789987', 24, 'cofre').some((r) => /Black Eagle/.test(r.title))).toBe(true)
   })
 
   it('cobre os 5 capítulos nos perdíveis e tem desbloqueios-chave', () => {
@@ -1091,7 +1194,7 @@ describe('busca global', () => {
       'perdivel',
       'randy',
     ])
-    expect(idx).toHaveLength(1484 + 80)
+    expect(idx).toHaveLength(1484 + 80 + 38)
   })
 
   it('exige pelo menos 2 caracteres e respeita o limite', () => {

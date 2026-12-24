@@ -8,6 +8,17 @@ export interface ReleaseNote {
 /** Novidades por versão — exibidas no cartão “Novidades” do Início. */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: '0.23.0',
+    date: '24/12/2026',
+    title: 'Cofres, portas e senhas: guia com 53 códigos em 6 grupos (folha de senhas por local + enigma de Treasure Island)',
+    items: [
+      'A aba Extras → “Cofres, keypads e senhas” agora reúne 53 entradas em 6 grupos: Port Gellhorn (4), Vice City (14), História e missões (7), Interior de Leonida e costa (15), Jobs do Yasmani (9) e Enigma de Treasure Island — Posto de Pelican Valley (4). A base é a folha de senhas enviada pelo usuário (senhas_portas_e_cofre.jpeg, 45 combinações por local + o painel do Enigma de Treasure Island), completada com os códigos dos guias dos Capítulos 1–4 que não estavam na folha (Lab Fees 0420/7700, laptop da Vanessa “Muffins – Queen – 15” e garagem de La Perle 92665).',
+      'Cada linha traz badge (Kolt, Cofre, Loja, Escritório, Bunker, Casa, Missão, Senha, Job, Pista, Ação), local com a pista de onde achar, código com botão Copiar e, quando existe, código alternativo copiável: Black Eagle Office (031462 no escritório e 789987 na porta) e Presidential Bunker (2975 no interior e 010317 na entrada). Nove códigos marcados com † aparecem com o aviso de reportado/variável (confira a dica no jogo se o seu for diferente); Belpoint Shipwreck vira “LER DICA NO JOGO” (ler dica no jogo) e o disjuntor externo de Treasure Island é uma ação (“Ligar a energia”); o cofre usa 0036 × 2 = 0072 e a porta principal 0212. Atenção: zeros à esquerda importam; códigos de lojas e cofres de banco variam.',
+      'Códigos já conhecidos foram detalhados com a localização da folha (Brooks Boatworks armazém principal, La Cascara quarto do tenente, Casa Guardia escritório no andar de cima, Saber Shipping Yard/Facility em Little Cuba/Balsero, Leonida Carrier pelo alçapão do telhado, Drip Drops Apartment 4124, Janjak’s Garage 4444, Donovan Banks 0104 no corredor traseiro etc.) e os 15 códigos dos guias foram mantidos (inclusive o laptop da Vanessa e o 92665). Total: 51 códigos/senhas copiáveis + 1 pista + 1 ação.',
+      'Busca global: os 53 códigos entram no índice de cofres (índice 1.564 → 1.602) e são achados por código, local, grupo, dica e códigos alternativos; #/extras?secao=cofres&q=0104 continua abrindo o Donovan Banks & Co. com o zero à esquerda. Testes atualizados (53 entradas, 6 grupos, 9 reportados, alternativos, pista, ação, busca por 23554/CLEAVES/010317/789987 e índice 1.602) e QA novo (qa21) cobrindo grupos, códigos da folha, alternativos, cópia, busca global, link direto, legenda, mobile e sem overflow.',
+    ],
+  },
+  {
     version: '0.22.0',
     date: '24/12/2026',
     title: 'Roteiro e Missões sincronizados: marcar um passo de missão marca a missão como feita (e vice-versa)',

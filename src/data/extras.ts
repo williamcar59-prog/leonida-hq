@@ -1,53 +1,441 @@
-export interface SafeCode {
-  chapter: string
-  where: string
-  code: string
+export type SafeCodeGroupId = 'port-gellhorn' | 'vice-city' | 'story' | 'inland' | 'yasmani' | 'treasure'
+
+export interface SafeCodeGroup {
+  id: SafeCodeGroupId
+  label: string
+  icon: string
   note?: string
 }
 
-/** Códigos de cofres, keypads e senhas citados nos guias do Capítulo 1 ao 4. */
-export const safeCodes: SafeCode[] = [
-  { chapter: 'Cap. 1', where: 'Acid Shop — missão Lab Fees', code: '0420', note: 'Keypad da missão Lab Fees.' },
-  { chapter: 'Cap. 1', where: "Brian's Lockup — missão Lab Fees", code: '7700', note: 'Keypad da missão Lab Fees.' },
+/** Grupos da lista de cofres, portas e senhas (mesma organização da folha de senhas do GTA 6 + extras do guia). */
+export const safeCodeGroups: SafeCodeGroup[] = [
   {
-    chapter: 'Cap. 2',
-    where: 'Brooks Boatworks — Port Gellhorn',
-    code: '6823',
-    note: 'Cofre Kolt. Os três códigos Kolt estão no mapa na parede do prédio cinza a leste de Brooks Boatworks.',
+    id: 'port-gellhorn',
+    label: 'Port Gellhorn',
+    icon: '⚓',
+    note: 'Os três códigos Kolt (6823, 6969 e 0300) estão no mesmo mapa, no andar de cima da Brooks Boatworks.',
   },
-  { chapter: 'Cap. 2', where: 'La Cascara Motel — Port Gellhorn', code: '6969', note: 'Cofre Kolt.' },
-  { chapter: 'Cap. 2', where: 'Kingpin Bowling — Port Gellhorn', code: '0300', note: 'Cofre Kolt.' },
-  { chapter: 'Cap. 2', where: 'Saber Shipping Facility — Guardia Docks', code: '1122', note: 'Cofre Guardia Brothers.' },
-  { chapter: 'Cap. 2', where: 'Guardia Docks', code: '8046', note: 'Outro cofre Guardia Brothers.' },
-  { chapter: 'Cap. 3', where: 'Casa Guardia', code: '1965', note: 'Oportunidade de assalto em Vice City.' },
+  { id: 'vice-city', label: 'Vice City', icon: '🌆', note: 'Vice City, Little Cuba, Balsero, La Perle, Ocean Beach e arredores.' },
   {
-    chapter: 'Cap. 3',
-    where: 'Leonida Carrier Warehouse',
+    id: 'story',
+    label: 'História e missões',
+    icon: '🎯',
+    note: 'Códigos de missões e extras do guia — inclui Lab Fees, laptop da Vanessa e garagem de La Perle, que não estão na folha.',
+  },
+  { id: 'inland', label: 'Interior de Leonida e costa', icon: '🌿' },
+  {
+    id: 'yasmani',
+    label: 'Jobs do Yasmani',
+    icon: '💼',
+    note: 'Só abrem durante o job ativo do Yasmani (quando o marcador da missão de joias está na tela).',
+  },
+  {
+    id: 'treasure',
+    label: 'Enigma de Treasure Island — Posto de Pelican Valley',
+    icon: '🧩',
+    note: 'Ligue a energia no disjuntor externo, faça login no computador, abra o cofre (0036 × 2) e a porta do cofre principal.',
+  },
+]
+
+export interface SafeCode {
+  /** Grupo de exibição (id de safeCodeGroups). */
+  group: SafeCodeGroupId
+  /** Etiqueta curta do card (ex.: 'Cap. 1', 'Cap. 2', 'Cofre', 'Senha', 'Pista', 'Job'). */
+  badge: string
+  where: string
+  code: string
+  note?: string
+  /** Código marcado com † na folha: reportado pela comunidade; pode variar — confira a dica no jogo. */
+  reported?: boolean
+  /** 'clue' = sem código fixo (ler dica no jogo); 'action' = ação/interruptor, não é senha. */
+  kind?: 'clue' | 'action'
+  /** Outros códigos do mesmo local (ex.: porta do escritório, entrada do bunker). */
+  altCodes?: { label: string; code: string }[]
+}
+
+/**
+ * Códigos de cofres, keypads, portas e senhas — Capítulos 1 a 4 + folha de senhas do GTA 6
+ * (45 combinações por local + enigma de Treasure Island: 53 entradas em 6 grupos).
+ * Códigos com † são reportados/variáveis; zeros à esquerda importam.
+ */
+export const safeCodes: SafeCode[] = [
+  // ---------------- Port Gellhorn ----------------
+  {
+    group: 'port-gellhorn',
+    badge: 'Kolt',
+    where: 'Brooks Boatworks — armazém principal',
+    code: '6823',
+    note: 'Cofre Kolt. Os três códigos Kolt estão no andar de cima da Brooks Boatworks (no mapa, na parede do prédio cinza a leste).',
+  },
+  {
+    group: 'port-gellhorn',
+    badge: 'Kolt',
+    where: 'Kingpin Bowling — escritório a nordeste',
+    code: '0300',
+    note: 'Cofre Kolt.',
+  },
+  {
+    group: 'port-gellhorn',
+    badge: 'Kolt',
+    where: 'La Cascara Motel — andar de cima · quarto do tenente',
+    code: '6969',
+    note: 'Cofre Kolt.',
+  },
+  {
+    group: 'port-gellhorn',
+    badge: 'Cofre',
+    where: 'Deserted Home — Emerald Springs · pista no telhado da casinha externa',
+    code: '23554',
+    reported: true,
+    note: 'Casa abandonada: a pista está no telhado do banheiro externo (outhouse).',
+  },
+
+  // ---------------- Vice City ----------------
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: "Janjak's Garage — La Perle · ao lado da mesa do escritório",
+    code: '4444',
+    note: 'Cofre fixo de Vice City.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Drip Drops Apartment — La Perle · andar de cima, do outro lado do beco',
+    code: '4124',
+    note: 'Cofre fixo de Vice City.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Slum House — La Perle · bilhete ao lado da porta dos fundos',
+    code: '9790',
+    reported: true,
+    note: 'A pista é um bilhete junto à porta dos fundos.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Casa',
+    where: 'Casa Guardia — Little Cuba · escritório no andar de cima, no canto',
+    code: '1965',
+    note: 'Oportunidade de assalto em Vice City (Cap. 3).',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cap. 2',
+    where: 'Saber Shipping Yard — Little Cuba · armazém na orla',
+    code: '8046',
+    note: 'Cofre Guardia Brothers (também citado como Guardia Docks em guias anteriores).',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cap. 2',
+    where: 'Saber Shipping Facility — Balsero · escritório do armazém',
+    code: '1122',
+    note: 'Cofre Guardia Brothers (também citado como Guardia Docks em guias anteriores).',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cap. 3',
+    where: 'Leonida Carrier Warehouse — Balsero · entre pelo alçapão do telhado',
     code: '9256',
     note: 'Segundo o guia, também rende o GRX 556 e o Kamacho.',
   },
   {
-    chapter: 'Cap. 3',
-    where: 'Donovan Banks & Co. — Peacock Bay, Vice City',
-    code: '0104',
-    note: 'Cofre na sala dos fundos (job de joias do Yasmani, depois de Boobie Time). Digite com o zero à esquerda; o Snap Gun abre a porta cinza silenciosamente.',
+    group: 'vice-city',
+    badge: 'Escritório',
+    where: 'Black Eagle Office — Balsero · porta do escritório 789987',
+    code: '031462',
+    note: 'Código do escritório/cofre: 031462. A porta do escritório usa 789987.',
+    altCodes: [{ label: 'Porta do escritório', code: '789987' }],
   },
-  { chapter: 'Cap. 3', where: 'Cofre fixo de Vice City', code: '4124' },
-  { chapter: 'Cap. 3', where: 'Cofre fixo de Vice City', code: '4444' },
-  { chapter: 'Cap. 3', where: 'Senha do laptop da Vanessa (Bayside)', code: 'Muffins – Queen – 15', note: 'Revela o código 92665 da garagem em La Perle.' },
   {
-    chapter: 'Cap. 3',
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Chatfield Storage & Logistics — Waxman Island · escritório no andar de cima',
+    code: '5800',
+    reported: true,
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Marbelle Hotel — Crosstown · térreo, ao lado da escada',
+    code: '955214',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: "Stormy's Safe — Bayside · mensagem do Tyson",
+    code: '7869',
+    reported: true,
+    note: 'A pista está na mensagem do Tyson.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Loja',
+    where: 'Ocean Beach 24/7 — quarto dos fundos · cartão do Dominic Brizzolato',
+    code: '1739',
+    note: 'A pista está no cartão do Dominic Brizzolato.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Ocean Beach Pallet Garage — atrás dos paletes · cartão do Maleek Rivers',
+    code: '02605',
+    note: 'A pista está no cartão do Maleek Rivers.',
+  },
+  {
+    group: 'vice-city',
+    badge: 'Cofre',
+    where: 'Decor Plaza — Vice City · código com o guarda',
+    code: '9010',
+    reported: true,
+    note: 'O código está com o guarda.',
+  },
+
+  // ---------------- História e missões (folha + extras do guia) ----------------
+  {
+    group: 'story',
+    badge: 'Missão',
+    where: "Delights Cabaret — missão Afternoon Delight · escritório do Frankie",
+    code: '2008',
+  },
+  {
+    group: 'story',
+    badge: 'Missão',
+    where: 'Legendary Custom Jewelry — MalRats · Ocean Beach mall',
+    code: '4207',
+    reported: true,
+  },
+  {
+    group: 'story',
+    badge: 'Missão',
+    where: "Sundown Private Airfield — Passing the Torch · hangar do Pete",
+    code: '3718',
+    note: 'Cofre na sala dos fundos (porta vermelha), antes de embarcar em Passing the Torch.',
+  },
+  {
+    group: 'story',
+    badge: 'Cap. 1',
+    where: 'Acid Shop — missão Lab Fees',
+    code: '0420',
+    note: 'Keypad da missão Lab Fees.',
+  },
+  {
+    group: 'story',
+    badge: 'Cap. 1',
+    where: "Brian's Lockup — missão Lab Fees",
+    code: '7700',
+    note: 'Keypad da missão Lab Fees.',
+  },
+  {
+    group: 'story',
+    badge: 'Senha',
+    where: 'Laptop da Vanessa (Bayside)',
+    code: 'Muffins – Queen – 15',
+    note: 'Senha do laptop: Muffins – Queen – 15. Revela o código 92665 da garagem em La Perle.',
+  },
+  {
+    group: 'story',
+    badge: 'Cap. 3',
     where: "Garagem perto da Auntie's Place — La Perle",
     code: '92665',
     note: 'Growler grátis. A pista só existe antes de sair do Capítulo 3 (laptop da Vanessa).',
   },
+
+  // ---------------- Interior de Leonida e costa ----------------
   {
-    chapter: 'Cap. 4',
-    where: 'Hangar do Pete — Sundown Private Airfield',
-    code: '3718',
-    note: 'Cofre na sala dos fundos (porta vermelha), antes de embarcar em Passing the Torch.',
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Nova Auto Junkyard — Hamlet · escritório da “My garage office”',
+    code: '7777',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Sunrise RV Park — norte de Cottonmouth Lake · armazém da doca',
+    code: '6769',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Cottonmouth Lake Trailer — margem sudoeste · embaixo do micro-ondas',
+    code: '44017',
+    note: 'A pista está embaixo do micro-ondas.',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'The Thirsty Wolf — perto de Belville · sede do clube de motoqueiros',
+    code: '1982',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Farm Fix Meth Lab — McKittrick Farm · escritório no andar de cima',
+    code: '2121',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Abandoned Laundromat — noroeste de Belville · cofre na parede, entre pelo telhado',
+    code: '62412',
+    note: 'Entre pelo telhado; o cofre fica na parede.',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Big Day Motel — norte de Ambrosia · quarto 115',
+    code: '4242',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Mount Hailes Country Club — Lake Leonida · anexo do escritório',
+    code: '1818',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Watson Bay Safehouse — cozinha · pequeno, no computador',
+    code: '1819',
+    reported: true,
+    note: 'O cofre pequeno fica na cozinha, no computador.',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Royal Bay Marina — Watson Bay · escritório do armazém no andar de cima',
+    code: '0135',
+    reported: true,
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Palmer Fishing Warehouse — Bobcat Key · pista no terminal do andar de baixo',
+    code: '1886',
+    note: 'A pista está no terminal do andar de baixo.',
+  },
+  {
+    group: 'inland',
+    badge: 'Bunker',
+    where: 'Presidential Bunker — Sharktooth Island · código de entrada 010317',
+    code: '2975',
+    note: 'Código do interior: 2975. A entrada do bunker usa 010317.',
+    altCodes: [{ label: 'Entrada do bunker', code: '010317' }],
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'BURG Facility No. 1 — debaixo d’água · a oeste da Mile Zero Air Station',
+    code: '80085',
+  },
+  {
+    group: 'inland',
+    badge: 'Cofre',
+    where: 'Gabriella Freighter Wreck — Leonida Bay · sala dos fundos da ponte',
+    code: '0521',
+  },
+  {
+    group: 'inland',
+    badge: 'Pista',
+    where: 'Belpoint Shipwreck — dentro do iate · atrás da pintura',
+    code: 'LER DICA NO JOGO',
+    kind: 'clue',
+    note: 'Sem código fixo na folha: leia a dica no jogo (a pista está atrás da pintura, dentro do iate).',
+  },
+
+  // ---------------- Jobs do Yasmani (só no job ativo) ----------------
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Casa de Empeño — Ocean Beach · pequeno escritório nos fundos',
+    code: '1680',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Richardson Jewelry & Diamonds — Downtown · sala dos fundos',
+    code: '6815',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Donovan Banks & Co. — Peacock Bay · corredor traseiro',
+    code: '0104',
+    note: 'Cofre na sala dos fundos / corredor traseiro (job de joias do Yasmani, depois de Boobie Time). Digite com o zero à esquerda; o Snap Gun abre a porta cinza silenciosamente.',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Rococo Rich — Ocean Beach · área dos funcionários',
+    code: '5853',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'ICEGEM Diamonds & Watches — Downtown · job Fuego Necklace',
+    code: '2532',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Blanc & Giroux — Decor District · job Crowex Watch',
+    code: '1632',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Covgari — Decor District · job Crowex Watch',
+    code: '0502',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Royal Jewelry — Decor District · job Crowex Watch',
+    code: '7256',
+  },
+  {
+    group: 'yasmani',
+    badge: 'Job',
+    where: 'Fleeca — Huevo Street · Ocean Beach · contato do Yasmani',
+    code: '9283',
+    reported: true,
+  },
+
+  // ---------------- Enigma de Treasure Island — Posto de Pelican Valley ----------------
+  {
+    group: 'treasure',
+    badge: 'Ação',
+    where: 'Disjuntor externo (outside breaker)',
+    code: 'Ligar a energia',
+    kind: 'action',
+    note: 'Ligue a energia no disjuntor externo (switch on power) para liberar o posto.',
+  },
+  {
+    group: 'treasure',
+    badge: 'Senha',
+    where: 'Login do computador (computer login)',
+    code: 'CLEAVES',
+    note: 'Senha do computador.',
+  },
+  {
+    group: 'treasure',
+    badge: 'Cofre',
+    where: 'Cofre — 0036 × 2',
+    code: '0072',
+    note: 'A pista é 0036 × 2 = 0072.',
+  },
+  {
+    group: 'treasure',
+    badge: 'Porta',
+    where: 'Porta do cofre principal (main vault door)',
+    code: '0212',
   },
 ]
+
+export const safeCodeSheetNote =
+  'Folha de senhas enviada pelo usuário (45 combinações por local + enigma de Treasure Island) + códigos dos guias dos Capítulos 1–4. † = código reportado pela comunidade: confira a dica no jogo se o seu for diferente. Zeros à esquerda importam; códigos de lojas e cofres de banco podem variar.'
 
 export interface MissableGroup {
   chapter: string

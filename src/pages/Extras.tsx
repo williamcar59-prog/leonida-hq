@@ -6,8 +6,11 @@ import {
   missablesByChapter,
   postGameSummary,
   postGameUnlocks,
+  safeCodeGroups,
+  safeCodeSheetNote,
   safeCodes,
 } from '../data/extras'
+import type { SafeCode } from '../data/extras'
 
 const SECTION_IDS: Record<string, string> = {
   cofres: 'ex-cofres',
@@ -93,8 +96,18 @@ export function Extras() {
   }, [])
 
   const qNorm = normalize(query)
-  const matchesCode = (s: { code: string; where: string; note?: string; chapter: string }) =>
-    qNorm.length > 0 && normalize([s.code, s.where, s.note ?? '', s.chapter].join(' ')).includes(qNorm)
+  const matchesCode = (s: SafeCode) => {
+    if (!qNorm) return false
+    const hay = [
+      s.code,
+      s.where,
+      s.note ?? '',
+      s.badge,
+      s.group,
+      ...(s.altCodes?.flatMap((a) => [a.label, a.code]) ?? []),
+    ].join(' ')
+    return normalize(hay).includes(qNorm)
+  }
   const matchedCodes = qNorm ? safeCodes.filter(matchesCode).length : 0
 
   return (
@@ -139,35 +152,86 @@ export function Extras() {
             <p className="kicker">Dinheiro fácil</p>
             <h2 className="h2">Cofres, keypads e senhas</h2>
           </div>
-          <span className="pill pill--info">Cap. 1 ao 4</span>
+          <span className="pill pill--info">{safeCodes.length} códigos e pistas</span>
         </div>
         <p className="small muted">
-          Toque em <strong>Copiar</strong> para levar o código. Cofres de banco do Cap. 4 (That’s Where the Money Is…)
-          têm recompensas variáveis e não entram nesta lista.
+          Toque em <strong>Copiar</strong> para levar o código. Lista em {safeCodeGroups.length} grupos: a folha de
+          senhas do GTA 6 (45 combinações por local + o enigma de Treasure Island) e os códigos dos guias dos Capítulos 1
+          a 4. <strong>†</strong> marca códigos reportados pela comunidade que podem variar — confira a dica no jogo se o
+          seu for diferente. Zeros à esquerda importam; códigos de lojas e cofres de banco variam. Cofres de banco do
+          Cap. 4 (That’s Where the Money Is…) têm recompensas variáveis e não entram nesta lista.
         </p>
         {qNorm && matchedCodes === 0 && (
           <p className="callout callout--warn small" style={{ marginTop: 8 }}>
             Nenhum cofre ou senha corresponde a <strong>“{query}”</strong>.
           </p>
         )}
-        <ul className="rows" style={{ marginTop: 10 }}>
-          {safeCodes.map((s, i) => (
-            <li
-              className={`row code-row ${matchesCode(s) ? 'is-target' : ''}`}
-              key={`${s.chapter}-${s.where}-${s.code}-${i}`}
-            >
-              <span className="pill pill--muted">{s.chapter}</span>
-              <div>
-                <div className="row__title">{s.where}</div>
-                {s.note && <div className="row__desc">{s.note}</div>}
+        <div className="code-groups" style={{ marginTop: 10 }}>
+          {safeCodeGroups.map((g) => {
+            const items = safeCodes.filter((s) => s.group === g.id)
+            if (items.length === 0) return null
+            return (
+              <div className="code-group" key={g.id} data-code-group={g.id}>
+                <h3 className="code-group__title">
+                  <span aria-hidden="true">{g.icon}</span> {g.label}{' '}
+                  <span className="pill pill--muted">{items.length}</span>
+                </h3>
+                {g.note && <p className="small muted code-group__note">{g.note}</p>}
+                <ul className="rows">
+                  {items.map((s) => (
+                    <li
+                      className={`row code-row ${matchesCode(s) ? 'is-target' : ''}`}
+                      key={`${s.group}-${s.where}-${s.code}`}
+                    >
+                      <span className="pill pill--muted">{s.badge}</span>
+                      <div>
+                        <div className="row__title">
+                          {s.where}
+                          {s.reported && (
+                            <span
+                              className="code-flag"
+                              title="Código reportado pela comunidade; pode variar — confira a dica no jogo."
+                            >
+                              {' '}
+                              †
+                            </span>
+                          )}
+                        </div>
+                        {s.note && <div className="row__desc">{s.note}</div>}
+                        {s.altCodes && s.altCodes.length > 0 && (
+                          <div className="code-alts">
+                            {s.altCodes.map((a) => (
+                              <span className="code-alt" key={a.label}>
+                                <span className="small muted">{a.label}:</span>{' '}
+                                <code className="code-pill code-pill--alt">{a.code}</code>{' '}
+                                <CodeRow code={a.code} label={`${s.where} — ${a.label}`} />
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="code-row__side">
+                        {s.kind === 'action' ? (
+                          <span className="pill pill--info">{s.code}</span>
+                        ) : s.kind === 'clue' ? (
+                          <span className="pill pill--warn">{s.code}</span>
+                        ) : (
+                          <>
+                            <code className="code-pill">{s.code}</code>
+                            <CodeRow code={s.code} label={s.where} />
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="code-row__side">
-                <code className="code-pill">{s.code}</code>
-                <CodeRow code={s.code} label={s.where} />
-              </div>
-            </li>
-          ))}
-        </ul>
+            )
+          })}
+        </div>
+        <p className="small muted" style={{ margin: '12px 0 0' }}>
+          {safeCodeSheetNote}
+        </p>
       </section>
 
       <section className="card" id="ex-perdiveis">

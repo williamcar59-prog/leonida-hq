@@ -2420,6 +2420,65 @@ section {
 .code-copy:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+/* ---------- Cofres e senhas por local/região (v0.23.0) ---------- */
+.code-groups {
+  display: grid;
+  gap: 14px;
+}
+.code-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 10px 4px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.code-group__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.code-group__title .pill {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.code-group__note {
+  margin: 4px 0 6px;
+  line-height: 1.45;
+}
+.code-group .rows {
+  margin-top: 4px;
+}
+.code-flag {
+  color: var(--brand);
+  font-weight: 800;
+  cursor: help;
+}
+.code-alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+.code-alt {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.code-pill--alt {
+  font-size: 0.78rem;
+  padding: 3px 7px;
+}
+@media (max-width: 520px) {
+  .code-group {
+    padding: 8px 8px 2px;
+  }
+}
 .miss-block + .miss-block {
   margin-top: 16px;
   padding-top: 14px;
